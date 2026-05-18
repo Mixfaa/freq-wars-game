@@ -1,0 +1,14 @@
+package com.mixfa.freq_wars.internal.logic.component;
+
+import com.badlogic.ashley.core.Component;
+import com.badlogic.ashley.core.ComponentMapper;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import lombok.AllArgsConstructor;
+
+
+@AllArgsConstructor
+public class TextureComponent implements Component {
+    public TextureRegion region;
+
+    public static final ComponentMapper<TextureComponent> mapper = ComponentMapper.getFor(TextureComponent.class);
+}
