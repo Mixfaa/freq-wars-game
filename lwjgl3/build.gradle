@@ -29,9 +29,13 @@ if (JavaVersion.current().isJava9Compatible()) {
 }
 
 dependencies {
+  implementation project(':core')
+  runtimeOnly project(':core')
+
   implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
   implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
-  implementation project(':core')
+  implementation("org.apache.groovy:groovy-console:6.0.0-alpha-1")
+  implementation("org.apache.groovy:groovy:6.0.0-alpha-1")
   implementation("com.badlogicgames.gdx:gdx-tools:$gdxVersion"){exclude group: 'com.badlogicgames.gdx', module: 'gdx-backend-lwjgl'}
 
   if(enableGraalNative == 'true') {

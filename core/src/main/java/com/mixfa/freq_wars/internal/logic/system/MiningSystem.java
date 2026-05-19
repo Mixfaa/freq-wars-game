@@ -3,10 +3,10 @@ package com.mixfa.freq_wars.internal.logic.system;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
-import com.mixfa.freq_wars.api.model.MinerCreator;
 import com.mixfa.freq_wars.api.model.MinerLevel;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.Structure;
+import com.mixfa.freq_wars.api.model.StructureCreators;
 import com.mixfa.freq_wars.internal.logic.component.InventoryComponent;
 import com.mixfa.freq_wars.internal.logic.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.component.TileComponent;
@@ -29,7 +29,7 @@ public class MiningSystem extends IteratingSystem {
         this.worldSystem = worldSystem;
     }
 
-    public <T extends Structure> T deployMiner(int x, int y, MinerCreator<T> minerCreator) {
+    public <T extends Structure> T deployMiner(int x, int y, StructureCreators.Miner<T> minerCreator) {
         var engine = getEngine();
 
         var worldStatus = worldSystem.getStatus(x, y);

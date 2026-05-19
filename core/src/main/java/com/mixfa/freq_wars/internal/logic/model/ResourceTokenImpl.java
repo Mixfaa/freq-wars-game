@@ -58,7 +58,6 @@ public final class ResourceTokenImpl extends Consumable.BasicImpl implements Res
         return Pools.oreTokenPool().obtain().setup(amount, resourceType, 0, inventoryId);
     }
 
-
     @Override
     public void put(ResourceToken resourceToken) {
         assert resourceToken.resourceType() == this.resourceType;

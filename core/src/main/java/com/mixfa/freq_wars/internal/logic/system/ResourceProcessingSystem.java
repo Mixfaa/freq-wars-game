@@ -3,9 +3,9 @@ package com.mixfa.freq_wars.internal.logic.system;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
-import com.mixfa.freq_wars.api.model.ProcessorCreator;
 import com.mixfa.freq_wars.api.model.ResourceConvertion;
 import com.mixfa.freq_wars.api.model.Structure;
+import com.mixfa.freq_wars.api.model.StructureCreators;
 import com.mixfa.freq_wars.internal.logic.component.InventoryComponent;
 import com.mixfa.freq_wars.internal.logic.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.component.TileComponent;
@@ -36,7 +36,7 @@ public class ResourceProcessingSystem extends IteratingSystem {
         return ResourceProcessorComponent.mapper.get(entity).convertion;
     }
 
-    public <T extends Structure> T deployResourceProcesor(int x, int y, ProcessorCreator<T> creator) {
+    public <T extends Structure> T deployResourceProcesor(int x, int y, StructureCreators.Processor<T> creator) {
         if (!cloudStorageSystem.tryPayFor(Costs.PROCESSOR.getCosts()))
             throw new IllegalStateException("Not enough resources to deploy resource processor");
 

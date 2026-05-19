@@ -47,11 +47,11 @@ public class Game {
         return future;
     }
 
-    public static <T extends Structure> CompletableFuture<T> deployProcessor(int x, int y, ProcessorCreator<T> processorCreator) {
+    public static <T extends Structure> CompletableFuture<T> deployProcessor(int x, int y, StructureCreators.Processor<T> processorCreator) {
         return asFuture(eng -> eng.getSystem(ResourceProcessingSystem.class).deployResourceProcesor(x, y, processorCreator));
     }
 
-    public static <T extends Structure> CompletableFuture<T> deployMiner(int x, int y, MinerCreator<T> minerCreator) {
+    public static <T extends Structure> CompletableFuture<T> deployMiner(int x, int y, StructureCreators.Miner<T> minerCreator) {
         return asFuture(eng -> eng.getSystem(MiningSystem.class).deployMiner(x, y, minerCreator));
     }
 }

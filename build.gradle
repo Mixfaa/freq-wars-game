@@ -57,12 +57,20 @@ configure(subprojects) {
 subprojects {
     version = "$projectVersion"
     ext.appName = 'freq-wars'
+
+    apply plugin: 'groovy'
+
     repositories {
         mavenCentral()
         // You may want to remove the following line if you have errors downloading dependencies.
         mavenLocal()
         maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
         maven { url = 'https://jitpack.io' }
+    }
+
+    dependencies {
+        implementation("org.apache.groovy:groovy-console:6.0.0-alpha-1")
+        implementation("org.apache.groovy:groovy:6.0.0-alpha-1")
     }
 }
 
@@ -89,6 +97,9 @@ project(":core") {
         implementation("org.apache.ivy:ivy:2.5.3")
         // Source: https://mvnrepository.com/artifact/org.apache.maven/maven-model-builder
         implementation("org.apache.maven:maven-model-builder:3.9.15")
+
+        implementation("org.apache.groovy:groovy-console:6.0.0-alpha-1")
+        implementation("org.apache.groovy:groovy:6.0.0-alpha-1")
     }
 }
 
@@ -107,9 +118,11 @@ project(":lwjgl3") {
         implementation "io.github.spair:imgui-java-lwjgl3:$imguiVersion"
 
         implementation "io.github.spair:imgui-java-natives-windows:$imguiVersion"
+
+        implementation("org.apache.groovy:groovy-console:6.0.0-alpha-1")
+        implementation("org.apache.groovy:groovy:6.0.0-alpha-1")
     }
 }
-
 
 
 eclipse.project.name = 'freq-wars' + '-parent'
