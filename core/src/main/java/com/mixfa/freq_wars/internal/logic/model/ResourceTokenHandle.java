@@ -58,12 +58,6 @@ public class ResourceTokenHandle implements ResourceToken, Pool.Poolable {
     }
 
     @Override
-    public ResourceToken split(float ratio) {
-        checkVersion();
-        return oreToken.split(ratio);
-    }
-
-    @Override
     public void put(ResourceToken resourceToken) {
         checkVersion();
         this.oreToken.put(resourceToken);

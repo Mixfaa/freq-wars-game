@@ -58,12 +58,6 @@ public final class ResourceTokenImpl extends Consumable.BasicImpl implements Res
         return Pools.oreTokenPool().obtain().setup(amount, resourceType, 0, inventoryId);
     }
 
-    @Override
-    public ResourceTokenImpl split(float ratio) {
-        assert ratio > 0 && ratio <= 1;
-
-        return take((long) (amount * ratio));
-    }
 
     @Override
     public void put(ResourceToken resourceToken) {

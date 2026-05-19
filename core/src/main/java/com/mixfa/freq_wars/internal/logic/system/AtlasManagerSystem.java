@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.internal.logic.component.TextureComponent;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +32,7 @@ public class AtlasManagerSystem extends EntitySystem {
     private final Map<Texture, TextureComponent> textureCache = new EnumMap<>(Texture.class);
 
     public TextureComponent createComponentFor(Texture texture) {
-        return textureCache.putIfAbsent(texture, new TextureComponent(findRegion(texture.getTextureName())));
+        return textureCache.compute(texture, (k, v) -> v == null ? new TextureComponent(findRegion(texture.getTextureName())) : v);
     }
 
     public TextureRegion findRegion(String name) {

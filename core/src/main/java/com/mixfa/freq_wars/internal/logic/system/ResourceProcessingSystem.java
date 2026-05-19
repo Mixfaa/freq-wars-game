@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.mixfa.freq_wars.api.model.ProcessorCreator;
 import com.mixfa.freq_wars.api.model.ResourceConvertion;
+import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.internal.logic.component.InventoryComponent;
 import com.mixfa.freq_wars.internal.logic.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.component.TileComponent;
@@ -35,11 +36,11 @@ public class ResourceProcessingSystem extends IteratingSystem {
         return ResourceProcessorComponent.mapper.get(entity).convertion;
     }
 
-    public void deployResourceProcesor(int x, int y, ProcessorCreator creator) {
+    public <T extends Structure> T deployResourceProcesor(int x, int y, ProcessorCreator<T> creator) {
         if (!cloudStorageSystem.tryPayFor(Costs.PROCESSOR.getCosts()))
             throw new IllegalStateException("Not enough resources to deploy resource processor");
 
-        if (!worldSystem.getStatus(x,y).fullyClean())
+        if (!worldSystem.getStatus(x, y).fullyClean())
             throw new IllegalStateException("Cannot deploy resource processor on non-cleaned cell");
 
         var engine = getEngine();
@@ -49,9 +50,12 @@ public class ResourceProcessingSystem extends IteratingSystem {
         var inventComp = entity.addAndReturn(inventorySystem.createComponent(entity));
         var resourceProcessorComp = entity.addAndReturn(new ResourceProcessorComponent(entity, this));
         entity.add(atlasManagerSystem.createComponentFor(AtlasManagerSystem.Texture.PROCESSOR));
-        entity.add(structureSystem.createComponent(creator.create(inventComp.inventory, resourceProcessorComp.resourceProcessingUnit)));
+        var structure = creator.create(inventComp.inventory, resourceProcessorComp.resourceProcessingUnit);
+        entity.add(structureSystem.createComponent(structure));
 
         engine.addEntity(entity);
+
+        return structure;
     }
 
     @Override

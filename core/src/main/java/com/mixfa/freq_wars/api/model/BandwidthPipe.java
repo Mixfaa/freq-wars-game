@@ -1,7 +1,9 @@
 package com.mixfa.freq_wars.api.model;
 
-import java.util.function.BiConsumer;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 public interface BandwidthPipe {
-    void put(ResourceToken resourceToken, int targetInventory, BiConsumer<ResourceToken, ResourceToken> onFinish);
+    CompletableFuture<PipeTransferResult> put(ResourceToken resourceToken, int targetInventory);
+    void put(ResourceToken resourceToken, int targetInventory, Consumer<PipeTransferResult> onFinish);
 }

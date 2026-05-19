@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.mixfa.freq_wars.api.model.BandwidthPipe;
 import com.mixfa.freq_wars.api.model.BandwidthPipeLevel;
+import com.mixfa.freq_wars.api.model.PipeTransferResult;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.internal.logic.component.BandwidthComponent;
 import com.mixfa.freq_wars.internal.logic.model.BandwidthPipeImpl;
@@ -12,6 +13,7 @@ import com.mixfa.freq_wars.internal.logic.model.ResourceTokenHandle;
 import com.mixfa.freq_wars.internal.logic.model.TransferRequest;
 
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 public class BandwidthSystem extends IteratingSystem {
     public BandwidthSystem() {
@@ -29,7 +31,7 @@ public class BandwidthSystem extends IteratingSystem {
         return new BandwidthPipeImpl(this, entity);
     }
 
-    public void enqueueTransfer(ResourceToken resourceToken, int targetInventory, BiConsumer<ResourceToken, ResourceToken> onFinish, Entity entity) {
+    public void enqueueTransfer(ResourceToken resourceToken, int targetInventory, Consumer<PipeTransferResult> onFinish, Entity entity) {
         var bandwidthComponent = BandwidthComponent.mapper.get(entity);
         bandwidthComponent.queue.add(new TransferRequest(resourceToken, targetInventory, onFinish));
     }
@@ -60,7 +62,9 @@ public class BandwidthSystem extends IteratingSystem {
                 tokenToTransfer.getOreToken().inventoryId(transferRequest.targetInventory());
                 transferedAmount += tokenToTransfer.amount();
 
-                transferRequest.onFinish().accept(tokenToTransfer, tokenToTransfer == oreTokenHandle ? null : oreTokenHandle);
+                transferRequest.onFinish().accept(new PipeTransferResult(
+                        tokenToTransfer, tokenToTransfer == oreTokenHandle ? null : oreTokenHandle
+                ));
             }
         }
     }

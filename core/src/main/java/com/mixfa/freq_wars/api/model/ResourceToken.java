@@ -6,6 +6,5 @@ public interface ResourceToken extends Consumable {
     int inventoryId();
 
     ResourceToken take(long amount);
-    ResourceToken split(float ratio);
     void put(ResourceToken resourceToken);
 }

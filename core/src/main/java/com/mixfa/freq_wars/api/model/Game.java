@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.internal.logic.system.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.system.jshell.JShellCommandsSystem;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 public class Game {
     private static JShellCommandsSystem jShellCommandsSystem;
@@ -27,24 +28,30 @@ public class Game {
     }
 
     public static CompletableFuture<BandwidthPipe> requestPipe() {
-        var future = new CompletableFuture<BandwidthPipe>();
+        return asFuture(eng -> eng.getSystem(BandwidthSystem.class).deployPipe());
+    }
+
+    private static <T> CompletableFuture<T> asFuture(
+            Function<Engine, T> function
+    ) {
+        var future = new CompletableFuture<T>();
         jShellCommandsSystem.addCommand(engine -> {
             try {
-                future.complete(engine.getSystem(BandwidthSystem.class).deployPipe());
+                future.complete(
+                        function.apply(engine)
+                );
             } catch (Exception ex) {
                 future.completeExceptionally(ex);
             }
         });
-
         return future;
     }
 
-    public static void deployProcessor(int x, int y, ProcessorCreator processorCreator) {
-        jShellCommandsSystem.addCommand(engine -> engine.getSystem(ResourceProcessingSystem.class).deployResourceProcesor(x, y, processorCreator));
-
+    public static <T extends Structure> CompletableFuture<T> deployProcessor(int x, int y, ProcessorCreator<T> processorCreator) {
+        return asFuture(eng -> eng.getSystem(ResourceProcessingSystem.class).deployResourceProcesor(x, y, processorCreator));
     }
 
-    public static void deployMiner(int x, int y, MinerCreator minerCreator) {
-        jShellCommandsSystem.addCommand(engine -> engine.getSystem(MiningSystem.class).deployMiner(x, y, minerCreator));
+    public static <T extends Structure> CompletableFuture<T> deployMiner(int x, int y, MinerCreator<T> minerCreator) {
+        return asFuture(eng -> eng.getSystem(MiningSystem.class).deployMiner(x, y, minerCreator));
     }
 }
