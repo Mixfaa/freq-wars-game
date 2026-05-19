@@ -8,7 +8,8 @@ import java.util.Map;
 
 @RequiredArgsConstructor
 public enum Costs {
-    MINER(ResourceType.CLOUD_TOKEN.makeCost(10));
+    MINER(ResourceType.CLOUD_TOKEN.makeCost(10)),
+    PROCESSOR(ResourceType.CLOUD_TOKEN.makeCost(20));
 
     @Getter
     private final Map<ResourceType, Long> costs;

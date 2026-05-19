@@ -1,33 +1,51 @@
 package com.mixfa.freq_wars.internal.logic.system;
 
-import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
-import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.component.InventoryComponent;
-import com.mixfa.freq_wars.internal.logic.model.InventoryImpl;
 import com.mixfa.freq_wars.internal.utils.Pools;
 import com.mixfa.freq_wars.internal.utils.Security;
 
 import java.util.Collections;
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 public class InventorySystem extends EntitySystem {
-    private MiningSystem miningSystem;
-
-    @Override
-    public void addedToEngine(Engine engine) {
-        miningSystem = engine.getSystem(MiningSystem.class);
-    }
-
     public Map<ResourceType, Long> resourcesOf(Entity entity) {
         var inventory = InventoryComponent.mapper.get(entity);
         return Collections.unmodifiableMap(inventory.resources);
     }
 
+    public void invokeOnResourceAdded(
+            InventoryComponent inventoryComponent,
+            ResourceType type, long amount
+    ) {
+        inventoryComponent.inventory.onResourcesAccepted().forEach(consumer -> consumer.accept(type, amount));
+    }
+
+    public void invokeOnResourceAdded(
+            InventoryComponent inventoryComponent,
+            Map<ResourceType, Long> resources
+    ) {
+        resources.forEach((type, amount) -> invokeOnResourceAdded(inventoryComponent, type, amount));
+    }
+
     public void putUnsafe(ResourceType type, long amount, Entity entity) {
         var inventory = InventoryComponent.mapper.get(entity);
         inventory.resources.compute(type, (k, v) -> v == null ? amount : v + amount);
+
+        invokeOnResourceAdded(inventory, type, amount);
+    }
+
+    public void putUnsafe(Map<ResourceType, Long> resources, Entity entity) {
+        var inventory = InventoryComponent.mapper.get(entity);
+        resources.forEach((type, amount) ->
+                inventory.resources.compute(type, (k, v) -> v == null ? amount : v + amount)
+        );
+
+        invokeOnResourceAdded(inventory, resources);
     }
 
     public void tryTakeUnsafe(ResourceType type, long amount, Entity entity) {
@@ -89,16 +107,11 @@ public class InventorySystem extends EntitySystem {
             var currentAmount = resources.getOrDefault(type, 0L);
             resources.put(type, currentAmount + amount);
         });
+
+        invokeOnResourceAdded(inventory, t.resourceType(), t.amount());
     }
 
-    public Inventory makeInventoryFor(Structure structure) {
-        switch (structure) {
-            case Miner miner -> {
-                var entity = miningSystem.findEntityForMiner(miner);
-                if (entity == null) throw new IllegalStateException("Miner entity not found");
-                return new InventoryImpl(entity, this);
-            }
-            default -> throw new IllegalStateException("Unexpected value: " + structure);
-        }
+    public InventoryComponent createComponent(Entity entity) {
+        return new InventoryComponent(entity, this);
     }
 }

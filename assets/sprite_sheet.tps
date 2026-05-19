@@ -174,6 +174,7 @@
         <key>individualSpriteSettings</key>
         <map type="IndividualSpriteSettingsMap">
             <key type="filename">textures/drill.png</key>
+            <key type="filename">textures/processor.png</key>
             <struct type="IndividualSpriteSettings">
                 <key>pivotPoint</key>
                 <point_f>0.5,0.5</point_f>
@@ -196,6 +197,7 @@
                 <key>files</key>
                 <array>
                     <filename>textures/drill.png</filename>
+                    <filename>textures/processor.png</filename>
                 </array>
             </struct>
         </map>

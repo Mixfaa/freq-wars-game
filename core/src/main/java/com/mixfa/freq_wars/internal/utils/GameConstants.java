@@ -5,8 +5,8 @@ public class GameConstants {
     }
 
     public static final int SPAWNERS_LIMIT = 3;
-    public static final float TILE_WIDTH = 32;
-    public static final float TILE_HEIGHT = 32;
+    public static final int TILE_WIDTH = 32;
+    public static final int TILE_HEIGHT = 32;
 
     public static final int TILE_SPACING = 2;
 

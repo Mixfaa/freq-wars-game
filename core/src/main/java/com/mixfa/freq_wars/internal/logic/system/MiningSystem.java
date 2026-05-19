@@ -3,60 +3,55 @@ package com.mixfa.freq_wars.internal.logic.system;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
-import com.mixfa.freq_wars.api.model.Miner;
+import com.mixfa.freq_wars.api.model.MinerCreator;
+import com.mixfa.freq_wars.api.model.MinerLevel;
 import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.internal.logic.component.*;
+import com.mixfa.freq_wars.internal.logic.component.InventoryComponent;
+import com.mixfa.freq_wars.internal.logic.component.MinerComponent;
+import com.mixfa.freq_wars.internal.logic.component.TileComponent;
 import com.mixfa.freq_wars.internal.logic.model.Costs;
 
 public class MiningSystem extends IteratingSystem {
     private final CloudStorageSystem cloudStorageSystem;
     private final InventorySystem inventorySystem;
     private final AtlasManagerSystem atlasManagerSystem;
-    private static final Family family = Family.all(MinerComponent.class, TransformComponent.class, InventoryComponent.class).get();
+    private final StructureSystem structureSystem;
+    private final WorldSystem worldSystem;
+    private static final Family family = Family.all(MinerComponent.class, TileComponent.class, InventoryComponent.class).get();
 
-    public MiningSystem(CloudStorageSystem cloudStorageSystem, AtlasManagerSystem atlasManagerSystem, InventorySystem inventorySystem) {
+    public MiningSystem(CloudStorageSystem cloudStorageSystem, AtlasManagerSystem atlasManagerSystem, InventorySystem inventorySystem, StructureSystem structureSystem, WorldSystem worldSystem) {
         super(family);
         this.cloudStorageSystem = cloudStorageSystem;
         this.atlasManagerSystem = atlasManagerSystem;
         this.inventorySystem = inventorySystem;
+        this.structureSystem = structureSystem;
+        this.worldSystem = worldSystem;
     }
 
-    public boolean deployMiner(int x, int y, Miner miner) {
-        var engine = getEngine();
-        var worldMap = WorldMapComponent.mapper.get(engine.getEntitiesFor(WorldMapComponent.family).first());
-        var type = worldMap.worldMap[x][y];
-
-        var oreType = switch (type) {
-            case ORE_ALPHA -> ResourceType.ORE_ALPHA;
-            case ORE_BETA -> ResourceType.ORE_BETA;
-            case ORE_GAMMA -> ResourceType.ORE_GAMMA;
-            default -> null;
-        };
-        if (oreType == null) return false;
-        if (!cloudStorageSystem.tryPayFor(Costs.MINER.getCosts())) return false;
-
-        var minerEntity = engine.createEntity();
-        minerEntity.add(new MinerComponent(50, oreType, miner));
-        minerEntity.add(new InventoryComponent());
-        minerEntity.add(new TransformComponent(x, y));
-        minerEntity.add(new TextureComponent(atlasManagerSystem.findRegion("drill")));
-
-        engine.addEntity(minerEntity);
-
-        return true;
-    }
-
-    public Entity findEntityForMiner(Miner miner) {
+    public void deployMiner(int x, int y, MinerCreator minerCreator) {
         var engine = getEngine();
 
-        var entities = engine.getEntitiesFor(family);
-        for (Entity entity : entities) {
-            var minerComp = MinerComponent.mapper.get(entity);
-            if (minerComp.miner == miner) return entity;
-        }
+        var worldStatus = worldSystem.getStatus(x, y);
+        if (!worldStatus.entityClean() || worldStatus.mapClean())
+            throw new IllegalStateException("Cannot deploy miner on non-empty tile or tile without ore");
 
-        return null;
+        var resourceType = ResourceType.fromOreType(worldStatus.mapType());
+        if (resourceType == null)
+            throw new IllegalStateException("Cannot deploy miner on tile without ore");
+
+        if (!cloudStorageSystem.tryPayFor(Costs.MINER.getCosts()))
+            throw new IllegalStateException("Not enough resources to deploy miner");
+
+        var entity = engine.createEntity();
+        entity.add(new MinerComponent(MinerLevel.LEVEL_1, resourceType));
+        var inventoryComp = entity.addAndReturn(inventorySystem.createComponent(entity));
+        entity.add(new TileComponent(x, y));
+        entity.add(atlasManagerSystem.createComponentFor(AtlasManagerSystem.Texture.MINER));
+        entity.add(structureSystem.createComponent(minerCreator.create(inventoryComp.inventory)));
+
+        engine.addEntity(entity);
     }
+
 
     @Override
     protected void processEntity(Entity entity, float deltaTime) {
@@ -67,14 +62,8 @@ public class MiningSystem extends IteratingSystem {
             var times = (int) (minerComp.stateTime);
             minerComp.stateTime = minerComp.stateTime % 1.0f;
 
-            var oreAmount = (times * minerComp.extractionRate);
+            var oreAmount = (times * minerComp.level.extractionRate);
             inventorySystem.putUnsafe(minerComp.resourceType, oreAmount, entity);
-
-//                minerComp.miner.onResourceExtracted(
-//                        Pools.oreTokenHandlePool().obtain().setup(minerComp.inventory, minerComp.resourceType, inventoryComp.inventoryId)
-//                );
-
-
         }
     }
 }

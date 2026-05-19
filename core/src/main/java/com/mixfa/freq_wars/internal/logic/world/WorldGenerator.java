@@ -55,13 +55,17 @@ public class WorldGenerator {
 
                 WorldMapComponent.Type type = WorldMapComponent.Type.EMPTY;
 
-                if (dist < 0.45f) {
+                if (dist < 0.4f) {
                     // ВНУТРЕННЯЯ ЗОНА: Ресурсы
                     float cellValue = (oreNoise.GetNoise(x, y) + 1) / 2f;
 
-                    if (cellValue > 0.92f) type = WorldMapComponent.Type.ORE_GAMMA;
-                    else if (cellValue > 0.85f) type = WorldMapComponent.Type.ORE_BETA;
-                    else if (cellValue > 0.77f) type = WorldMapComponent.Type.ORE_ALPHA;
+                    if (cellValue > 0.92f)
+                        type = WorldMapComponent.Type.ORE_GAMMA;
+                    else if (cellValue > 0.85f)
+                        type = WorldMapComponent.Type.ORE_BETA;
+                    else if (cellValue > 0.77f)
+                        type = WorldMapComponent.Type.ORE_ALPHA;
+
                 } else {
                     // ВНЕШНЯЯ ЗОНА: Препятствия
                     float terrainValue = (terrainNoise.GetNoise(x, y) + 1) / 2f;

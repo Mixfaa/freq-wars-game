@@ -8,17 +8,20 @@ import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.component.InventoryComponent;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 public class CloudStorageSystem extends EntitySystem {
-    private final Entity cloudStorageEntity = new Entity() {{
-        add(new InventoryComponent());
-    }};
-
+    private final Entity cloudStorageEntity;
     private final InventorySystem inventorySystem;
 
     public CloudStorageSystem(InventorySystem inventorySystem) {
         this.inventorySystem = inventorySystem;
+
+        this.cloudStorageEntity = new Entity();
+        cloudStorageEntity.add(inventorySystem.createComponent(cloudStorageEntity));
+        for (ResourceType value : ResourceType.values())
+            inventorySystem.putUnsafe(value, 100, cloudStorageEntity);
     }
 
     public Map<ResourceType, Long> getStorage() {
@@ -39,6 +42,6 @@ public class CloudStorageSystem extends EntitySystem {
     }
 
     public boolean tryPayFor(Map<ResourceType, Long> costs) {
-       return inventorySystem.tryTakeUnsafe(costs, cloudStorageEntity);
+        return inventorySystem.tryTakeUnsafe(costs, cloudStorageEntity);
     }
 }

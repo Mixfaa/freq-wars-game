@@ -4,11 +4,12 @@ import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.internal.logic.system.BandwidthSystem;
 import com.mixfa.freq_wars.internal.logic.system.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.system.MiningSystem;
+import com.mixfa.freq_wars.internal.logic.system.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.system.jshell.JShellCommandsSystem;
 
 import java.util.concurrent.CompletableFuture;
 
-public class GameContext {
+public class Game {
     private static JShellCommandsSystem jShellCommandsSystem;
     private static CloudStorageSystem cloudStorageSystem;
 
@@ -38,17 +39,12 @@ public class GameContext {
         return future;
     }
 
-    public static CompletableFuture<Boolean> deployMiner(int x, int y, Miner miner) {
-        var future = new CompletableFuture<Boolean>();
-        jShellCommandsSystem.addCommand(engine -> {
-            try {
-                var result = engine.getSystem(MiningSystem.class).deployMiner(x, y, miner);
-                future.complete(result);
-            } catch (Exception ex) {
-                future.completeExceptionally(ex);
-            }
-        });
+    public static void deployProcessor(int x, int y, ProcessorCreator processorCreator) {
+        jShellCommandsSystem.addCommand(engine -> engine.getSystem(ResourceProcessingSystem.class).deployResourceProcesor(x, y, processorCreator));
 
-        return future;
+    }
+
+    public static void deployMiner(int x, int y, MinerCreator minerCreator) {
+        jShellCommandsSystem.addCommand(engine -> engine.getSystem(MiningSystem.class).deployMiner(x, y, minerCreator));
     }
 }

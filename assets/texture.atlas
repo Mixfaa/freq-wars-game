@@ -1,8 +1,10 @@
 texture.png
-size: 256, 256
+size: 512, 256
 format: RGBA8888
 filter: Linear, Linear
 repeat: none
 pma: false
 drill
   bounds: 0, 0, 256, 256
+processor
+  bounds: 256, 0, 256, 256

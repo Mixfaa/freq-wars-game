@@ -3,16 +3,21 @@ package com.mixfa.freq_wars.internal.logic.system;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
-import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.mixfa.freq_wars.internal.logic.component.TileComponent;
 import com.mixfa.freq_wars.internal.logic.component.WorldMapComponent;
+import com.mixfa.freq_wars.internal.logic.model.WorldStatus;
 import com.mixfa.freq_wars.internal.logic.world.WorldGenerator;
 import com.mixfa.freq_wars.internal.utils.GameConstants;
+import com.mixfa.freq_wars.internal.utils.Utils;
 
 public class WorldSystem extends EntitySystem {
     private final ShapeRenderer shapeRenderer;
     private final OrthographicCamera camera;
+    private final Entity worldMapEntity = new Entity() {{
+        add(new WorldMapComponent());
+    }};
 
     public WorldSystem(OrthographicCamera camera, ShapeRenderer shapeRenderer) {
         super(0);
@@ -22,11 +27,34 @@ public class WorldSystem extends EntitySystem {
 
     @Override
     public void addedToEngine(Engine engine) {
-        var worldMapEntity = engine.createEntity();
-        worldMapEntity.add(new WorldMapComponent());
         engine.addEntity(worldMapEntity);
-
         WorldGenerator.generateWorld(this);
+    }
+
+    public WorldStatus getStatus(int x, int y) {
+        Utils.checkPos(x, y);
+        var world = WorldMapComponent.mapper.get(worldMapEntity).worldMap;
+
+        var mapClean = true;
+        var mapType = WorldMapComponent.Type.EMPTY;
+        Entity mapEntity = null;
+
+        if (world[x][y] != WorldMapComponent.Type.EMPTY) {
+            mapType = world[x][y];
+            mapClean = false;
+        }
+
+        for (Entity entity : getEngine().getEntitiesFor(TileComponent.family)) {
+            var transformComp = TileComponent.mapper.get(entity);
+            if (transformComp.x == x && transformComp.y == y) {
+                mapEntity = entity;
+                break;
+            }
+        }
+
+        var entityClean = mapEntity == null;
+
+        return new WorldStatus(x, y, mapClean && entityClean, mapClean, entityClean, mapType, mapEntity);
     }
 
     private void renderMap(WorldMapComponent worldMapComponent, float deltaTime) {
