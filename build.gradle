@@ -22,7 +22,6 @@ allprojects {
             testOutputDir = file('build/classes/java/test')
         }
     }
-
 }
 
 configure(subprojects) {
@@ -48,6 +47,17 @@ configure(subprojects) {
         }
     }
     processResources.dependsOn 'generateAssetList'
+    if (project.name != 'api') {
+        tasks.named('generateAssetList') {
+            dependsOn ':copyApiForPlayers'
+        }
+    }
+
+    compileJava {
+        options.incremental = true //
+        // ДОБАВЛЕНО: Разрешаем Preview-фичи при компиляции во всех модулях
+        options.compilerArgs += ['--enable-preview']
+    }
 
     compileJava {
         options.incremental = true
@@ -74,8 +84,20 @@ subprojects {
     }
 }
 
+project(":api")  {
+
+    dependencies {
+        compileOnly("org.projectlombok:lombok:1.18.46")
+        annotationProcessor("org.projectlombok:lombok:1.18.46")
+
+        testCompileOnly("org.projectlombok:lombok:1.18.46")
+        testAnnotationProcessor("org.projectlombok:lombok:1.18.46")
+    }
+}
+
 project(":core") {
     dependencies {
+        implementation project(":api")
         // Здесь только логика и биндинги
         implementation "io.github.spair:imgui-java-app:$imguiVersion"
 
@@ -89,8 +111,6 @@ project(":core") {
         implementation("org.apache.commons:commons-math4-core:4.0-beta1")
         implementation("org.apache.commons:commons-lang3:3.20.0")
         implementation("org.jline:jline:4.1.0")
-        // Source: https://mvnrepository.com/artifact/io.github.spencerpark/jupyter-jvm-basekernel
-        implementation("io.github.spencerpark:jupyter-jvm-basekernel:2.3.0")
         // Source: https://mvnrepository.com/artifact/com.google.code.gson/gson
         implementation("com.google.code.gson:gson:2.14.0")
         // Source: https://mvnrepository.com/artifact/org.apache.ivy/ivy
@@ -98,8 +118,9 @@ project(":core") {
         // Source: https://mvnrepository.com/artifact/org.apache.maven/maven-model-builder
         implementation("org.apache.maven:maven-model-builder:3.9.15")
 
-        implementation("org.apache.groovy:groovy-console:6.0.0-alpha-1")
-        implementation("org.apache.groovy:groovy:6.0.0-alpha-1")
+        implementation("io.javalin:javalin:7.2.2")
+        implementation("org.slf4j:slf4j-simple:2.0.17")
+        implementation("com.fasterxml.jackson.core:jackson-databind:2.22.0")
     }
 }
 
@@ -118,11 +139,26 @@ project(":lwjgl3") {
         implementation "io.github.spair:imgui-java-lwjgl3:$imguiVersion"
 
         implementation "io.github.spair:imgui-java-natives-windows:$imguiVersion"
+    }
 
-        implementation("org.apache.groovy:groovy-console:6.0.0-alpha-1")
-        implementation("org.apache.groovy:groovy:6.0.0-alpha-1")
+    // ДОБАВЛЕНО: Передаем флаг JVM при запуске игры через Gradle
+    tasks.withType(JavaExec).configureEach {
+        jvmArgs += ['--enable-preview']
     }
 }
 
+tasks.register('copyApiForPlayers', Copy) {
+    // 1. Указываем, что сначала нужно собрать jar в модуле api
+    dependsOn ':api:jar'
+
+    // 2. Берем результат сборки
+    from project(':api').tasks.named('jar').flatMap { it.archiveFile }
+
+    // 3. Кладем в папку assets твоего проекта
+    into "${project.rootDir}/assets/player-env/"
+
+    // 4. Переименовываем для красоты
+    rename { 'game-api.jar' }
+}
 
 eclipse.project.name = 'freq-wars' + '-parent'

@@ -12,7 +12,6 @@ import com.mixfa.freq_wars.internal.logic.model.BandwidthPipeImpl;
 import com.mixfa.freq_wars.internal.logic.model.ResourceTokenHandle;
 import com.mixfa.freq_wars.internal.logic.model.TransferRequest;
 
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 public class BandwidthSystem extends IteratingSystem {

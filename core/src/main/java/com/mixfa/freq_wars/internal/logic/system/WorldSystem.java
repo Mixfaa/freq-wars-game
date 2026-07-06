@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.mixfa.freq_wars.internal.logic.component.TileComponent;
 import com.mixfa.freq_wars.internal.logic.component.WorldMapComponent;
+import com.mixfa.freq_wars.api.model.WorldMapComponentType;
 import com.mixfa.freq_wars.internal.logic.model.WorldStatus;
 import com.mixfa.freq_wars.internal.logic.world.WorldGenerator;
 import com.mixfa.freq_wars.internal.utils.GameConstants;
@@ -36,10 +37,10 @@ public class WorldSystem extends EntitySystem {
         var world = WorldMapComponent.mapper.get(worldMapEntity).worldMap;
 
         var mapClean = true;
-        var mapType = WorldMapComponent.Type.EMPTY;
+        var mapType = WorldMapComponentType.EMPTY;
         Entity mapEntity = null;
 
-        if (world[x][y] != WorldMapComponent.Type.EMPTY) {
+        if (world[x][y] != WorldMapComponentType.EMPTY) {
             mapType = world[x][y];
             mapClean = false;
         }
@@ -71,7 +72,12 @@ public class WorldSystem extends EntitySystem {
         for (int x = startX; x < endX; x++) {
             for (int y = startY; y < endY; y++) {
                 var type = worldMapComponent.worldMap[x][y];
-                shapeRenderer.setColor(type.color());
+                shapeRenderer.setColor(
+                        type.colorRed(),
+                        type.coloGreen(),
+                        type.colorBlue(),
+                        type.colorAlpha()
+                );
                 shapeRenderer.rect((x * GameConstants.TILE_WIDTH) + 1, (y * GameConstants.TILE_HEIGHT) + 1, GameConstants.TILE_WIDTH - 2, GameConstants.TILE_HEIGHT - 2);
             }
         }

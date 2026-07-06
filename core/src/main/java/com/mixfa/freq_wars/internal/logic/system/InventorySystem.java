@@ -10,7 +10,6 @@ import com.mixfa.freq_wars.internal.utils.Security;
 
 import java.util.Collections;
 import java.util.Map;
-import java.util.function.BiConsumer;
 
 public class InventorySystem extends EntitySystem {
     public Map<ResourceType, Long> resourcesOf(Entity entity) {

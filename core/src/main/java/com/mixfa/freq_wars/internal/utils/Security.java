@@ -12,7 +12,7 @@ public class Security {
 
     public static void useOreToken(ResourceToken resourceToken, Consumer<ResourceTokenImpl> consumer) {
         if (resourceToken.consumed() || !(resourceToken instanceof ResourceTokenHandle oreTokenHandle))
-            throw new RuntimeException();
+            throw new RuntimeException("Invalid resource token");
         consumer.accept(oreTokenHandle.getOreToken());
 
         Pools.oreTokenHandlePool().free(oreTokenHandle);

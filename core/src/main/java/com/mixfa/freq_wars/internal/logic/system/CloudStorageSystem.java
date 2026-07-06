@@ -8,7 +8,6 @@ import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.component.InventoryComponent;
 
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 
 public class CloudStorageSystem extends EntitySystem {

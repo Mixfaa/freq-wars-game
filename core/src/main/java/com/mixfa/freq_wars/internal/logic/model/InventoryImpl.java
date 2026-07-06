@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.Inventory;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.internal.logic.component.InventoryComponent;
 import com.mixfa.freq_wars.internal.logic.system.InventorySystem;
 
 import java.util.ArrayList;
