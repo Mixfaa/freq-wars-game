@@ -15,6 +15,7 @@ public class WebSocketLoggerImpl implements Logger {
     @Override
     public void println(Object msg) {
         var text = msg == null ? "null" : msg.toString();
+        System.out.println("Logger: " + text);
         for (WsLogConsumer logConsumer : logConsumers)
             logConsumer.accept(text);
     }

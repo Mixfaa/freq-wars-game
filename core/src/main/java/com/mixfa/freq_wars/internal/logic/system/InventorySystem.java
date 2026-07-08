@@ -2,6 +2,7 @@ package com.mixfa.freq_wars.internal.logic.system;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
+import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.component.InventoryComponent;
@@ -50,7 +51,7 @@ public class InventorySystem extends EntitySystem {
     public void tryTakeUnsafe(ResourceType type, long amount, Entity entity) {
         var inventory = InventoryComponent.mapper.get(entity);
         var availiableAmount = inventory.resources.getOrDefault(type, 0L);
-        if (availiableAmount < amount) throw new IllegalStateException("Not enough resources");
+        if (availiableAmount < amount) throw new GameException("Not enough resources");
 
         inventory.resources.put(type, availiableAmount - amount);
     }
@@ -84,7 +85,7 @@ public class InventorySystem extends EntitySystem {
 
         var currentAmount = resources.getOrDefault(type, 0L);
         if (currentAmount < amount)
-            throw new IllegalStateException("Not enough resources");
+            throw new GameException("Not enough resources");
 
         resources.put(type, currentAmount - amount);
         return Pools.oreTokenHandlePool()
@@ -92,12 +93,13 @@ public class InventorySystem extends EntitySystem {
     }
 
     public void put(ResourceToken t, Entity entity) {
+        if (t == null) return;
         var inventory = InventoryComponent.mapper.get(entity);
         var resources = inventory.resources;
         var inventoryId = inventory.inventoryId;
 
         if (t.inventoryId() != inventoryId)
-            throw new IllegalStateException("Token does not belong to this inventory");
+            throw new GameException("Token does not belong to this inventory");
 
         Security.useOreToken(t, token -> {
             var type = token.resourceType();

@@ -32,7 +32,7 @@ public class ResourceTokenHandle implements ResourceToken, Pool.Poolable {
     }
 
     private void checkVersion() {
-        if (this.version != oreToken.version()) throw new RuntimeException();
+        if (this.version != oreToken.version()) throw new RuntimeException("Incorrect version");
     }
 
     @Override

@@ -3,9 +3,11 @@ package com.mixfa.freq_wars.internal.logic.system;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
+import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.component.InventoryComponent;
+import com.mixfa.freq_wars.internal.logic.model.StructurePrice;
 
 import java.util.Collections;
 import java.util.Map;
@@ -39,8 +41,9 @@ public class CloudStorageSystem extends EntitySystem {
     public void putToStorage(ResourceToken ot) {
         inventorySystem.put(ot, cloudStorageEntity);
     }
-
-    public boolean tryPayFor(Map<ResourceType, Long> costs) {
-        return inventorySystem.tryTakeUnsafe(costs, cloudStorageEntity);
+ 
+    public void tryPayFor(StructurePrice price) {
+        if (!inventorySystem.tryTakeUnsafe(price.getCosts(), cloudStorageEntity))
+            throw new GameException("Not enough resources to pay for: " + price.name());
     }
 }

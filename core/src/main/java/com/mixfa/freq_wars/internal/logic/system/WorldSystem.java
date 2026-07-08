@@ -5,23 +5,26 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.mixfa.freq_wars.internal.logic.component.TileComponent;
-import com.mixfa.freq_wars.internal.logic.component.WorldMapComponent;
 import com.mixfa.freq_wars.api.model.WorldMapComponentType;
+import com.mixfa.freq_wars.internal.logic.component.WorldMapComponent;
 import com.mixfa.freq_wars.internal.logic.model.WorldStatus;
 import com.mixfa.freq_wars.internal.logic.world.WorldGenerator;
 import com.mixfa.freq_wars.internal.utils.GameConstants;
 import com.mixfa.freq_wars.internal.utils.Utils;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class WorldSystem extends EntitySystem {
+    private final StructureSystem structureSystem;
     private final ShapeRenderer shapeRenderer;
     private final OrthographicCamera camera;
     private final Entity worldMapEntity = new Entity() {{
         add(new WorldMapComponent());
     }};
 
-    public WorldSystem(OrthographicCamera camera, ShapeRenderer shapeRenderer) {
+    public WorldSystem(StructureSystem structureSystem, OrthographicCamera camera, ShapeRenderer shapeRenderer) {
         super(0);
+        this.structureSystem = structureSystem;
         this.shapeRenderer = shapeRenderer;
         this.camera = camera;
     }
@@ -45,13 +48,7 @@ public class WorldSystem extends EntitySystem {
             mapClean = false;
         }
 
-        for (Entity entity : getEngine().getEntitiesFor(TileComponent.family)) {
-            var transformComp = TileComponent.mapper.get(entity);
-            if (transformComp.x == x && transformComp.y == y) {
-                mapEntity = entity;
-                break;
-            }
-        }
+        mapEntity = structureSystem.findEntity(x, y);
 
         var entityClean = mapEntity == null;
 
@@ -87,10 +84,13 @@ public class WorldSystem extends EntitySystem {
 
     @Override
     public void update(float deltaTime) {
-        for (Entity entity : this.getEngine().getEntitiesFor(WorldMapComponent.family)) {
+        var worldMapEntities = this.getEngine().getEntitiesFor(WorldMapComponent.family);
+        if (worldMapEntities.size() > 1)
+            log.error("More than 1 world map entity found");
+
+        for (Entity entity : worldMapEntities) {
             var worldMapComponent = WorldMapComponent.mapper.get(entity);
             renderMap(worldMapComponent, deltaTime);
         }
-        super.update(deltaTime);
     }
 }

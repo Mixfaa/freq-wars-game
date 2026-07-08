@@ -1,7 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.system;
 
-import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EntitySystem;
+import com.mixfa.freq_wars.api.model.JShellObjectStore;
 import com.mixfa.freq_wars.internal.logic.model.WebSocketLoggerImpl;
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
@@ -15,7 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 
 import javax.lang.model.element.ElementKind;
 import java.util.List;
-import java.util.function.Consumer;
 
 import static com.mixfa.freq_wars.internal.utils.Utils.toMonacoKind;
 
@@ -25,11 +24,9 @@ import static com.mixfa.freq_wars.internal.utils.Utils.toMonacoKind;
 public class CodeExecutionSystem extends EntitySystem {
     @Getter
     private final JShell jShell;
-    private final Engine engine;
     private final WebSocketLoggerImpl webSocketLogger;
 
-    public CodeExecutionSystem(Engine engine, WebSocketLoggerImpl webSocketLogger) {
-        this.engine = engine;
+    public CodeExecutionSystem(WebSocketLoggerImpl webSocketLogger) {
         this.webSocketLogger = webSocketLogger;
 
         String classpath = System.getProperty("java.class.path");
@@ -44,7 +41,6 @@ public class CodeExecutionSystem extends EntitySystem {
         jShell.addToClasspath(classpath);
         jShell.eval("import com.mixfa.freq_wars.api.*;");
         jShell.eval("import com.mixfa.freq_wars.api.model.*;");
-        jShell.eval("import com.mixfa.code.*;");
 
         Javalin.create(config -> {
             config.bundledPlugins.enableCors(cors -> cors.addRule(CorsPluginConfig.CorsRule::anyHost));
@@ -154,6 +150,33 @@ public class CodeExecutionSystem extends EntitySystem {
 
             ctx.json(completions);
         });
+
+        record HoverRequest(String code, Position position) {
+        }
+        record HoverResult(String signature, String doc) {
+        }
+
+        config.routes.post("/hover", ctx -> {
+            var req = ctx.bodyAsClass(HoverRequest.class);
+
+            int pos = 0;
+            int line = 1;
+
+            while (pos < req.code.length() && line < req.position.lineNumber) {
+                char c = req.code.charAt(pos++);
+                if (c == '\n')
+                    line++;
+            }
+
+            pos += req.position.column - 1;
+
+            var docs = jShell.sourceCodeAnalysis().documentation(req.code, pos, true);
+            var results = docs.stream()
+                    .map(d -> new HoverResult(d.signature(), d.javadoc()))
+                    .toList();
+
+            ctx.json(results);
+        });
     }
 
     private void configureWebSocket(JavalinConfig config) {
@@ -175,7 +198,19 @@ public class CodeExecutionSystem extends EntitySystem {
         handleEval(jShell.eval(code));
     }
 
-    public void addCommand(Consumer<Engine> command) {
-        command.accept(engine);
+    public <T> T getObjectFromCode(String type, String code) {
+        var setObjectCode = String.format("JShellObjectStore.object = (%s)(%s);", type, code);
+        handleEval(
+                jShell.eval(setObjectCode)
+        );
+
+        System.out.println(setObjectCode);
+        var obj = JShellObjectStore.object;
+        JShellObjectStore.object = null;
+        return (T) obj;
+    }
+
+    public void eval(String code) {
+        handleEval(jShell.eval(code));
     }
 }

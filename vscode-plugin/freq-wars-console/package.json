@@ -16,6 +16,18 @@
       {
         "command": "freq-wars-console.openRepl",
         "title": "MyGame: Открыть REPL консоль"
+      },
+      {
+        "command": "freq-wars-console.sendToRepl",
+        "title": "MyGame: Выполнить в REPL"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "freq-wars-console.sendToRepl",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "editorTextFocus && editorLangId == java"
       }
     ]
   }, 

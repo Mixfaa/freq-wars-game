@@ -1,6 +1,57 @@
 import * as vscode from 'vscode';
+import * as fs from 'fs';
+import * as path from 'path';
+
+const debugChannel = vscode.window.createOutputChannel("Freq-Wars Console Debug");
+
+function findFileRecursive(dir: string, fileName: string): string | null {
+    try {
+        const files = fs.readdirSync(dir);
+        for (const file of files) {
+            if (file === 'node_modules' || file === '.git' || file === '.gradle' || file === 'build' || file === 'out') {
+                continue;
+            }
+            const fullPath = path.join(dir, file);
+            const stat = fs.statSync(fullPath);
+            if (stat.isDirectory()) {
+                const res = findFileRecursive(fullPath, fileName);
+                if (res) return res;
+            } else if (file === fileName) {
+                return fullPath;
+            }
+        }
+    } catch (err) {
+        // ignore
+    }
+    return null;
+}
 
 export function activate(context: vscode.ExtensionContext) {
+    let activeReplPanel: vscode.WebviewPanel | null = null;
+
+    // Регистрируем команду отправки кода из нативного редактора
+    let sendToReplDisposable = vscode.commands.registerCommand('freq-wars-console.sendToRepl', () => {
+        const editor = vscode.window.activeTextEditor;
+        if (!editor) return;
+
+        let code = editor.document.getText(editor.selection);
+        if (!code) {
+            // Если ничего не выделено, берем текущую строку
+            const line = editor.document.lineAt(editor.selection.active.line);
+            code = line.text;
+        }
+
+        if (code && activeReplPanel) {
+            activeReplPanel.webview.postMessage({
+                command: 'eval',
+                code: code
+            });
+        } else {
+            vscode.window.showWarningMessage("REPL Консоль не открыта!");
+        }
+    });
+    context.subscriptions.push(sendToReplDisposable);
+
     // Регистрируем команду, которую игрок сможет вызвать из палитры (Ctrl+Shift+P)
     let disposable = vscode.commands.registerCommand('freq-wars-console.openRepl', () => {
         const panel = vscode.window.createWebviewPanel(
@@ -11,6 +62,94 @@ export function activate(context: vscode.ExtensionContext) {
                 enableScripts: true,
                 retainContextWhenHidden: true // Чтобы редактор не перезагружался при переключении вкладок
             }
+        );
+        activeReplPanel = panel;
+        panel.onDidDispose(() => {
+            if (activeReplPanel === panel) {
+                activeReplPanel = null;
+            }
+        });
+
+        panel.webview.onDidReceiveMessage(
+            async message => {
+                if (message.command === 'log') {
+                    debugChannel.appendLine(`[Webview Log] ${message.text}`);
+                } else if (message.command === 'goToDefinition') {
+                    const className = message.className;
+                    const capitalized = className.charAt(0).toUpperCase() + className.slice(1);
+                    
+                    debugChannel.appendLine(`[GoToDefinition] Word: "${className}", Capitalized: "${capitalized}"`);
+
+                    // 1. Попробуем найти физический файл на диске
+                    let foundPath: string | null = null;
+                    if (vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length > 0) {
+                        for (const folder of vscode.workspace.workspaceFolders) {
+                            const wsPath = folder.uri.fsPath;
+                            const projectRoot = path.dirname(wsPath);
+                            
+                            // Сначала ищем в самом воркспейсе
+                            foundPath = findFileRecursive(wsPath, `${className}.java`) || 
+                                        findFileRecursive(wsPath, `${capitalized}.java`);
+                                        
+                            if (foundPath) break;
+                            
+                            // Если не нашли, ищем в родительской директории (весь проект игры)
+                            foundPath = findFileRecursive(projectRoot, `${className}.java`) || 
+                                        findFileRecursive(projectRoot, `${capitalized}.java`);
+                                        
+                            if (foundPath) break;
+                        }
+                    }
+
+                    if (foundPath) {
+                        debugChannel.appendLine(`[GoToDefinition] Found physical file: ${foundPath}`);
+                        const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(foundPath));
+                        await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
+                        return;
+                    }
+
+                    debugChannel.appendLine(`[GoToDefinition] Physical file not found on disk. Falling back to symbols query...`);
+
+                    // 2. Если файл не найден, ищем в библиотеках (.jar) через Workspace Symbol Provider
+                    try {
+                        debugChannel.appendLine(`[GoToDefinition] Querying executeWorkspaceSymbolProvider...`);
+                        const symbols: any[] = await vscode.commands.executeCommand(
+                            'vscode.executeWorkspaceSymbolProvider',
+                            className
+                        ) || [];
+
+                        debugChannel.appendLine(`[GoToDefinition] Found ${symbols.length} symbols total.`);
+                        if (symbols.length > 0) {
+                            debugChannel.appendLine(`[GoToDefinition] First 10 symbols:`);
+                            symbols.slice(0, 10).forEach(sym => {
+                                debugChannel.appendLine(` - name: "${sym.name}", kind: ${sym.kind}, container: "${sym.containerName}"`);
+                            });
+                        }
+
+                        // Ищем совпадение имени класса/интерфейса (точное или в конце fully qualified name)
+                        const classSymbol = symbols.find(sym => {
+                            const name = sym.name;
+                            const matchesName = name === className || 
+                                                name === capitalized || 
+                                                name.endsWith('.' + className) || 
+                                                name.endsWith('.' + capitalized);
+                            return matchesName && (sym.kind === vscode.SymbolKind.Class || sym.kind === vscode.SymbolKind.Interface);
+                        });
+
+                        if (classSymbol && classSymbol.location) {
+                            debugChannel.appendLine(`[GoToDefinition] Found matching symbol: "${classSymbol.name}", location: ${classSymbol.location.uri.toString()}`);
+                            const doc = await vscode.workspace.openTextDocument(classSymbol.location.uri);
+                            await vscode.window.showTextDocument(doc, vscode.ViewColumn.One);
+                        } else {
+                            debugChannel.appendLine(`[GoToDefinition] No matching class/interface symbol found for: ${className}`);
+                        }
+                    } catch (err: any) {
+                        debugChannel.appendLine(`[GoToDefinition] Error: ${err.message || err}`);
+                    }
+                }
+            },
+            undefined,
+            context.subscriptions
         );
 
         panel.webview.html = getWebviewContent();
@@ -27,7 +166,8 @@ function getWebviewContent() {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Game REPL</title>
     <!-- Разрешаем загрузку скриптов с CDN и запросы к локальному серверу -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://unpkg.com; font-src https://unpkg.com; script-src 'unsafe-inline' 'unsafe-eval' https://unpkg.com; connect-src ws://localhost:8080 http://localhost:8080;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://unpkg.com; font-src https://unpkg.com; script-src 'unsafe-inline' 'unsafe-eval' https://unpkg.com; connect-src ws://localhost:8080 http://localhost:8080; worker-src blob: data:;">
+    <link rel="stylesheet" href="https://unpkg.com/monaco-editor@0.45.0/min/vs/editor/editor.main.css">
     <style>
         /* Используем стандартные цвета VS Code для бесшовного дизайна */
         body { 
@@ -96,6 +236,15 @@ function getWebviewContent() {
     <!-- Загружаем Monaco Editor -->
     <script src="https://unpkg.com/monaco-editor@0.45.0/min/vs/loader.js"></script>
     <script>
+        const vscode = acquireVsCodeApi();
+
+        window.onerror = function (message, source, lineno, colno, error) {
+            vscode.postMessage({
+                command: 'log',
+                text: '[Webview Error]: ' + message + ' at ' + source + ':' + lineno + ':' + colno
+            });
+        };
+
         const output = document.getElementById('output');
         const status = document.getElementById('status');
         const sendBtn = document.getElementById('sendBtn');
@@ -116,8 +265,123 @@ function getWebviewContent() {
         ws.onclose = () => { status.textContent = 'Отключено'; status.style.color = '#f48771'; };
 
         // 2. Инициализация Monaco Editor
-        require.config({ paths: { 'vs': 'https://unpkg.com/monaco-editor@0.45.0/min/vs' } });
-        require(['vs/editor/editor.main'], function () {
+        window.MonacoEnvironment = {
+            getWorkerUrl: function(workerId, label) {
+                return 'data:text/javascript;charset=utf-8,' + encodeURIComponent(
+                    'self.MonacoEnvironment = { baseUrl: "https://unpkg.com/monaco-editor@0.45.0/min/" };' +
+                    'importScripts("https://unpkg.com/monaco-editor@0.45.0/min/vs/base/worker/workerMain.js");'
+                );
+            }
+        };
+
+        require.config({
+            paths: { 'vs': 'https://unpkg.com/monaco-editor@0.45.0/min/vs' },
+            onError: function (err) {
+                vscode.postMessage({
+                    command: 'log',
+                    text: '[RequireJS Error]: ' + err.message
+                });
+            }
+        });
+
+        require(['vs/editor/editor.main', 'vs/basic-languages/java/java'], function () {
+            // Получаем цвета темы из VS Code CSS-переменных
+            const getThemeColor = (varName) => getComputedStyle(document.body).getPropertyValue(varName).trim();
+            const isLightTheme = document.body.classList.contains('vscode-light');
+            const baseTheme = isLightTheme ? 'vs' : 'vs-dark';
+
+            const methodColor = isLightTheme ? '795E26' : 'DCDCAA';
+            const typeColor = isLightTheme ? '267F99' : '4EC9B0';
+
+            monaco.editor.defineTheme('vscode-match', {
+                base: baseTheme,
+                inherit: true,
+                rules: [
+                    { token: 'entity.name.function', foreground: methodColor },
+                    { token: 'type.identifier', foreground: typeColor }
+                ],
+                colors: {
+                    'editor.background': getThemeColor('--vscode-editor-background') || (isLightTheme ? '#ffffff' : '#1e1e1e'),
+                    'editor.foreground': getThemeColor('--vscode-editor-foreground') || (isLightTheme ? '#000000' : '#bbbbbb')
+                }
+            });
+
+            // Кастомный Monarch токенизатор для Java, чтобы раскрашивать классы и методы на клиенте
+            monaco.languages.setMonarchTokensProvider('java', {
+                keywords: [
+                    'abstract', 'continue', 'for', 'new', 'switch', 'assert', 'default',
+                    'goto', 'package', 'synchronized', 'boolean', 'do', 'if', 'private',
+                    'this', 'break', 'double', 'implements', 'protected', 'throw',
+                    'byte', 'else', 'import', 'public', 'throws', 'case', 'enum',
+                    'instanceof', 'return', 'transient', 'catch', 'extends', 'int',
+                    'short', 'try', 'char', 'final', 'interface', 'static', 'void',
+                    'class', 'finally', 'long', 'strictfp', 'volatile', 'const',
+                    'float', 'native', 'super', 'while', 'record', 'var', 'non-sealed',
+                    'permits', 'sealed', 'yield', 'true', 'false', 'null'
+                ],
+                operators: [
+                    '=', '>', '<', '!', '~', '?', ':',
+                    '==', '<=', '>=', '!=', '&&', '||', '++', '--',
+                    '+', '-', '*', '/', '&', '|', '^', '%', '<<',
+                    '>>', '>>>', '+=', '-=', '*=', '/=', '&=', '|=',
+                    '^=', '%=', '<<=', '>>=', '>>>='
+                ],
+                symbols:  /[=><!~?:&|+\\-*\\/\\^%]+/,
+                escapes: /\\\\(?:[abfnrtv\\\\\\"']|x[0-9A-Fa-f]{1,4}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})/,
+                tokenizer: {
+                    root: [
+                        [/[a-zA-Z_][a-zA-Z0-9_]*(?=\\()/, 'entity.name.function'],
+                        [/[A-Z][a-zA-Z0-9_]*/, 'type.identifier'],
+                        [/[a-z_][a-zA-Z0-9_]*/, {
+                            cases: {
+                                '@keywords': 'keyword',
+                                '@default': 'identifier'
+                            }
+                        }],
+                        { include: '@whitespace' },
+                        [/[{}()\\[\\]]/, '@brackets'],
+                        [/[<>](?!@symbols)/, '@brackets'],
+                        [/@symbols/, {
+                            cases: {
+                                '@operators': 'operator',
+                                '@default': ''
+                            }
+                        }],
+                        [/\\d*\\.\\d+([eE][\\-+]?\\d+)?([fFdD])?/, 'number.float'],
+                        [/0[xX][0-9a-fA-F]+[lL]?/, 'number.hex'],
+                        [/\\d+[lL]?/, 'number'],
+                        [/[;,.]/, 'delimiter'],
+                        [/"([^"\\\\]|\\\\.)*$/, 'string.invalid'],
+                        [/"/, 'string', '@string'],
+                        [/'[^\\\\']'/, 'string'],
+                        [/'/, 'string.invalid'],
+                        [/'/, 'string', '@character']
+                    ],
+                    whitespace: [
+                        [/[ \\t\\r\\n]+/, 'white'],
+                        [/\\/\\*/, 'comment', '@comment'],
+                        [/\\/\\/.*$/, 'comment']
+                    ],
+                    comment: [
+                        [/[^\\/*]+/, 'comment'],
+                        [/\\/\\*/, 'comment', '@push'],
+                        [/\\*\\//, 'comment', '@pop'],
+                        [/[\\/*]/, 'comment']
+                    ],
+                    string: [
+                        [/[^\\\\"]+/, 'string'],
+                        [/@escapes/, 'string.escape'],
+                        [/\\\\./, 'string.escape.invalid'],
+                        [/"/, 'string', '@pop']
+                    ],
+                    character: [
+                        [/[^\\\\']+/, 'string'],
+                        [/@escapes/, 'string.escape'],
+                        [/\\\\./, 'string.escape.invalid'],
+                        [/'/, 'string', '@pop']
+                    ]
+                }
+            });
             
             // Регистрируем наш умный автокомплит
             monaco.languages.registerCompletionItemProvider('java', {
@@ -170,15 +434,201 @@ function getWebviewContent() {
                 }
             });
 
+            // Регистрируем Hover (подсказка аргументов и документации)
+            monaco.languages.registerHoverProvider('java', {
+                provideHover: async (model, position) => {
+                    const code = model.getValue();
+                    try {
+                        const res = await fetch('http://localhost:8080/hover', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ code, position })
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data && data.length > 0) {
+                                const contents = data.map(item => {
+                                    let val = '\u0060\u0060\u0060java\\n' + item.signature + '\\n\u0060\u0060\u0060';
+                                    if (item.doc) {
+                                        val += '\\n\\n' + item.doc;
+                                    }
+                                    return { value: val };
+                                });
+                                return { contents: contents };
+                            }
+                        }
+                    } catch (err) {
+                        console.error("Нет связи для подсказки сигнатур", err);
+                    }
+                    return null;
+                }
+            });
+
+            // Регистрируем подсказку сигнатур при вводе аргументов
+            monaco.languages.registerSignatureHelpProvider('java', {
+                signatureHelpTriggerCharacters: ['(', ','],
+                provideSignatureHelp: async (model, position, token, context) => {
+                    const code = model.getValue();
+                    try {
+                        const res = await fetch('http://localhost:8080/hover', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ code, position })
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            if (data && data.length > 0) {
+                                const signatures = data.map(item => {
+                                    const sig = item.signature;
+                                    const params = [];
+                                    const start = sig.indexOf('(');
+                                    const end = sig.lastIndexOf(')');
+                                    if (start !== -1 && end !== -1) {
+                                        const paramStr = sig.substring(start + 1, end);
+                                        if (paramStr.trim()) {
+                                            const parts = paramStr.split(',');
+                                            parts.forEach(p => {
+                                                params.push({ label: p.trim() });
+                                            });
+                                        }
+                                    }
+                                    return {
+                                        label: sig,
+                                        documentation: item.doc || '',
+                                        parameters: params
+                                    };
+                                });
+
+                                const textUntilPosition = model.getValueInRange({
+                                    startLineNumber: 1,
+                                    startColumn: 1,
+                                    endLineNumber: position.lineNumber,
+                                    endColumn: position.column
+                                });
+                                
+                                let activeParam = 0;
+                                const lastOpenParen = textUntilPosition.lastIndexOf('(');
+                                if (lastOpenParen !== -1) {
+                                    const afterParen = textUntilPosition.substring(lastOpenParen);
+                                    activeParam = (afterParen.match(/,/g) || []).length;
+                                }
+
+                                return {
+                                    value: {
+                                        activeParameter: activeParam,
+                                        activeSignature: 0,
+                                        signatures: signatures
+                                    },
+                                    dispose: () => {}
+                                };
+                            }
+                        }
+                    } catch (err) {
+                        console.error("Ошибка подсказки сигнатур при вводе", err);
+                    }
+                    return null;
+                }
+            });
+
+            // Регистрируем Go to Definition (переход по классам)
+            monaco.languages.registerDefinitionProvider('java', {
+                provideDefinition: async (model, position) => {
+                    const word = model.getWordAtPosition(position);
+                    if (word) {
+                        return {
+                            uri: model.uri,
+                            range: new monaco.Range(position.lineNumber, position.column, position.lineNumber, position.column)
+                        };
+                    }
+                    return null;
+                }
+            });
+
             // Создаем сам редактор
             window.editor = monaco.editor.create(document.getElementById('editor-container'), {
                 value: '// factory.spawn();',
                 language: 'java',
-                theme: 'vs-dark', // Можно настроить считывание текущей темы VS Code, но пока оставим так
+                theme: 'vscode-match', // Динамически подстраиваем под тему VS Code
                 minimap: { enabled: false },
                 automaticLayout: true,
                 fontSize: 13,
                 scrollBeyondLastLine: false
+            });
+
+            async function triggerGoToDefinition(position) {
+                const model = window.editor.getModel();
+                const word = model.getWordAtPosition(position);
+                if (!word) return;
+                
+                let targetClass = word.word;
+                
+                // Строим срез кода, заканчивающийся на "слово(", чтобы заставить JShell вернуть сигнатуру метода
+                const textUntilWordEnd = model.getValueInRange({
+                    startLineNumber: 1,
+                    startColumn: 1,
+                    endLineNumber: position.lineNumber,
+                    endColumn: word.endColumn
+                });
+                const modifiedCode = textUntilWordEnd + '(';
+                
+                const queryPosition = {
+                    lineNumber: position.lineNumber,
+                    column: word.endColumn + 1
+                };
+                
+                // Пробуем получить сигнатуру через эндпоинт подсказок, чтобы вытащить имя класса функции
+                try {
+                    const res = await fetch('http://localhost:8080/hover', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ code: modifiedCode, position: queryPosition })
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && data.length > 0) {
+                            const sig = data[0].signature;
+                            const parenIdx = sig.indexOf('(');
+                            if (parenIdx !== -1) {
+                                let beforeParen = sig.substring(0, parenIdx).trim();
+                                // Удаляем генерики <...>, так как пробелы внутри них ломают логику split
+                                beforeParen = beforeParen.replace(/<[^>]+>/g, '');
+                                const spaceParts = beforeParen.split(/\\s+/);
+                                const methodPath = spaceParts[spaceParts.length - 1];
+                                const dotParts = methodPath.split('.');
+                                if (dotParts.length >= 2) {
+                                    targetClass = dotParts[dotParts.length - 2];
+                                } else {
+                                    targetClass = dotParts[0];
+                                }
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.error("Ошибка при определении класса функции:", err);
+                }
+                
+                vscode.postMessage({
+                    command: 'goToDefinition',
+                    className: targetClass
+                });
+            }
+
+            // Обрабатываем Ctrl+Click
+            window.editor.onMouseUp((e) => {
+                if (e.event.leftButton && (e.event.ctrlKey || e.event.metaKey)) {
+                    const position = e.target.position;
+                    if (position) {
+                        triggerGoToDefinition(position);
+                    }
+                }
+            });
+
+            // Обрабатываем клавишу F12
+            window.editor.addCommand(monaco.KeyCode.F12, function() {
+                const position = window.editor.getPosition();
+                if (position) {
+                    triggerGoToDefinition(position);
+                }
             });
 
             // Назначаем горячую клавишу Ctrl+Enter (или Cmd+Enter) на отправку
@@ -188,18 +638,27 @@ function getWebviewContent() {
         });
 
         // 3. Логика отправки кода
-        function sendCode() {
-            if (!window.editor) return;
-            const code = window.editor.getValue();
+        function sendCode(customCode) {
+            const code = (typeof customCode === 'string') ? customCode : (window.editor ? window.editor.getValue() : '');
             if (code.trim() !== '' && ws.readyState === WebSocket.OPEN) {
                 output.textContent += '\\n[Выполняю]:\\n' + code;
                 output.scrollTop = output.scrollHeight;
                 ws.send(code);
-                window.editor.setValue(''); // Очищаем редактор после отправки
+                if (typeof customCode !== 'string' && window.editor) {
+                    window.editor.setValue(''); // Очищаем редактор после отправки
+                }
             }
         }
 
         sendBtn.addEventListener('click', sendCode);
+
+        // Слушаем сообщения от Extension Host (например, запуск кода из нативного редактора)
+        window.addEventListener('message', event => {
+            const message = event.data;
+            if (message.command === 'eval') {
+                sendCode(message.code);
+            }
+        });
 
 		// --- Логика изменения размеров панелей (Splitter) ---
 const resizer = document.getElementById('resizer');
