@@ -1,5 +1,22 @@
 package com.mixfa.freq_wars.internal.utils;
 
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.math.Vector2;
+import com.github.javafaker.Faker;
+import com.mixfa.freq_wars.api.model.EnemyType;
+import com.mixfa.freq_wars.api.model.GameException;
+import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.internal.logic.core.GameConstants;
+import com.mixfa.freq_wars.internal.logic.enemy.DefaultEnemyLogic;
+import com.mixfa.freq_wars.internal.logic.enemy.EnemyLogic;
+import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNode;
+import imgui.ImGui;
+import imgui.flag.ImGuiCond;
+
 import javax.lang.model.element.ElementKind;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,9 +27,146 @@ public class Utils {
     private Utils() {
     }
 
+    public static final Faker faker = new Faker();
+
+    public static final int[][] STRAIGHT_DIRECTIONS = new int[][]{
+            {1, 0}, {0, 1}, {-1, 0}, {0, -1}
+    };
+
+    public static final int[][] ALL_DIRECTIONS = new int[][]{
+            {1, 0}, {0, 1}, {-1, 0}, {0, -1},
+            {1, 1}, {-1, -1}, {1, -1}, {-1, 1}
+    };
+
+    public static boolean isInOneTileRadius(int x1, int y1, int x2, int y2) {
+        int dx = Math.abs(x1 - x2);
+        int dy = Math.abs(y1 - y2);
+
+        return (dx + dy) <= 1;
+    }
+
+    public static void setNextWindowPosCenter() {
+        ImGui.setNextWindowPos(
+                Gdx.graphics.getWidth() / 2f,
+                Gdx.graphics.getHeight() / 2f,
+                ImGuiCond.Appearing,
+                0.5f,
+                0.5f
+        );
+    }
+
+    public static float distanceSq(float x1, float y1, float x2, float y2) {
+        var xx = x1 - x2;
+        var yy = y1 - y2;
+        return xx * xx + yy * yy;
+    }
+
+    public static float distance(float x1, float y1, float x2, float y2) {
+        return (float) Math.sqrt(distanceSq(x1, y1, x2, y2));
+    }
+
+    public static Vector2 tileToGamePos(int x, int y) {
+        return new Vector2((x * GameConstants.TILE_WIDTH) + GameConstants.TILE_WIDTH_HALF, (y * GameConstants.TILE_HEIGHT) + GameConstants.TILE_HEIGHT_HALF);
+    }
+
+    public static float tileToGamePosX(int x) {
+        return (x * GameConstants.TILE_WIDTH) + GameConstants.TILE_WIDTH_HALF;
+    }
+
+    public static float tileToGamePosY(int y) {
+        return (y * GameConstants.TILE_HEIGHT) + GameConstants.TILE_HEIGHT_HALF;
+    }
+
+    public static Vector2i gameToTilePos(float x, float y) {
+        return new Vector2i(gameToTilePosX(x), gameToTilePosY(y));
+    }
+
+    public static int gameToTilePosX(float x) {
+        return (int) Math.floor(x / GameConstants.TILE_WIDTH);
+    }
+
+    public static int gameToTilePosY(float y) {
+        return (int) Math.floor(y / GameConstants.TILE_HEIGHT);
+    }
+
+    private static final DefaultEnemyLogic defaultEnemyLogic = new DefaultEnemyLogic();
+
+    public static EnemyLogic getEnemyDefaultLogic(EnemyType type) {
+        return defaultEnemyLogic;
+    }
+
+    public static AtlasManagerSystem.Texture getEnemyTexture(EnemyType enemyType) {
+        return switch (enemyType) {
+            case DRONE_1 -> AtlasManagerSystem.Texture.DRONE_1;
+            case DRONE_2 -> AtlasManagerSystem.Texture.DRONE_2;
+            case DRONE_3 -> AtlasManagerSystem.Texture.DRONE_3;
+            case FOOD_BOT -> AtlasManagerSystem.Texture.FOOD_BOT;
+            case ROBOT -> AtlasManagerSystem.Texture.ROBOT;
+        };
+    }
+
+    public static int handleContextMenuKeys(
+            int contextMenuOption,
+            int contextMenuOptionsSize
+    ) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
+            if (--contextMenuOption < 0) contextMenuOption = contextMenuOptionsSize - 1;
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
+            if (++contextMenuOption >= contextMenuOptionsSize) contextMenuOption = 0;
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
+            return -1;
+
+        return contextMenuOption;
+    }
+
+    public static void checkToken(ResourceToken token) {
+        if (token.consumed())
+            throw new GameException("Can`t use consumed token");
+    }
+
+    private static final StringBuilder sb = new StringBuilder();
+
+
+    public static String makeResourseString(ResourceType type, long amount) {
+        sb.delete(0, sb.length());
+
+        sb.append(type.name());
+        sb.append(": ");
+        sb.append(amount);
+
+        return sb.toString();
+    }
+
+    public static String makePositionString(int x, int y) {
+        sb.delete(0, sb.length());
+        sb.append("Position: ");
+        sb.append(x);
+        sb.append(" : ");
+        sb.append(y);
+
+        return sb.toString();
+    }
+
+    public static String makeConnectionName(NetworkNode node1, NetworkNode node2) {
+        sb.delete(0, sb.length());
+        sb.append(node1.name());
+        sb.append(" - ");
+        sb.append(node2.name());
+
+        return sb.toString();
+    }
+
+    public static boolean isInWorldBounds(int x, int y) {
+        return !(x < 0 || x >= GameConstants.WORLD_WIDTH) && !(y < 0 || y >= GameConstants.WORLD_HEIGHT);
+    }
+
     public static void checkPos(int x, int y) {
         if (x < 0 || x >= GameConstants.WORLD_WIDTH) throw new IllegalStateException("x out of bounds");
         if (y < 0 || y >= GameConstants.WORLD_HEIGHT) throw new IllegalStateException("y out of bounds");
+    }
+
+    public <T> T next(T[] values, int ordinal) {
+        return values[(ordinal + 1) % values.length];
     }
 
     public static String toMonacoKind(ElementKind kind) {

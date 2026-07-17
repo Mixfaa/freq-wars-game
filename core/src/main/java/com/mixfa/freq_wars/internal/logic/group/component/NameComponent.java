@@ -1,0 +1,53 @@
+package com.mixfa.freq_wars.internal.logic.group.component;
+
+import com.badlogic.ashley.core.Component;
+import com.badlogic.ashley.core.ComponentMapper;
+import lombok.AllArgsConstructor;
+
+import static com.mixfa.freq_wars.internal.utils.Utils.faker;
+
+@AllArgsConstructor
+public class NameComponent implements Component {
+    public String name;
+
+    public static NameComponent named(String name) {
+        return new NameComponent(name);
+    }
+
+
+    public static NameComponent fakeRouterName() {
+        String abbr = faker.hacker().abbreviation().toUpperCase();
+        int num = faker.number().numberBetween(10, 999);
+        return new NameComponent(String.format("%s-Gateway %03d", abbr, num));
+    }
+
+    public static NameComponent fakeExtractorName() {
+        String verb = faker.hacker().verb();
+        String noun = faker.hacker().noun();
+        // Делаем первую букву заглавной
+        return new NameComponent(capitalize(verb) + " " + capitalize(noun));
+    }
+
+    // Для терминалов/вычислителей (Например: "Lyra Mainframe", "Orion Core")
+    public static NameComponent fakeProcessorName() {
+        String star = faker.space().constellation();
+        String[] suffixes = {"Mainframe", "Core", "Node", "Cluster"};
+        String suffix = suffixes[faker.number().numberBetween(0, suffixes.length)];
+        return new NameComponent(star + " " + suffix);
+    }
+
+    public static NameComponent fakeTransmitterName() {
+        String abbr = faker.hacker().abbreviation().toUpperCase();
+        String[] types = {"Relay", "Uplink", "Antenna", "Beacon", "Emitter", "Broadcast", "Tower"};
+        String type = types[faker.number().numberBetween(0, types.length)];
+
+        return new NameComponent(String.format("%s-%s", abbr, type));
+    }
+
+    private static String capitalize(String str) {
+        if (str == null || str.isEmpty()) return str;
+        return str.substring(0, 1).toUpperCase() + str.substring(1);
+    }
+
+    public static final ComponentMapper<NameComponent> mapper = ComponentMapper.getFor(NameComponent.class);
+}

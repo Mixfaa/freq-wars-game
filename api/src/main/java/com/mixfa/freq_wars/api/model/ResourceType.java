@@ -3,19 +3,20 @@ package com.mixfa.freq_wars.api.model;
 import java.util.Map;
 
 public enum ResourceType {
-    ORE_ALPHA,
-    ORE_BETA,
-    ORE_GAMMA,
-    CLOUD_TOKEN;
+    // can be obtained via excavation
+    HARDWARE_SCRAP, //used only to create structures
 
-    public static ResourceType fromOreType(WorldMapComponentType type) {
-        return switch (type) {
-            case ORE_ALPHA -> ORE_ALPHA;
-            case ORE_BETA -> ORE_BETA;
-            case ORE_GAMMA -> ORE_GAMMA;
-            default -> null;
-        };
-    }
+    RAW_TRAFFIC,
+    EXECUTABLE_CODE,
+    CRYPTO_HASH,
+    SEALED_IDENTITIES,
+
+    // can be created from basic resources
+    TRASH_DATA,
+    METADATA,
+    COMPILED_SCRIPT,
+    MALWARE,
+    DECRYPTED_MINDS;
 
     public Map<ResourceType, Long> makeCost(long cost) {
         return Map.of(this, cost);

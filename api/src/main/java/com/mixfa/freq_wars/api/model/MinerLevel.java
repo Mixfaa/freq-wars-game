@@ -11,10 +11,6 @@ public enum MinerLevel {
     public final int extractionRate;
 
     public MinerLevel nextLevel() {
-        return switch (this) {
-            case LEVEL_1 -> LEVEL_2;
-            case LEVEL_2 -> LEVEL_3;
-            case LEVEL_3 -> null;
-        };
+        return Utils.next(values(), ordinal());
     }
 }

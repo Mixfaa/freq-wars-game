@@ -26,6 +26,79 @@ function findFileRecursive(dir: string, fileName: string): string | null {
     return null;
 }
 
+function getCompleteStatement(document: vscode.TextDocument, activeLineNum: number): string {
+    let startLine = activeLineNum;
+    let endLine = activeLineNum;
+
+    const getBalance = (start: number, end: number) => {
+        let balance = 0;
+        let inString = false;
+        let escape = false;
+        for (let l = start; l <= end; l++) {
+            const text = document.lineAt(l).text;
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                if (escape) {
+                    escape = false;
+                    continue;
+                }
+                if (char === '\\') {
+                    escape = true;
+                    continue;
+                }
+                if (char === '"') {
+                    inString = !inString;
+                    continue;
+                }
+                if (inString) {
+                    continue;
+                }
+                if (char === '(' || char === '{' || char === '[') {
+                    balance++;
+                } else if (char === ')' || char === '}' || char === ']') {
+                    balance--;
+                }
+            }
+        }
+        return balance;
+    };
+
+    while (startLine > 0) {
+        const balanceBefore = getBalance(startLine, activeLineNum);
+        if (balanceBefore < 0) {
+            startLine--;
+        } else {
+            const prevLineText = document.lineAt(startLine - 1).text.trim();
+            if (prevLineText.endsWith(';') || prevLineText.endsWith('{') || prevLineText.endsWith('}')) {
+                break;
+            }
+            const currentLineText = document.lineAt(startLine).text.trim();
+            if (currentLineText.startsWith('var ') || currentLineText.startsWith('int ') || 
+                currentLineText.startsWith('double ') || currentLineText.startsWith('String ') ||
+                currentLineText.startsWith('public ') || currentLineText.startsWith('private ') ||
+                currentLineText.startsWith('class ') || currentLineText.startsWith('import ')) {
+                break;
+            }
+            startLine--;
+        }
+    }
+
+    while (endLine < document.lineCount - 1) {
+        const balance = getBalance(startLine, endLine);
+        const currentLineText = document.lineAt(endLine).text.trim();
+        if (balance <= 0 && (currentLineText.endsWith(';') || currentLineText.endsWith('{') || currentLineText.endsWith('}'))) {
+            break;
+        }
+        endLine++;
+    }
+
+    let codeLines: string[] = [];
+    for (let l = startLine; l <= endLine; l++) {
+        codeLines.push(document.lineAt(l).text);
+    }
+    return codeLines.join('\n');
+}
+
 export function activate(context: vscode.ExtensionContext) {
     let activeReplPanel: vscode.WebviewPanel | null = null;
 
@@ -36,9 +109,8 @@ export function activate(context: vscode.ExtensionContext) {
 
         let code = editor.document.getText(editor.selection);
         if (!code) {
-            // Если ничего не выделено, берем текущую строку
-            const line = editor.document.lineAt(editor.selection.active.line);
-            code = line.text;
+            // Если ничего не выделено, извлекаем полную многострочную инструкцию
+            code = getCompleteStatement(editor.document, editor.selection.active.line);
         }
 
         if (code && activeReplPanel) {
@@ -546,7 +618,7 @@ function getWebviewContent() {
 
             // Создаем сам редактор
             window.editor = monaco.editor.create(document.getElementById('editor-container'), {
-                value: '// factory.spawn();',
+                value: '',
                 language: 'java',
                 theme: 'vscode-match', // Динамически подстраиваем под тему VS Code
                 minimap: { enabled: false },
@@ -639,8 +711,9 @@ function getWebviewContent() {
 
         // 3. Логика отправки кода
         function sendCode(customCode) {
-            const code = (typeof customCode === 'string') ? customCode : (window.editor ? window.editor.getValue() : '');
-            if (code.trim() !== '' && ws.readyState === WebSocket.OPEN) {
+            let code = (typeof customCode === 'string') ? customCode : (window.editor ? window.editor.getValue() : '');
+            code = code.trim();
+            if (code !== '' && ws.readyState === WebSocket.OPEN) {
                 output.textContent += '\\n[Выполняю]:\\n' + code;
                 output.scrollTop = output.scrollHeight;
                 ws.send(code);

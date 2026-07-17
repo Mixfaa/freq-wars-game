@@ -54,21 +54,14 @@ configure(subprojects) {
     }
 
     compileJava {
-        options.incremental = true //
-        // ДОБАВЛЕНО: Разрешаем Preview-фичи при компиляции во всех модулях
-        options.compilerArgs += ['--enable-preview']
-    }
-
-    compileJava {
         options.incremental = true
+        options.compilerArgs += ['--enable-preview', '-parameters']
     }
 }
 
 subprojects {
     version = "$projectVersion"
     ext.appName = 'freq-wars'
-
-    apply plugin: 'groovy'
 
     repositories {
         mavenCentral()
@@ -78,15 +71,12 @@ subprojects {
         maven { url = 'https://jitpack.io' }
     }
 
-    dependencies {
-        implementation("org.apache.groovy:groovy-console:6.0.0-alpha-1")
-        implementation("org.apache.groovy:groovy:6.0.0-alpha-1")
-    }
 }
 
-project(":api")  {
-
+project(":api") {
     dependencies {
+        implementation("org.apache.commons:commons-collections4:4.5.0")
+        implementation("org.apache.commons:commons-lang3:3.20.0")
         compileOnly("org.projectlombok:lombok:1.18.46")
         annotationProcessor("org.projectlombok:lombok:1.18.46")
 
@@ -98,6 +88,7 @@ project(":api")  {
 project(":core") {
     dependencies {
         implementation project(":api")
+        implementation("com.github.javafaker:javafaker:1.0.2")
         // Здесь только логика и биндинги
         implementation "io.github.spair:imgui-java-app:$imguiVersion"
 
@@ -107,17 +98,10 @@ project(":core") {
         testCompileOnly("org.projectlombok:lombok:1.18.46")
         testAnnotationProcessor("org.projectlombok:lombok:1.18.46")
 
-        implementation("com.google.guava:guava:33.6.0-jre")
-        implementation("org.apache.commons:commons-math4-core:4.0-beta1")
+        implementation("org.apache.commons:commons-collections4:4.5.0")
         implementation("org.apache.commons:commons-lang3:3.20.0")
-        implementation("org.jline:jline:4.1.0")
-        // Source: https://mvnrepository.com/artifact/com.google.code.gson/gson
-        implementation("com.google.code.gson:gson:2.14.0")
-        // Source: https://mvnrepository.com/artifact/org.apache.ivy/ivy
-        implementation("org.apache.ivy:ivy:2.5.3")
-        // Source: https://mvnrepository.com/artifact/org.apache.maven/maven-model-builder
-        implementation("org.apache.maven:maven-model-builder:3.9.15")
 
+        implementation("com.carrotsearch:hppc:0.10.0")
         implementation("io.javalin:javalin:7.2.2")
         implementation("org.slf4j:slf4j-simple:2.0.17")
         implementation("com.fasterxml.jackson.core:jackson-databind:2.22.0")
@@ -139,6 +123,7 @@ project(":lwjgl3") {
         implementation "io.github.spair:imgui-java-lwjgl3:$imguiVersion"
 
         implementation "io.github.spair:imgui-java-natives-windows:$imguiVersion"
+
     }
 
     // ДОБАВЛЕНО: Передаем флаг JVM при запуске игры через Gradle

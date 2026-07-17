@@ -1,16 +1,19 @@
 package com.mixfa.freq_wars.api.model;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import java.time.Duration;
 
+import lombok.Getter;
+import lombok.Setter;
 
 @Getter
 @Setter
 public class Timer {
-    private float timer = 0;
+    private float timeElapsed = 0;
     private SimpleDuration simpleDuration;
+
+    public Timer(float seconds) {
+        this.simpleDuration = new SimpleDuration(seconds);
+    }
 
     public Timer(SimpleDuration simpleDuration) {
         this.simpleDuration = simpleDuration;
@@ -21,20 +24,24 @@ public class Timer {
     }
 
     public int update(float deltaTime) {
-        timer += deltaTime;
+        timeElapsed += deltaTime;
 
         var timerDuration = simpleDuration == null ? 0 : simpleDuration.time();
-        if (timerDuration == 0) return 0;
+        if (timerDuration == 0)
+            return 0;
 
-        if (timer >= timerDuration) {
-            var fullCycles = (int) (timer / timerDuration);
-            timer -= fullCycles * timerDuration;
+        if (timeElapsed >= timerDuration) {
+            var fullCycles = (int) (timeElapsed / timerDuration);
+            timeElapsed -= fullCycles * timerDuration;
             return fullCycles;
         }
 
         return 0;
     }
 
+    public Timer copy() {
+        return new Timer(this.simpleDuration);
+    }
 
     public static Timer defaultDurationTimer() {
         return new Timer(SimpleDuration.defaultDuration());

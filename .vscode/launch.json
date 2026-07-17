@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Run Game",
+            "request": "launch",
+            "mainClass": "com.mixfa.freq_wars.lwjgl3.Lwjgl3Launcher",
+            "vmArgs": "-XX:+UseCompactObjectHeaders --enable-preview --enable-native-access=ALL-UNNAMED"
+        }
+    ]
+}

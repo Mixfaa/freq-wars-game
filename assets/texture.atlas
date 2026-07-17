@@ -1,10 +1,34 @@
 texture.png
-size: 512, 256
+size: 512, 1792
 format: RGBA8888
 filter: Linear, Linear
 repeat: none
 pma: false
 drill
   bounds: 0, 0, 256, 256
-processor
+drone-1
   bounds: 256, 0, 256, 256
+drone-2
+  bounds: 0, 256, 256, 256
+drone-3
+  bounds: 256, 256, 256, 256
+evil
+  bounds: 0, 512, 256, 256
+food-bot
+  bounds: 256, 512, 256, 256
+jammer
+  bounds: 0, 768, 256, 256
+processor
+  bounds: 256, 768, 256, 256
+radar
+  bounds: 0, 1024, 256, 256
+robot
+  bounds: 256, 1024, 256, 256
+router
+  bounds: 0, 1280, 256, 256
+transmitter
+  bounds: 256, 1280, 256, 256
+wire-corner
+  bounds: 0, 1536, 256, 256
+wire
+  bounds: 256, 1536, 256, 256

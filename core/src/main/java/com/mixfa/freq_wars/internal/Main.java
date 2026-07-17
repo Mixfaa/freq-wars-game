@@ -8,17 +8,39 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.mixfa.freq_wars.api.model.GameCtx;
-import com.mixfa.freq_wars.internal.logic.input.CameraControl;
-import com.mixfa.freq_wars.internal.logic.model.GameImpl;
-import com.mixfa.freq_wars.internal.logic.model.WebSocketLoggerImpl;
-import com.mixfa.freq_wars.internal.logic.system.*;
+import com.mixfa.freq_wars.api.model.Timer;
+import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
+import com.mixfa.freq_wars.internal.logic.code_execution.CodeLoadingSystem;
+import com.mixfa.freq_wars.internal.logic.control.CameraControl;
+import com.mixfa.freq_wars.internal.logic.core.GameImpl;
+import com.mixfa.freq_wars.internal.logic.core.HeatMapService;
+import com.mixfa.freq_wars.internal.logic.core.LogicUpdateSupport;
+import com.mixfa.freq_wars.internal.logic.core.WebSocketLoggerImpl;
+import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
+import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
+import com.mixfa.freq_wars.internal.logic.event.EventSystem;
+import com.mixfa.freq_wars.internal.logic.frequency.FrequencyOverlapSystem;
+import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
+import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
+import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
+import com.mixfa.freq_wars.internal.logic.mining.MiningSystem;
+import com.mixfa.freq_wars.internal.logic.moving.MovingSystem;
+import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
+import com.mixfa.freq_wars.internal.logic.rendering.EntityRenderingSystem;
+import com.mixfa.freq_wars.internal.logic.rendering.RadiusRenderer;
+import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
+import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.ui.UIRenderingSystem;
+import com.mixfa.freq_wars.internal.logic.wire.OpticFiberSystem;
+
 import imgui.ImGui;
+import imgui.extension.imnodes.ImNodes;
 import imgui.gl3.ImGuiImplGl3;
 import imgui.glfw.ImGuiImplGlfw;
+import lombok.Getter;
 import lombok.Setter;
-
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
 
 public class Main extends ApplicationAdapter {
     private ImGuiImplGlfw imGuiGlfw;
@@ -28,14 +50,19 @@ public class Main extends ApplicationAdapter {
     @Setter
     private String[] args;
 
+    @Getter
     private final Engine engine = new Engine();
     private final OrthographicCamera camera = new OrthographicCamera();
     private final WebSocketLoggerImpl webSocketLogger = new WebSocketLoggerImpl();
 
+    @Getter
+    private static Main instance;
 
     @Override
     public void create() {
+        instance = this;
         ImGui.createContext();
+        ImNodes.createContext();
         imGuiGlfw = new ImGuiImplGlfw();
         imGuiGl3 = new ImGuiImplGl3();
 
@@ -47,8 +74,7 @@ public class Main extends ApplicationAdapter {
         boolean fontLoaded = false;
         var fontPaths = java.util.List.of(
                 "C:\\Windows\\Fonts\\segoeui.ttf",
-                "C:\\Windows\\Fonts\\arial.ttf"
-        );
+                "C:\\Windows\\Fonts\\arial.ttf");
         for (var path : fontPaths) {
             if (new java.io.File(path).exists()) {
                 fonts.addFontFromFileTTF(path, 18.0f, new imgui.ImFontConfig(), fonts.getGlyphRangesCyrillic());
@@ -63,60 +89,88 @@ public class Main extends ApplicationAdapter {
 
         camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 
-        var cameraControl = new CameraControl(camera);
-        Gdx.input.setInputProcessor(cameraControl);
-
+        var eventSystem = new EventSystem();
+        var groupSystem = new GroupSystem();
+        var logicContextSystem = new LogicContextSystem();
         var codeExecSystem = new CodeExecutionSystem(webSocketLogger);
         var atlasManager = new AtlasManagerSystem();
+        engine.addSystem(atlasManager);
         var shapeRenderer = new ShapeRenderer();
         var batch = new SpriteBatch();
-        var inventorySystem = new InventorySystem();
-        var structureSystem = new StructureSystem();
-        var cloudStorageSystem = new CloudStorageSystem(inventorySystem);
-        var worldSystem = new WorldSystem(structureSystem, camera, shapeRenderer);
-        var miningSystem = new MiningSystem(cloudStorageSystem, atlasManager, inventorySystem, structureSystem, worldSystem);
-        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, cloudStorageSystem, atlasManager, structureSystem, worldSystem);
-        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, structureSystem, codeExecSystem, miningSystem, resourceProcessingSystem);
+        var mapSystem = new MapSystem(shapeRenderer, camera);
+        var opticFiberSystem = new OpticFiberSystem(atlasManager, mapSystem);
+        var inventorySystem = new InventorySystem(mapSystem, opticFiberSystem);
+        var cloudStorageSystem = new CloudStorageSystem(inventorySystem, eventSystem, atlasManager, opticFiberSystem);
+        var structureSystem = new StructureSystem(inventorySystem, atlasManager, cloudStorageSystem, mapSystem);
+        var heatMapService = new HeatMapService(mapSystem);
 
+        var miningSystem = new MiningSystem(cloudStorageSystem, atlasManager, inventorySystem, mapSystem);
+        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, cloudStorageSystem, atlasManager, mapSystem);
+        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, opticFiberSystem);
 
+        var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
+        var movingSystem = new MovingSystem(mapSystem);
+        var damageSystem = new DamageSystem();
+
+        var cameraControl = new CameraControl(camera, uiRenderingSystem);
+        Gdx.input.setInputProcessor(cameraControl);
+
+        engine.addSystem(groupSystem);
+        engine.addSystem(mapSystem);
+        engine.addSystem(opticFiberSystem);
+        engine.addSystem(new FrequencyOverlapSystem());
+        engine.addSystem(eventSystem);
+        engine.addSystem(enemySystem);
+        engine.addSystem(movingSystem);
+        engine.addSystem(damageSystem);
+        engine.addSystem(uiRenderingSystem);
         engine.addSystem(structureSystem);
         engine.addSystem(inventorySystem);
-        engine.addSystem(worldSystem);
         engine.addSystem(uiRenderingSystem);
         engine.addSystem(miningSystem);
-        engine.addSystem(atlasManager);
         engine.addSystem(cloudStorageSystem);
         engine.addSystem(resourceProcessingSystem);
-        engine.addSystem(new TileRenderingSystem(camera, batch));
-        engine.addSystem(new BandwidthSystem());
-        engine.addSystem(new KeybindSystem(uiRenderingSystem));
-
+        engine.addSystem(new EntityRenderingSystem(camera, batch));
+        engine.addSystem(new RadiusRenderer(camera, shapeRenderer));
 
         engine.addSystem(codeExecSystem);
         engine.addSystem(new CodeLoadingSystem(codeExecSystem));
+        engine.addSystem(logicContextSystem);
         var game = new GameImpl(engine);
         GameCtx.initialize(game, webSocketLogger);
+
+        codeExecSystem.initVariables();
     }
 
-    private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
-    private final PrintStream out = new PrintStream(baos);
+    private final Timer logicTimer = new Timer(0.1f);
 
     @Override
     public void render() {
         ScreenUtils.clear(0.05f, 0.05f, 0.1f, 1f);
+
+        var deltaTime = Gdx.graphics.getDeltaTime();
+        LogicUpdateSupport.logicDeltaTime += deltaTime;
+        if (logicTimer.update(deltaTime) > 0)
+            LogicUpdateSupport.updateLogic = true;
+
         try {
-            engine.update(Gdx.graphics.getDeltaTime());
+            engine.update(deltaTime);
         } catch (Exception e) {
-            e.printStackTrace(out);
-            webSocketLogger.println(baos.toString());
-            baos.reset();
+            e.printStackTrace();
+            webSocketLogger.logException(e);
         }
+        if (LogicUpdateSupport.updateLogic) {
+            LogicUpdateSupport.updateLogic = false;
+            LogicUpdateSupport.logicDeltaTime = 0f;
+        }
+
     }
 
     @Override
     public void dispose() {
         imGuiGl3.shutdown();
         imGuiGlfw.shutdown();
+        ImNodes.destroyContext();
         ImGui.destroyContext();
     }
 }

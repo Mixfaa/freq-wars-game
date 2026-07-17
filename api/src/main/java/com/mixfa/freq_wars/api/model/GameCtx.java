@@ -1,13 +1,13 @@
 package com.mixfa.freq_wars.api.model;
 
 public class GameCtx {
-    private volatile static Game game;
-    private volatile static Logger logger;
+    private static volatile Game game;
+    private static volatile Logger logger;
 
     private static final LazyConstant<Game> instance = LazyConstant.of(() -> game);
     private static final LazyConstant<Logger> loggerInstance = LazyConstant.of(() -> logger);
 
-    public static void initialize(Game game,Logger logger) {
+    public static void initialize(Game game, Logger logger) {
         GameCtx.game = game;
         GameCtx.logger = logger;
     }

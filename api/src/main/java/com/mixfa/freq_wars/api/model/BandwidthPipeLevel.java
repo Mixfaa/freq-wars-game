@@ -9,4 +9,8 @@ public enum BandwidthPipeLevel {
     LEVEL_3(1000);
 
     public final int bandwidth;
+
+    public BandwidthPipeLevel nextLevel() {
+        return Utils.next(values(), ordinal());
+    }
 }
