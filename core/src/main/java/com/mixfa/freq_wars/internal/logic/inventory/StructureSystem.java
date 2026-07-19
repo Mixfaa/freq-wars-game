@@ -2,6 +2,7 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 
 import com.badlogic.ashley.core.*;
 import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -9,7 +10,7 @@ import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
-import com.mixfa.freq_wars.internal.logic.wire.model.TokenReceiveListener;
+import com.mixfa.freq_wars.internal.logic.wire.model.PacketReceiveListener;
 
 import java.util.Collections;
 import java.util.Map;
@@ -17,9 +18,10 @@ import java.util.Map;
 public class StructureSystem extends EntitySystem implements EntityListener {
     private final NetworkModel networkModel;
     private static final Family family = Family.all(StructureComponent.class).get();
-    private final TokenReceiveListener tokenReceiveListener = (source, receiver, token, flags) -> {
-        TokenTable.getInstance().setInventoryId(token.id(), StructureComponent.mapper.get(receiver.entity()).inventoryId);
-        this.sendUnsafe(receiver.entity(), token, source, flags);
+    private final PacketReceiveListener packetReceiveListener = (source, receiver, packet, flags) -> {
+        if (packet instanceof ResourceTokenImpl(long id))
+            TokenTable.getInstance().setInventoryId(id, StructureComponent.mapper.get(receiver.entity()).inventoryId);
+        this.sendUnsafe(receiver.entity(), packet, source, flags);
     };
 
     public StructureSystem(NetworkModel networkModel) {
@@ -33,10 +35,10 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     }
 
     public NetworkNodeImpl addToNetwork(Entity entity) {
-        return networkModel.addNode(entity, tokenReceiveListener);
+        return networkModel.addNode(entity, packetReceiveListener);
     }
 
-    public StructureComponent createComponent(Entity ent, Structure structure, InventoryImpl inventory,
+    public StructureComponent createComponent(Entity ent, Structure structure, StructControllerImpl inventory,
                                               StructureType type) {
         assert inventory.entity == ent;
         return new StructureComponent(structure, type, ent, inventory, this);
@@ -47,10 +49,9 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         return Collections.unmodifiableMap(inventory.resources);
     }
 
-    private void onResourceReceived(StructureComponent inventoryComponent, ResourceToken token, NetworkStructure source,
-                                    long flags) {
+    private void onPacketReceived(StructureComponent inventoryComponent, NetworkPacket packet, NetworkStructure source, long flags) {
         for (var listener : inventoryComponent.inventory.onTokenReceived)
-            listener.onResourceReceived(inventoryComponent.inventory, token, source, flags);
+            listener.onResourceReceived(inventoryComponent.inventory, packet, source, flags);
     }
 
     public void putUnsafe(ResourceType type, long amount, Entity entity) {
@@ -62,9 +63,9 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         sendUnsafe(entity, token, null, 0);
     }
 
-    public void sendUnsafe(Entity target, ResourceToken token, NetworkStructure source, long flags) {
+    public void sendUnsafe(Entity target, NetworkPacket packet, NetworkStructure source, long flags) {
         var inventory = StructureComponent.mapper.get(target);
-        onResourceReceived(inventory, token, source, flags);
+        onPacketReceived(inventory, packet, source, flags);
     }
 
     public void tryTakeUnsafe(ResourceType type, long amount, Entity entity) {
@@ -135,7 +136,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         var inventory = StructureComponent.mapper.get(entity);
         var inventoryImpl = inventory.inventory;
 
-        if (!inventoryImpl.getStructure().connections().contains(receiverImpl))
+        if (!inventoryImpl.getStructure().ports().contains(receiverImpl))
             return;
         var healthCmp = HealthComponent.mapper.get(entity);
         if (healthCmp != null && !healthCmp.isWorking())

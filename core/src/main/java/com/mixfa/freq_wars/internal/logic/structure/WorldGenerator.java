@@ -25,18 +25,16 @@ public class WorldGenerator {
     public static void generateWorld(Engine engine, int height, int width, int spawners, int seed) {
         var oreNoise = new FastNoiseLite(seed);
         oreNoise.SetNoiseType(FastNoiseLite.NoiseType.Cellular);
-        oreNoise.SetFrequency(0.12f); // Размер островков (оптимально для кучности)
+        oreNoise.SetFrequency(0.12f);
         oreNoise.SetCellularReturnType(FastNoiseLite.CellularReturnType.CellValue);
 
         var oreAmountNoise = new FastNoiseLite(seed);
         oreAmountNoise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
-        oreAmountNoise.SetFrequency(0.08f); // Шум для определения количества руды в жиле
+        oreAmountNoise.SetFrequency(0.08f);
 
         var terrainNoise = new FastNoiseLite(seed);
         terrainNoise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
-        terrainNoise.SetFrequency(0.06f); // Плотность скал
-
-        // Шум для деформации круга (чтобы центр был "рваным")
+        terrainNoise.SetFrequency(0.06f);
         var warpNoise = new FastNoiseLite(seed);
         warpNoise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
         warpNoise.SetFrequency(0.02f);

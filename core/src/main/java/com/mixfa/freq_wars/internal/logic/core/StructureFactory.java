@@ -9,7 +9,7 @@ import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealingComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.InventoryImpl;
+import com.mixfa.freq_wars.internal.logic.inventory.StructControllerImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
@@ -81,7 +81,7 @@ public final class StructureFactory {
         ent.add(new RadiusComponent(() -> dmgCmp.maxRadius));
 
         var jammerController = new JammerControlUnitImpl(ent, dmgCmp, damageSystem);
-        var inventory = new InventoryImpl(ent, structureSystem);
+        var inventory = new StructControllerImpl(ent, structureSystem);
         var impl = creator.create(inventory, jammerController);
 
         var inventoryCmp = structureSystem.createComponent(
@@ -112,7 +112,7 @@ public final class StructureFactory {
         ent.add(healingCmp);
         ent.add(new RadiusComponent(() -> healingCmp.radius));
         ent.add(NameComponent.fakeHealerName());
-        var inventory = new InventoryImpl(ent, structureSystem);
+        var inventory = new StructControllerImpl(ent, structureSystem);
         var impl = creator.create(inventory);
         var invCmp = structureSystem.createComponent(ent, impl, inventory, StructureType.DEFENCE);
 
@@ -142,7 +142,7 @@ public final class StructureFactory {
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.MINER));
         entity.add(NameComponent.fakeExtractorName());
         entity.add(new MinerComponent(oreDeposit));
-        var inventory = new InventoryImpl(entity, structureSystem);
+        var inventory = new StructControllerImpl(entity, structureSystem);
         var impl = creator.create(inventory);
         entity.add(structureSystem.createComponent(entity, impl, inventory, StructureType.MINER));
 
@@ -162,7 +162,7 @@ public final class StructureFactory {
         entity.add(HealthComponent.forProcessor());
         entity.add(NameComponent.fakeProcessorName());
 
-        var inventory = new InventoryImpl(entity, structureSystem);
+        var inventory = new StructControllerImpl(entity, structureSystem);
         var resourceProcessorComp = entity.addAndReturn(new ResourceProcessorComponent(entity, resourceProcessingSystem));
         var impl = creator.create(inventory, resourceProcessorComp.resourceProcessingUnit);
 
@@ -185,7 +185,7 @@ public final class StructureFactory {
         ent.add(NameComponent.fakeTransmitterName());
         ent.add(RadiusComponent.inTiles(TransmitterComponent.RADIUS_TILES));
 
-        var inv = new InventoryImpl(ent, structureSystem);
+        var inv = new StructControllerImpl(ent, structureSystem);
         var impl = creator.create(inv);
         ent.add(structureSystem.createComponent(ent, impl, inv, StructureType.TRANSMITTER));
         ent.add(new TransmitterComponent());
@@ -207,7 +207,7 @@ public final class StructureFactory {
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.STRUCTURE));
         ent.add(HealthComponent.forStructure());
         ent.add(NameComponent.fakeStructureName());
-        var inventory = new InventoryImpl(ent, structureSystem);
+        var inventory = new StructControllerImpl(ent, structureSystem);
         var impl = creator.create(inventory);
         var invComp = structureSystem.createComponent(ent, impl, inventory, StructureType.OTHER);
         ent.add(invComp);

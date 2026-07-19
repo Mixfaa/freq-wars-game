@@ -1,6 +1,8 @@
 package com.mixfa.freq_wars.api.model;
 
-public interface ResourceToken extends Consumable {
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
+
+public interface ResourceToken extends Consumable, NetworkPacket {
     long id();
 
     ResourceType resourceType();

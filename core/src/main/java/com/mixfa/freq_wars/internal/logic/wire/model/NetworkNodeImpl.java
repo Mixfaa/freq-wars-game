@@ -3,25 +3,28 @@ package com.mixfa.freq_wars.internal.logic.wire.model;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.StructureType;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
+import com.mixfa.freq_wars.internal.logic.core.PortsImpl;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 @Getter
 @Accessors(fluent = true)
 public final class NetworkNodeImpl implements NetworkStructure {
     private final Entity entity;
-    private final Set<NetworkNodeImpl> connections;
-    private final TokenReceiveListener tokenReceiveListener;
+    private final PortsImpl ports = new PortsImpl(this);
+    private final PacketReceiveListener packetReceiveListener;
     private final int x;
     private final int y;
     private final int id;
@@ -32,22 +35,25 @@ public final class NetworkNodeImpl implements NetworkStructure {
 
     public NetworkNodeImpl(
             Entity entity,
-            Set<NetworkNodeImpl> connections,
-            TokenReceiveListener tokenReceiveListener,
+            PacketReceiveListener packetReceiveListener,
             int x, int y, int id,
             NetworkModel networkModel) {
         this.entity = entity;
-        this.connections = connections;
-        this.tokenReceiveListener = tokenReceiveListener;
+        this.packetReceiveListener = packetReceiveListener;
         this.x = x;
         this.y = y;
         this.id = id;
         this.networkModel = networkModel;
     }
 
-    public NetworkNodeImpl(Entity entity, int id, TokenReceiveListener tokenReceiveListener, NetworkModel networkModel) {
+    public NetworkNodeImpl(Entity entity, int id, PacketReceiveListener packetReceiveListener, NetworkModel networkModel) {
         var posCmp = PositionComponent.mapper.get(entity);
-        this(entity, new HashSet<>(), tokenReceiveListener, posCmp.tilePosX(), posCmp.tilePosY(), id, networkModel);
+        this(entity, packetReceiveListener, posCmp.tilePosX(), posCmp.tilePosY(), id, networkModel);
+    }
+
+    @Override
+    public int index() {
+        return id;
     }
 
     @Override
@@ -57,20 +63,20 @@ public final class NetworkNodeImpl implements NetworkStructure {
 
     public void send(
             NetworkNodeImpl target,
-            ResourceTokenImpl token,
+            NetworkPacket packet,
             long flags
     ) {
-        assert connections.contains(target);
-        networkModel.send(this, target, token, flags);
+        assert ports.contains(target);
+        networkModel.send(this, target, packet, flags);
     }
 
     public void receive(
             NetworkNodeImpl source,
-            ResourceTokenImpl token,
+            NetworkPacket packet,
             long flags
     ) {
-        assert connections.contains(source);
-        tokenReceiveListener.onTokenReceived(source, this, token, flags);
+        assert ports.contains(source);
+        packetReceiveListener.onTokenReceived(source, this, packet, flags);
     }
 
     public void checkWorking() {
@@ -115,8 +121,8 @@ public final class NetworkNodeImpl implements NetworkStructure {
     }
 
     @Override
-    public Set<NetworkNodeImpl> connections() {
-        return connections;
+    public PortsImpl ports() {
+        return ports;
     }
 
     @Override
@@ -128,8 +134,8 @@ public final class NetworkNodeImpl implements NetworkStructure {
     public String toString() {
         return "NetworkNodeImpl[" +
                 "entity=" + entity + ", " +
-                "connections=" + connections + ", " +
-                "tokenReceiveListener=" + tokenReceiveListener + ", " +
+                "ports=" + ports + ", " +
+                "tokenReceiveListener=" + packetReceiveListener + ", " +
                 "x=" + x + ", " +
                 "y=" + y + ", " +
                 "id=" + id + ", " +

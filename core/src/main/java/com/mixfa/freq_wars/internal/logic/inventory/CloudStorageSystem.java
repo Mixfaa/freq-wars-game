@@ -3,7 +3,7 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.*;
-import com.mixfa.freq_wars.api.model.control.Inventory;
+import com.mixfa.freq_wars.api.model.control.StructController;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
@@ -26,9 +26,10 @@ public class CloudStorageSystem extends LogicEntitySystem implements EventSubscr
     private final int cloudStoreInventoryId;
 
     private static final class CloudStorageStructureImpl implements Structure {
-        public CloudStorageStructureImpl(Inventory inventory) {
-            inventory.subscribeReceive((inv, token, source, flags) -> {
-                inv.release(token);
+        public CloudStorageStructureImpl(StructController structController) {
+            structController.subscribeReceive((inv, packet, source, flags) -> {
+                if (packet instanceof ResourceToken token)
+                    inv.release(token);
             });
         }
     }
@@ -38,7 +39,7 @@ public class CloudStorageSystem extends LogicEntitySystem implements EventSubscr
         this.cloudStorageEntity = EntityFactory.createPlayerEntity(Flags.CLOUD_STORAGE);
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));
-        var inventory = new InventoryImpl(cloudStorageEntity, structureSystem);
+        var inventory = new StructControllerImpl(cloudStorageEntity, structureSystem);
         var inventoryComp = structureSystem.createComponent(cloudStorageEntity, new CloudStorageStructureImpl(inventory), inventory, StructureType.CLOUD_STORAGE);
         cloudStorageEntity.add(inventoryComp);
         cloudStorageEntity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.EVIL_CORE));

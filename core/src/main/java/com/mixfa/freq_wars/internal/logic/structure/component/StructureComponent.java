@@ -8,7 +8,7 @@ import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureType;
 
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
-import com.mixfa.freq_wars.internal.logic.inventory.InventoryImpl;
+import com.mixfa.freq_wars.internal.logic.inventory.StructControllerImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 
@@ -20,14 +20,14 @@ public class StructureComponent implements Component {
     public final NetworkNodeImpl networkNode;
     public final StructureType type;
     public int inventoryId;
-    public final InventoryImpl inventory;
+    public final StructControllerImpl inventory;
     public EnumMap<ResourceType, Long> resources = new EnumMap<>(ResourceType.class);
 
     public StructureComponent(
             Structure structure,
             StructureType type,
             Entity entity,
-            InventoryImpl inventory,
+            StructControllerImpl inventory,
             StructureSystem structureSystem
     ) {
         this.structure = structure;

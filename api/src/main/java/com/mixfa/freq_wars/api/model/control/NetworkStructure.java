@@ -1,24 +1,26 @@
 package com.mixfa.freq_wars.api.model.control;
 
+import com.mixfa.freq_wars.api.model.Ports;
 import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 import java.util.List;
-import java.util.Set;
 
 public interface NetworkStructure {
+    int index();
+
     String name();
 
     StructureType structureType();
 
-    Set<? extends NetworkStructure> connections();
+    Ports<?> ports();
 
     List<NetworkStructData> data();
 
-    default NetworkStructData findFistDataOfClass(Class<? extends NetworkStructData> clazz) {
+    default <T extends NetworkStructData> T findFistDataOfClass(Class<T> clazz) {
         for (NetworkStructData datum : data())
             if (datum.getClass().equals(clazz))
-                return datum;
+                return (T) datum;
 
         return null;
     }

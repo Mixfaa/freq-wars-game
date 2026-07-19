@@ -1,12 +1,12 @@
 package com.mixfa.freq_wars.internal.logic.wire.model;
 
-import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 
-public interface TokenReceiveListener {
+public interface PacketReceiveListener {
     void onTokenReceived(
             NetworkNodeImpl source,
             NetworkNodeImpl receiver,
-            ResourceTokenImpl token,
+            NetworkPacket packet,
             long flags
     );
 }

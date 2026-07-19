@@ -5,7 +5,7 @@ import java.util.Map;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 
-public interface Inventory {
+public interface StructController {
     long id();
 
     NetworkStructure getStructure();
@@ -14,11 +14,11 @@ public interface Inventory {
 
     ResourceToken obtain(ResourceType type, long amount);
 
-    void release(ResourceToken token);
-
     void send(ResourceToken token, NetworkStructure networkStructure, long flags);
 
-    void subscribeReceive(ResourceTokenReceivedListener listener);
+    void release(ResourceToken token);
+
+    void subscribeReceive(PacketReceivedListener listener);
     
-    void unsubscribeReceive(ResourceTokenReceivedListener listener);
+    void unsubscribeReceive(PacketReceivedListener listener);
 }

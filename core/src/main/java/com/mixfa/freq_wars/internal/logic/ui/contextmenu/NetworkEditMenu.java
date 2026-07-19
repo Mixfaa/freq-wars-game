@@ -115,12 +115,12 @@ public class NetworkEditMenu implements RenderableMenu {
             ImGui.spacing();
             ImGui.dummy(0, 4);
 
-            if (node.connections().isEmpty()) {
+            if (node.ports().isEmpty()) {
                 NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
                 ImGui.text("No connections");
                 NodeEditor.endPin();
             } else {
-                for (NetworkNodeImpl connection : node.connections()) {
+                for (NetworkNodeImpl connection : node.ports()) {
                     var attrid = PinIdGenerator.makeAttributeId(node.id(), connection.id());
 
                     NodeEditor.beginPin(attrid, NodeEditorPinKind.Input);
@@ -139,7 +139,7 @@ public class NetworkEditMenu implements RenderableMenu {
         for (NetworkNodeImpl node : nodes) {
             var nodeId = node.id();
 
-            for (NetworkNodeImpl connection : node.connections()) {
+            for (NetworkNodeImpl connection : node.ports()) {
                 var connectionNodeId = connection.id();
 
                 // Чтобы не рисовать провод дважды (от A к B и от B к A),

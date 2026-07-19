@@ -1,19 +1,14 @@
 package com.mixfa.freq_wars.internal.logic.wire.model;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Queue;
-
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.carrotsearch.hppc.IntStack;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
-import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
-
 import lombok.Getter;
+
+import java.util.*;
 
 @Getter
 public final class NetworkModel extends LogicEntitySystem {
@@ -41,39 +36,37 @@ public final class NetworkModel extends LogicEntitySystem {
 
         while (processedTransfers < 15 && !transferRequestQueue.isEmpty()) {
             var request = transferRequestQueue.poll();
-            request.dst.receive(request.src, request.token, request.flags);
+            request.dst.receive(request.src, request.packet, request.flags);
             transferRequestPool.free(request);
 
             ++processedTransfers;
         }
     }
 
-    public void send(NetworkNodeImpl src, NetworkNodeImpl dst, ResourceTokenImpl token, long flags) {
-        var request = transferRequestPool.obtain().setup(src, dst, token, flags);
+    public void send(NetworkNodeImpl src, NetworkNodeImpl dst, NetworkPacket packet, long flags) {
+        var request = transferRequestPool.obtain().setup(src, dst, packet, flags);
         transferRequestQueue.add(request);
     }
 
-    public NetworkNodeImpl addNode(Entity ent, TokenReceiveListener tokenReceiveListener) {
-        var node = new NetworkNodeImpl(ent, IdSeq.nextId(), tokenReceiveListener, this);
+    public NetworkNodeImpl addNode(Entity ent, PacketReceiveListener packetReceiveListener) {
+        var node = new NetworkNodeImpl(ent, IdSeq.nextId(), packetReceiveListener, this);
         nodes.add(node);
         return node;
     }
 
     public void removeNode(NetworkNodeImpl node) {
         for (var nd : nodes)
-            nd.connections().remove(node);
+            nd.ports().crossDisconnect(node);
 
         IdSeq.freeId(node.id());
         nodes.remove(node);
     }
 
     public void connectNodes(NetworkNodeImpl node1, NetworkNodeImpl node2) {
-        node1.connections().add(node2);
-        node2.connections().add(node1);
+        node1.ports().crossConnect(node2);
     }
 
     public void disconnectNodes(NetworkNodeImpl node1, NetworkNodeImpl node2) {
-        node1.connections().remove(node2);
-        node2.connections().remove(node1);
+        node1.ports().crossDisconnect(node2);
     }
 }

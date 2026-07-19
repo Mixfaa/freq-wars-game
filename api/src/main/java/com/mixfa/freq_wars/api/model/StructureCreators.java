@@ -1,19 +1,19 @@
 package com.mixfa.freq_wars.api.model;
 
-import com.mixfa.freq_wars.api.model.control.Inventory;
+import com.mixfa.freq_wars.api.model.control.StructController;
 import com.mixfa.freq_wars.api.model.control.JammerControlUnit;
 import com.mixfa.freq_wars.api.model.control.ResourceProcessingUnit;
 
 public interface StructureCreators {
     interface Processor<T extends Structure> {
-        T create(Inventory inventory, ResourceProcessingUnit rpu);
+        T create(StructController structController, ResourceProcessingUnit rpu);
     }
 
     interface SimpleStructure<T extends Structure> {
-        T create(Inventory inventory);
+        T create(StructController structController);
     }
 
     interface Jammer<T extends Structure> {
-        T create(Inventory inventory, JammerControlUnit jammerControlUnit);
+        T create(StructController structController, JammerControlUnit jammerControlUnit);
     }
 }
