@@ -8,7 +8,7 @@ import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
+import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.mining.MiningSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
@@ -24,7 +24,7 @@ public class GameImpl implements Game {
     private final CloudStorageSystem cloudStorageSystem;
     private final ResourceProcessingSystem resourceProcessingSystem;
     private final MiningSystem miningSystem;
-    private final InventorySystem inventorySystem;
+    private final StructureSystem structureSystem;
     private final MapSystem mapSystem;
     private final NetworkModel networkModel;
     private final DamageSystem damageSystem;
@@ -35,7 +35,7 @@ public class GameImpl implements Game {
         resourceProcessingSystem = eng.getSystem(ResourceProcessingSystem.class);
         miningSystem = eng.getSystem(MiningSystem.class);
         mapSystem = eng.getSystem(MapSystem.class);
-        inventorySystem = eng.getSystem(InventorySystem.class);
+        structureSystem = eng.getSystem(StructureSystem.class);
         networkModel = eng.getSystem(NetworkModel.class);
         damageSystem = eng.getSystem(DamageSystem.class);
         healthSystem = eng.getSystem(HealthSystem.class);
@@ -53,22 +53,22 @@ public class GameImpl implements Game {
 
     @Override
     public <T extends Structure> T deployProcessor(int x, int y, StructureCreators.Processor<T> processorCreator) {
-        return resourceProcessingSystem.deployResourceProcesor(x, y, processorCreator);
+        return StructureFactory.deployProcessor(x, y, processorCreator);
     }
 
     @Override
     public <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> minerCreator) {
-        return miningSystem.deployMiner(x, y, minerCreator);
+        return StructureFactory.deployMiner(x, y, minerCreator);
     }
 
     @Override
     public <T extends Structure> T deployStructure(int x, int y, StructureCreators.SimpleStructure<T> structureCreator) {
-        return inventorySystem.deployStructure(x, y, structureCreator);
+        return StructureFactory.deployStructure(x, y, structureCreator);
     }
 
     @Override
     public <T extends Structure> T deployTransmitter(int x, int y, StructureCreators.SimpleStructure<T> structureCreator) {
-        return inventorySystem.deployTransmitter(x, y, structureCreator);
+        return StructureFactory.deployTransmitter(x, y, structureCreator);
     }
 
     private static <T extends Structure> List<T> doMultiple(
@@ -110,12 +110,12 @@ public class GameImpl implements Game {
 
     @Override
     public <T extends Structure> T deployJammer(int x, int y, StructureCreators.Jammer<T> jammerCreator) {
-        return damageSystem.deployJammer(x, y, jammerCreator);
+        return StructureFactory.deployJammer(x, y, jammerCreator);
     }
 
     @Override
     public <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> structureCreator) {
-        return healthSystem.deployHealer(x, y, structureCreator);
+        return StructureFactory.deployHealer(x, y, structureCreator);
     }
 
     @Override

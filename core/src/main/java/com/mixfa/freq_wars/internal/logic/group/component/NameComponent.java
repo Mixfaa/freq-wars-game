@@ -21,16 +21,14 @@ public class NameComponent implements Component {
         };
         String type = types[faker.number().numberBetween(0, types.length)];
 
-        // Выбираем: либо случайная хакерская аббревиатура, либо жестко заданный префикс
         String prefix;
         if (faker.bool().bool()) {
-            prefix = faker.hacker().abbreviation().toUpperCase(); // Например: TCP, RAM, MAC
+            prefix = faker.hacker().abbreviation().toUpperCase();
         } else {
             String[] aggressivePrefixes = {"EMP", "NULL", "VOID", "NOISE", "STATIC", "DDOS"};
             prefix = aggressivePrefixes[faker.number().numberBetween(0, aggressivePrefixes.length)];
         }
 
-        // Генерируем "мощность" подавления сигнала для антуража
         int power = faker.number().numberBetween(10, 99) * 10;
 
         return new NameComponent(String.format("%s-%s [%d dBm]", prefix, type, power));
@@ -45,29 +43,24 @@ public class NameComponent implements Component {
     public static NameComponent fakeExtractorName() {
         String verb = faker.hacker().verb();
         String noun = faker.hacker().noun();
-        // Делаем первую букву заглавной
         return new NameComponent(capitalize(verb) + " " + capitalize(noun));
     }
 
     public static NameComponent fakeHealerName() {
-
-        // Термины лечения, очистки и восстановления
         String[] types = {
                 "Patcher", "Restorer", "Sanitizer", "Optimizer",
                 "Debugger", "Rebuilder", "Recovery Unit", "Shield"
         };
         String type = types[faker.number().numberBetween(0, types.length)];
 
-        // Префиксы: либо стандартная аббревиатура, либо термины защиты/системы
         String prefix;
         if (faker.bool().bool()) {
-            prefix = faker.hacker().abbreviation().toUpperCase(); // Например: HTTP, RAM
+            prefix = faker.hacker().abbreviation().toUpperCase();
         } else {
             String[] safePrefixes = {"SYS", "REC", "DEF", "SAFE", "CLR", "NET"};
             prefix = safePrefixes[faker.number().numberBetween(0, safePrefixes.length)];
         }
 
-        // Генерируем "версию прошивки" для антуража (например, v3.14)
         int majorVersion = faker.number().numberBetween(1, 9);
         int minorVersion = faker.number().numberBetween(0, 99);
 
@@ -75,7 +68,6 @@ public class NameComponent implements Component {
     }
 
 
-    // Для терминалов/вычислителей (Например: "Lyra Mainframe", "Orion Core")
     public static NameComponent fakeProcessorName() {
         String star = faker.space().constellation();
         String[] suffixes = {"Mainframe", "Core", "Node", "Cluster"};

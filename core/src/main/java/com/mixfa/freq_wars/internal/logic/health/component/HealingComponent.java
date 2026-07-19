@@ -10,12 +10,5 @@ public class HealingComponent implements Component {
     public float healingPerSecond;
     public float radius;
 
-    public static HealingComponent defaultHealingComponent() {
-        return new HealingComponent(
-                100,
-                Utils.tileToGamePosX(5)
-        );
-    }
-
     public static final ComponentMapper<HealingComponent> mapper = ComponentMapper.getFor(HealingComponent.class);
 }

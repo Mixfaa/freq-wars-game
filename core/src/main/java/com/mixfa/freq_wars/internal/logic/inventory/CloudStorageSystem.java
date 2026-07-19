@@ -21,7 +21,7 @@ import java.util.Map;
 
 public class CloudStorageSystem extends LogicEntitySystem implements EventSubscriber.OnResourceMoved {
     private final Entity cloudStorageEntity;
-    private final InventorySystem inventorySystem;
+    private final StructureSystem structureSystem;
 
     private final int cloudStoreInventoryId;
 
@@ -33,19 +33,19 @@ public class CloudStorageSystem extends LogicEntitySystem implements EventSubscr
         }
     }
 
-    public CloudStorageSystem(InventorySystem inventorySystem, EventSystem eventSystem, AtlasManagerSystem atlasManagerSystem) {
-        this.inventorySystem = inventorySystem;
+    public CloudStorageSystem(StructureSystem structureSystem, EventSystem eventSystem, AtlasManagerSystem atlasManagerSystem) {
+        this.structureSystem = structureSystem;
         this.cloudStorageEntity = EntityFactory.createPlayerEntity(Flags.CLOUD_STORAGE);
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));
-        var inventory = new InventoryImpl(cloudStorageEntity, inventorySystem);
-        var inventoryComp = inventorySystem.createComponent(cloudStorageEntity, new CloudStorageStructureImpl(inventory), inventory, StructureType.CLOUD_STORAGE);
+        var inventory = new InventoryImpl(cloudStorageEntity, structureSystem);
+        var inventoryComp = structureSystem.createComponent(cloudStorageEntity, new CloudStorageStructureImpl(inventory), inventory, StructureType.CLOUD_STORAGE);
         cloudStorageEntity.add(inventoryComp);
         cloudStorageEntity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.EVIL_CORE));
 
         this.cloudStoreInventoryId = inventoryComp.inventoryId;
         for (ResourceType value : ResourceType.values())
-            inventorySystem.putUnsafe(value, 500, cloudStorageEntity);
+            structureSystem.putUnsafe(value, 500, cloudStorageEntity);
 
         eventSystem.subscribe(this);
     }
@@ -60,11 +60,11 @@ public class CloudStorageSystem extends LogicEntitySystem implements EventSubscr
     }
 
     public void putToStorage(ResourceToken ot) {
-        inventorySystem.release(ot, cloudStorageEntity);
+        structureSystem.release(ot, cloudStorageEntity);
     }
 
     public void tryPayFor(StructurePrice price) {
-        if (!inventorySystem.tryTakeUnsafe(price.getCosts(), cloudStorageEntity))
+        if (!structureSystem.tryTakeMulti(price.getCosts(), cloudStorageEntity))
             throw new GameException("Not enough resources to pay for: " + price.name());
     }
 

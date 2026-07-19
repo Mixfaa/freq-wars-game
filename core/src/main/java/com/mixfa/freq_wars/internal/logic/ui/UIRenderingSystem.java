@@ -13,7 +13,7 @@ import com.mixfa.freq_wars.internal.logic.core.GameConstants;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
+import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
@@ -173,7 +173,7 @@ public class UIRenderingSystem extends EntitySystem {
             OrthographicCamera camera,
             CloudStorageSystem cloudStorageSystem,
             CodeExecutionSystem codeExecutionSystem,
-            InventorySystem inventorySystem,
+            StructureSystem structureSystem,
             MapSystem mapSystem,
             GroupSystem groupSystem,
             NetworkModel networkModel
@@ -185,7 +185,7 @@ public class UIRenderingSystem extends EntitySystem {
         this.cloudStorageSystem = cloudStorageSystem;
         this.sc = new SystemsContainer(
                 codeExecutionSystem,
-                inventorySystem,
+                structureSystem,
                 mapSystem,
                 groupSystem,
                 networkModel,
@@ -315,7 +315,6 @@ public class UIRenderingSystem extends EntitySystem {
 
                 }
             }
-//            ImGui.endChild();
         }
 
 

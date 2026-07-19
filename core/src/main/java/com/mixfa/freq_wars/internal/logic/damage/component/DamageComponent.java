@@ -24,16 +24,7 @@ public class DamageComponent implements Component {
 
         return maxDamage * (1.0f - (distanceToEntity / maxRadius));
     };
-
-    public static DamageComponent jammer() {
-        return new DamageComponent(
-                150,
-                10 * 32,
-                linearDamageFunction,
-                defaultFrequencyFunction
-        );
-    }
-
+  
     public static final ComponentMapper<DamageComponent> mapper = ComponentMapper.getFor(DamageComponent.class);
 
     public DamageComponent copy() {

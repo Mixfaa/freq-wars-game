@@ -2,26 +2,15 @@ package com.mixfa.freq_wars.internal.logic.damage;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.mixfa.freq_wars.api.model.*;
-import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
+import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
-import com.mixfa.freq_wars.internal.logic.core.StructurePrice;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
-import com.mixfa.freq_wars.internal.logic.damage.component.JammerControlUnitImpl;
 import com.mixfa.freq_wars.internal.logic.frequency.FrequencyOverlap;
 import com.mixfa.freq_wars.internal.logic.frequency.FrequencyOverlapSystem;
 import com.mixfa.freq_wars.internal.logic.frequency.component.FrequencyOverlapComponent;
-import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
-import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.InventoryImpl;
-import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
-import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.radius.RadiusComponent;
-import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
-import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,21 +20,13 @@ import java.util.Map;
 @Slf4j
 public class DamageSystem extends LogicEntitySystem {
     private final FrequencyOverlapSystem overlapSystem;
-    private final CloudStorageSystem cloudStorageSystem;
-    private final MapSystem mapSystem;
-    private final InventorySystem inventorySystem;
-    private final AtlasManagerSystem atlasManagerSystem;
     private final Family damagersFamily = Family.all(DamageComponent.class, PositionComponent.class).get();
 
     private float x = 0;
     private final float PERIOD = (float) (2 * Math.PI);
 
-    public DamageSystem(FrequencyOverlapSystem overlapSystem, CloudStorageSystem cloudStorageSystem, MapSystem mapSystem, InventorySystem inventorySystem, AtlasManagerSystem atlasManagerSystem) {
+    public DamageSystem(FrequencyOverlapSystem overlapSystem) {
         this.overlapSystem = overlapSystem;
-        this.cloudStorageSystem = cloudStorageSystem;
-        this.mapSystem = mapSystem;
-        this.inventorySystem = inventorySystem;
-        this.atlasManagerSystem = atlasManagerSystem;
     }
 
     private boolean isOverlapping(float x, List<FrequencyOverlap> overlaps) {
@@ -55,37 +36,6 @@ public class DamageSystem extends LogicEntitySystem {
         return false;
     }
 
-    public <T extends Structure> T deployJammer(int x, int y, StructureCreators.Jammer<T> creator) {
-        Utils.checkPos(x, y);
-        mapSystem.getWorldMap()[x][y].checkCanPlaceStructure();
-
-        cloudStorageSystem.tryPayFor(StructurePrice.JAMMER);
-
-        var ent = EntityFactory.createPlayerEntity();
-        var damageCmp = DamageComponent.jammer();
-        ent.add(NameComponent.fakeJammerName());
-        ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.JAMMER));
-        ent.add(HealthComponent.forStructure());
-        ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
-        ent.add(damageCmp);
-        ent.add(new RadiusComponent(() -> damageCmp.maxRadius));
-
-        var jammerController = new JammerControlUnitImpl(ent, damageCmp, this);
-        var inventory = new InventoryImpl(ent, inventorySystem);
-        var impl = creator.create(inventory, jammerController);
-
-        var inventoryCmp = inventorySystem.createComponent(
-                ent,
-                impl,
-                inventory,
-                StructureType.DEFENCE
-        );
-        ent.add(inventoryCmp);
-
-        getEngine().addEntity(ent);
-
-        return impl;
-    }
 
     @Override
     public void processLogic(float deltaTime) {
@@ -99,7 +49,8 @@ public class DamageSystem extends LogicEntitySystem {
             if (healthCmp == null || !healthCmp.isWorking())
                 continue;
 
-            if (StructureComponent.mapper.has(damager) && !inventorySystem.tryTake(ResourceType.METADATA, 1, damager))
+            var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(damager);
+            if (resourceConsumerCmp != null && !resourceConsumerCmp.tryConsumeResources())
                 continue;
 
             var overlapsComp = FrequencyOverlapComponent.mapper.get(damager);

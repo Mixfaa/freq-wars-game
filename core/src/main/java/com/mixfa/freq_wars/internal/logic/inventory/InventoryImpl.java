@@ -15,12 +15,12 @@ import java.util.Set;
 
 public class InventoryImpl implements Inventory {
     public final Entity entity;
-    private final InventorySystem inventorySystem;
+    private final StructureSystem structureSystem;
     public final Set<ResourceTokenReceivedListener> onTokenReceived = new HashSet<>();
 
-    public InventoryImpl(Entity entity, InventorySystem inventorySystem) {
+    public InventoryImpl(Entity entity, StructureSystem structureSystem) {
         this.entity = entity;
-        this.inventorySystem = inventorySystem;
+        this.structureSystem = structureSystem;
     }
 
     @Override
@@ -35,22 +35,22 @@ public class InventoryImpl implements Inventory {
 
     @Override
     public Map<ResourceType, Long> resources() {
-        return inventorySystem.resourcesOf(entity);
+        return structureSystem.resourcesOf(entity);
     }
 
     @Override
     public ResourceToken obtain(ResourceType type, long amount) {
-        return inventorySystem.obtain(type, amount, entity);
+        return structureSystem.obtain(type, amount, entity);
     }
 
     @Override
     public void release(ResourceToken t) {
-        inventorySystem.release(t, entity);
+        structureSystem.release(t, entity);
     }
 
     @Override
     public void send(ResourceToken token, NetworkStructure networkStructure, long flags) {
-        inventorySystem.sendToken(
+        structureSystem.sendToken(
                 entity,
                 Utils.castResourceToken(token),
                 Utils.castNetworkNode(networkStructure),

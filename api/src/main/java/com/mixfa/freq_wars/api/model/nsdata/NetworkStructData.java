@@ -1,10 +1,13 @@
 package com.mixfa.freq_wars.api.model.nsdata;
 
+import com.mixfa.freq_wars.api.model.ResourceType;
 import lombok.*;
 import org.apache.commons.lang3.ArrayUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 public sealed interface NetworkStructData {
@@ -98,6 +101,17 @@ public sealed interface NetworkStructData {
 
         public StringData(String name) {
             super(name);
+        }
+    }
+
+    @Getter
+    @Setter
+    @ToString
+    non-sealed class ResourceConsumerData extends NetworkStructDataImpl implements NetworkStructData {
+        private Set<ResourceType> resourceTypes;
+        public ResourceConsumerData(String name, Set<ResourceType> resourceTypes) {
+            super(name);
+            this.resourceTypes = resourceTypes;
         }
     }
 }

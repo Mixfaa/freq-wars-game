@@ -9,9 +9,8 @@ import com.mixfa.freq_wars.api.model.StructureType;
 
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.inventory.InventoryImpl;
-import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
+import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
-import lombok.RequiredArgsConstructor;
 
 import java.util.EnumMap;
 
@@ -29,10 +28,10 @@ public class StructureComponent implements Component {
             StructureType type,
             Entity entity,
             InventoryImpl inventory,
-            InventorySystem inventorySystem
+            StructureSystem structureSystem
     ) {
         this.structure = structure;
-        this.networkNode = inventorySystem.addToNetwork(entity);
+        this.networkNode = structureSystem.addToNetwork(entity);
         this.type = type;
         this.inventoryId = TokenTable.getInstance().makeInventoryId();
         this.inventory = inventory;

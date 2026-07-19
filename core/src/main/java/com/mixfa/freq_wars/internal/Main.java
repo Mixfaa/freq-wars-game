@@ -12,10 +12,7 @@ import com.mixfa.freq_wars.api.model.Timer;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeLoadingSystem;
 import com.mixfa.freq_wars.internal.logic.control.CameraControl;
-import com.mixfa.freq_wars.internal.logic.core.GameImpl;
-import com.mixfa.freq_wars.internal.logic.core.HeatMapService;
-import com.mixfa.freq_wars.internal.logic.core.LogicUpdateSupport;
-import com.mixfa.freq_wars.internal.logic.core.WebSocketLoggerImpl;
+import com.mixfa.freq_wars.internal.logic.core.*;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
 import com.mixfa.freq_wars.internal.logic.event.EventSystem;
@@ -23,7 +20,7 @@ import com.mixfa.freq_wars.internal.logic.frequency.FrequencyOverlapSystem;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
+import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
 import com.mixfa.freq_wars.internal.logic.mining.MiningSystem;
 import com.mixfa.freq_wars.internal.logic.moving.MovingSystem;
@@ -97,13 +94,13 @@ public class Main extends ApplicationAdapter {
         var shapeRenderer = new ShapeRenderer();
         var batch = new SpriteBatch();
         var mapSystem = new MapSystem(shapeRenderer, camera);
-        var inventorySystem = new InventorySystem(atlasManager, mapSystem, networkModel);
+        var inventorySystem = new StructureSystem(networkModel);
         var cloudStorageSystem = new CloudStorageSystem(inventorySystem, eventSystem, atlasManager);
         var heatMapService = new HeatMapService(mapSystem);
-        var healthSystem = new HealthSystem(mapSystem, atlasManager, cloudStorageSystem, inventorySystem);
+        var healthSystem = new HealthSystem(mapSystem);
 
-        var miningSystem = new MiningSystem(cloudStorageSystem, atlasManager, inventorySystem, mapSystem);
-        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, cloudStorageSystem, atlasManager,
+        var miningSystem = new MiningSystem(cloudStorageSystem, inventorySystem, mapSystem);
+        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, cloudStorageSystem,
                 mapSystem);
         var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem,
                 inventorySystem, mapSystem, groupSystem, networkModel);
@@ -111,7 +108,7 @@ public class Main extends ApplicationAdapter {
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
         var frequencyOverlapSystem = new FrequencyOverlapSystem();
-        var damageSystem = new DamageSystem(frequencyOverlapSystem, cloudStorageSystem, mapSystem, inventorySystem, atlasManager);
+        var damageSystem = new DamageSystem(frequencyOverlapSystem);
 
         var cameraControl = new CameraControl(camera, uiRenderingSystem);
         Gdx.input.setInputProcessor(cameraControl);
@@ -137,8 +134,10 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(new CodeLoadingSystem(codeExecSystem));
         engine.addSystem(logicContextSystem);
         engine.addSystem(uiRenderingSystem);
+        engine.addSystem(new QolSystem());
         var game = new GameImpl(engine);
         GameCtx.initialize(game, webSocketLogger);
+        StructureFactory.initialize(engine);
 
         codeExecSystem.initVariables();
     }

@@ -3,19 +3,9 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 import com.badlogic.ashley.core.*;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
-import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
-import com.mixfa.freq_wars.internal.logic.core.StructurePrice;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
-import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
-import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
-import com.mixfa.freq_wars.internal.logic.position.PositionType;
-import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.radius.RadiusComponent;
-import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import com.mixfa.freq_wars.internal.logic.wire.model.TokenReceiveListener;
@@ -23,10 +13,7 @@ import com.mixfa.freq_wars.internal.logic.wire.model.TokenReceiveListener;
 import java.util.Collections;
 import java.util.Map;
 
-public class InventorySystem extends EntitySystem implements EntityListener {
-    private final AtlasManagerSystem atlasManagerSystem;
-    private final MapSystem mapSystem;
-    private CloudStorageSystem cloudStorageSystem;
+public class StructureSystem extends EntitySystem implements EntityListener {
     private final NetworkModel networkModel;
     private static final Family family = Family.all(StructureComponent.class).get();
     private final TokenReceiveListener tokenReceiveListener = (source, receiver, token, flags) -> {
@@ -34,15 +21,13 @@ public class InventorySystem extends EntitySystem implements EntityListener {
         this.sendUnsafe(receiver.entity(), token, source, flags);
     };
 
-    public InventorySystem(AtlasManagerSystem atlasManagerSystem, MapSystem mapSystem, NetworkModel networkModel) {
-        this.atlasManagerSystem = atlasManagerSystem;
-        this.mapSystem = mapSystem;
+    public StructureSystem(NetworkModel networkModel) {
+
         this.networkModel = networkModel;
     }
 
     @Override
     public void addedToEngine(Engine engine) {
-        cloudStorageSystem = engine.getSystem(CloudStorageSystem.class);
         engine.addEntityListener(family, this);
     }
 
@@ -96,7 +81,7 @@ public class InventorySystem extends EntitySystem implements EntityListener {
         return true;
     }
 
-    public boolean tryTakeUnsafe(Map<ResourceType, Long> costs, Entity entity) {
+    public boolean tryTakeMulti(Map<ResourceType, Long> costs, Entity entity) {
         var inventory = StructureComponent.mapper.get(entity);
         var availiableResources = inventory.resources;
 
@@ -158,48 +143,6 @@ public class InventorySystem extends EntitySystem implements EntityListener {
             throw new GameException("Token does not belong to this inventory");
 
         StructureComponent.mapper.get(entity).networkNode.send(receiverImpl, tokenImpl, flags);
-    }
-
-    public <T extends Structure> T deployTransmitter(int x, int y,
-                                                     StructureCreators.SimpleStructure<T> structureCreator) {
-        mapSystem.checkTileForDeployment(x, y);
-
-        var ent = EntityFactory.createPlayerEntity();
-        ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
-        ent.add(HealthComponent.forStructure());
-        ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.TRANSMITTER));
-        ent.add(NameComponent.fakeTransmitterName());
-        ent.add(RadiusComponent.inTiles(TransmitterComponent.RADIUS_TILES));
-
-        var inv = new InventoryImpl(ent, this);
-        var impl = structureCreator.create(inv);
-        ent.add(createComponent(ent, impl, inv, StructureType.TRANSMITTER));
-        ent.add(new TransmitterComponent());
-
-        getEngine().addEntity(ent);
-
-        return impl;
-    }
-
-    public <T extends Structure> T deployStructure(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        var posStatus = mapSystem.getStatus(x, y);
-        if (!posStatus.entityClean() || posStatus.mapTile().isObstacle())
-            throw new GameException("Can't deploy structure on non empty position");
-
-        cloudStorageSystem.tryPayFor(StructurePrice.STRUCTURE);
-
-        var ent = EntityFactory.createPlayerEntity();
-        ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
-        ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.STRUCTURE));
-        ent.add(HealthComponent.forStructure());
-        ent.add(NameComponent.fakeStructureName());
-        var inventory = new InventoryImpl(ent, this);
-        var impl = creator.create(inventory);
-        var invComp = createComponent(ent, impl, inventory, StructureType.OTHER);
-        ent.add(invComp);
-
-        getEngine().addEntity(ent);
-        return impl;
     }
 
     @Override
