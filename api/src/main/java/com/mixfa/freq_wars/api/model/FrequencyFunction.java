@@ -1,4 +1,4 @@
-package com.mixfa.freq_wars.internal.logic.core.function;
+package com.mixfa.freq_wars.api.model;
 
 @FunctionalInterface
 public interface FrequencyFunction {

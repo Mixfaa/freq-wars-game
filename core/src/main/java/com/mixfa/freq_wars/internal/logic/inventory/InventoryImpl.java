@@ -3,26 +3,34 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.control.Inventory;
+import com.mixfa.freq_wars.api.model.control.NetworkStructure;
+import com.mixfa.freq_wars.api.model.control.ResourceTokenReceivedListener;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.utils.Utils;
 
-import org.apache.commons.lang3.function.*;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
-import java.util.function.BiConsumer;
-
+import java.util.Set;
 
 public class InventoryImpl implements Inventory {
     public final Entity entity;
     private final InventorySystem inventorySystem;
-    public final List<TriConsumer<Inventory, ResourceType, Long>> onResourcesAdded = new ArrayList<>();
-    public final Map<ResourceType, InstantTransferData> instantTransfers = new HashMap<>();
+    public final Set<ResourceTokenReceivedListener> onTokenReceived = new HashSet<>();
 
     public InventoryImpl(Entity entity, InventorySystem inventorySystem) {
         this.entity = entity;
         this.inventorySystem = inventorySystem;
+    }
+
+    @Override
+    public long id() {
+        return StructureComponent.mapper.get(entity).inventoryId;
+    }
+
+    @Override
+    public NetworkStructure getStructure() {
+        return StructureComponent.mapper.get(entity).networkNode;
     }
 
     @Override
@@ -41,32 +49,22 @@ public class InventoryImpl implements Inventory {
     }
 
     @Override
-    public void sendToNearestTransmitter(ResourceType type, long amount, long flags) {
-        inventorySystem.sendToNearestTransmitter(this, type, amount, flags);
+    public void send(ResourceToken token, NetworkStructure networkStructure, long flags) {
+        inventorySystem.sendToken(
+                entity,
+                Utils.castResourceToken(token),
+                Utils.castNetworkNode(networkStructure),
+                flags
+        );
     }
 
     @Override
-    public void subscribeOnResourceAdded(TriConsumer<Inventory, ResourceType, Long> consumer) {
-        onResourcesAdded.add(consumer);
+    public void subscribeReceive(ResourceTokenReceivedListener listener) {
+        onTokenReceived.add(listener);
     }
 
     @Override
-    public void unsubscribeOnResourceAdded(TriConsumer<Inventory, ResourceType, Long>  consumer) {
-        onResourcesAdded.remove(consumer);
-    }
-
-    @Override
-    public void setInstantTransfer(ResourceType type, Structure structure) {
-        inventorySystem.addInstantTransfer(type, entity, structure);
-    }
-
-    @Override
-    public void clearInstantTransfer(ResourceType type) {
-        instantTransfers.remove(type);
-    }
-
-    @Override
-    public void clearInstantTransfers() {
-        instantTransfers.clear();
+    public void unsubscribeReceive(ResourceTokenReceivedListener listener) {
+        onTokenReceived.remove(listener);
     }
 }

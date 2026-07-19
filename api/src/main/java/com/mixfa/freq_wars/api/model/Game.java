@@ -1,24 +1,29 @@
 package com.mixfa.freq_wars.api.model;
 
-import com.mixfa.freq_wars.api.model.control.Router;
+import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 
 import java.util.List;
-import java.util.function.Supplier;
 
 public interface Game {
     void putToCloudStorage(ResourceToken ot);
 
-    int cloudStorageInventoryId();
+    List<? extends NetworkStructure> getTable();
 
     <T extends Structure> T deployProcessor(int x, int y, StructureCreators.Processor<T> processorCreator);
 
-    <T extends Structure> T deployMiner(int x, int y, StructureCreators.Miner<T> minerCreator);
+    <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> minerCreator);
 
     <T extends Structure> T deployStructure(int x, int y, StructureCreators.SimpleStructure<T> structureCreator);
 
+    <T extends Structure> T deployTransmitter(int x, int y, StructureCreators.SimpleStructure<T> structureCreator);
+
     <T extends Structure> List<T> deployProcessors(int startX, int startY, int endX, int endY, StructureCreators.Processor<T> processorCreator);
 
-    <T extends Structure> List<T> deployMiners(int startX, int startY, int endX, int endY, StructureCreators.Miner<T> minerCreator);
+    <T extends Structure> List<T> deployMiners(int startX, int startY, int endX, int endY, StructureCreators.SimpleStructure<T> minerCreator);
+
+    <T extends Structure> T deployJammer(int x, int y, StructureCreators.Jammer<T> jammerCreator);
+
+    <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> structureCreator);
 
     void upgradeMiner(int x, int y, MinerLevel level);
 
@@ -36,8 +41,5 @@ public interface Game {
 
     <T extends Structure> void removeStructure(T structure);
 
-    Router deployTransmitter(int x, int y, Supplier<Router> routerCreator);
 
-    Router deployRouter(int x, int y, Supplier<Router> routerCreator);
 }
-

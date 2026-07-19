@@ -4,7 +4,7 @@
         <key>fileFormatVersion</key>
         <int>6</int>
         <key>texturePackerVersion</key>
-        <string>8.0.3</string>
+        <string>8.1.0</string>
         <key>autoSDSettings</key>
         <array>
             <struct type="AutoSDSettings">
@@ -181,14 +181,13 @@
             <key type="filename">textures/drone-3.png</key>
             <key type="filename">textures/evil.png</key>
             <key type="filename">textures/food-bot.png</key>
+            <key type="filename">textures/healer.png</key>
             <key type="filename">textures/jammer.png</key>
             <key type="filename">textures/processor.png</key>
             <key type="filename">textures/radar.png</key>
             <key type="filename">textures/robot.png</key>
             <key type="filename">textures/router.png</key>
             <key type="filename">textures/transmitter.png</key>
-            <key type="filename">textures/wire-corner.png</key>
-            <key type="filename">textures/wire.png</key>
             <struct type="IndividualSpriteSettings">
                 <key>pivotPoint</key>
                 <point_f>0.5,0.5</point_f>
@@ -222,8 +221,7 @@
                     <filename>textures/robot.png</filename>
                     <filename>textures/router.png</filename>
                     <filename>textures/transmitter.png</filename>
-                    <filename>textures/wire.png</filename>
-                    <filename>textures/wire-corner.png</filename>
+                    <filename>textures/healer.png</filename>
                 </array>
             </struct>
         </map>

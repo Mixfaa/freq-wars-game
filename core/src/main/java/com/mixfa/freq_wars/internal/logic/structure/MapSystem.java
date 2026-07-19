@@ -147,7 +147,8 @@ public class MapSystem extends EntitySystem implements EntityListener {
         if (tile instanceof WorldMapTile.EntityContainer entityContainer)
             return entityContainer.entity();
 
-        return findStructure((ent, eng, struct, px, py) -> px == x && py == y);
+        return null;
+        //return findStructure((ent, eng, struct, px, py) -> px == x && py == y);
     }
 
     public Set<Entity> findStructuresAround(int x, int y, int radius, boolean findFirst, Predicate<Entity> filter) {

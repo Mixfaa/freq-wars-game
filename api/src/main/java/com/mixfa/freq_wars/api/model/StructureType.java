@@ -3,8 +3,7 @@ package com.mixfa.freq_wars.api.model;
 public enum StructureType {
     MINER,
     PROCESSOR,
-    TRANSMITTER,
-    ROUTER,
+    TRANSMITTER, 
     CLOUD_STORAGE,
     DEFENCE,
     OTHER;

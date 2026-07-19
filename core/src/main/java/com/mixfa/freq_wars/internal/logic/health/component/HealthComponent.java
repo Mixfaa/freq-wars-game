@@ -2,7 +2,7 @@ package com.mixfa.freq_wars.internal.logic.health.component;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
-import com.mixfa.freq_wars.internal.logic.core.function.FrequencyFunction;
+import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import com.mixfa.freq_wars.internal.logic.core.function.FrequencyFunctions;
 import lombok.AllArgsConstructor;
 

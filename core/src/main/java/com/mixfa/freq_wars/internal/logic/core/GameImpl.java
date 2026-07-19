@@ -4,36 +4,41 @@ package com.mixfa.freq_wars.internal.logic.core;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.*;
-import com.mixfa.freq_wars.api.model.control.Router;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
+import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
 import com.mixfa.freq_wars.internal.logic.mining.MiningSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
-import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
-import com.mixfa.freq_wars.internal.logic.wire.OpticFiberSystem;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 
 public class GameImpl implements Game {
     private final CloudStorageSystem cloudStorageSystem;
     private final ResourceProcessingSystem resourceProcessingSystem;
     private final MiningSystem miningSystem;
-    private final StructureSystem structureSystem;
-    private final OpticFiberSystem opticFiberSystem;
+    private final InventorySystem inventorySystem;
     private final MapSystem mapSystem;
+    private final NetworkModel networkModel;
+    private final DamageSystem damageSystem;
+    private final HealthSystem healthSystem;
 
     public GameImpl(Engine eng) {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
         resourceProcessingSystem = eng.getSystem(ResourceProcessingSystem.class);
         miningSystem = eng.getSystem(MiningSystem.class);
-        structureSystem = eng.getSystem(StructureSystem.class);
         mapSystem = eng.getSystem(MapSystem.class);
-        opticFiberSystem = eng.getSystem(OpticFiberSystem.class);
+        inventorySystem = eng.getSystem(InventorySystem.class);
+        networkModel = eng.getSystem(NetworkModel.class);
+        damageSystem = eng.getSystem(DamageSystem.class);
+        healthSystem = eng.getSystem(HealthSystem.class);
     }
 
     @Override
@@ -42,8 +47,8 @@ public class GameImpl implements Game {
     }
 
     @Override
-    public int cloudStorageInventoryId() {
-        return cloudStorageSystem.inventoryId();
+    public List<NetworkNodeImpl> getTable() {
+        return networkModel.getTable();
     }
 
     @Override
@@ -52,13 +57,18 @@ public class GameImpl implements Game {
     }
 
     @Override
-    public <T extends Structure> T deployMiner(int x, int y, StructureCreators.Miner<T> minerCreator) {
+    public <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> minerCreator) {
         return miningSystem.deployMiner(x, y, minerCreator);
     }
 
     @Override
     public <T extends Structure> T deployStructure(int x, int y, StructureCreators.SimpleStructure<T> structureCreator) {
-        return structureSystem.deployStructure(x, y, structureCreator);
+        return inventorySystem.deployStructure(x, y, structureCreator);
+    }
+
+    @Override
+    public <T extends Structure> T deployTransmitter(int x, int y, StructureCreators.SimpleStructure<T> structureCreator) {
+        return inventorySystem.deployTransmitter(x, y, structureCreator);
     }
 
     private static <T extends Structure> List<T> doMultiple(
@@ -90,12 +100,22 @@ public class GameImpl implements Game {
     }
 
     @Override
-    public <T extends Structure> List<T> deployMiners(int startX, int startY, int endX, int endY, StructureCreators.Miner<T> minerCreator) {
+    public <T extends Structure> List<T> deployMiners(int startX, int startY, int endX, int endY, StructureCreators.SimpleStructure<T> minerCreator) {
         return doMultiple(
                 startX, startY,
                 endX, endY,
                 (i, j) -> deployMiner(i, j, minerCreator)
         );
+    }
+
+    @Override
+    public <T extends Structure> T deployJammer(int x, int y, StructureCreators.Jammer<T> jammerCreator) {
+        return damageSystem.deployJammer(x, y, jammerCreator);
+    }
+
+    @Override
+    public <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> structureCreator) {
+        return healthSystem.deployHealer(x, y, structureCreator);
     }
 
     @Override
@@ -154,15 +174,5 @@ public class GameImpl implements Game {
     @Override
     public <T extends Structure> void removeStructure(T structure) {
         mapSystem.removeStructure(structure);
-    }
-
-    @Override
-    public Router deployTransmitter(int x, int y, Supplier<Router> routerCreator) {
-        return opticFiberSystem.deployTransmitter(x, y, routerCreator);
-    }
-
-    @Override
-    public Router deployRouter(int x, int y, Supplier<Router> routerCreator) {
-        return opticFiberSystem.deployRouter(x, y, routerCreator);
     }
 }

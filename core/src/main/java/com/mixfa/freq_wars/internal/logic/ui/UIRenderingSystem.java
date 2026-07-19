@@ -11,14 +11,17 @@ import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.core.GameConstants;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
+import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
-import com.mixfa.freq_wars.internal.logic.ui.contextmenu.InstantTransferMenu;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.ui.contextmenu.NSDataManager;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.NetworkEditMenu;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.RenderableMenu;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.StructreCreateMenu;
-import com.mixfa.freq_wars.internal.logic.wire.OpticFiberSystem;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
@@ -73,9 +76,10 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(4, "Add processor", (x, y) -> this.renderableMenu = new StructreCreateMenu(sc, x, y, StructreCreateMenu.Type.PROCESSOR)),
                 new ContextMenuOption(5, "Add structure", (x, y) -> this.renderableMenu = new StructreCreateMenu(sc, x, y, StructreCreateMenu.Type.STRUCTURE)),
                 new ContextMenuOption(6, "Add transmitter", (x, y) -> this.renderableMenu = new StructreCreateMenu(sc, x, y, StructreCreateMenu.Type.TRANSMITTER)),
-                new ContextMenuOption(7, "Add router", (x, y) -> this.renderableMenu = new StructreCreateMenu(sc, x, y, StructreCreateMenu.Type.ROUTER)),
-                new ContextMenuOption(8, "Upgrade", (x, y) -> GameCtx.instance().upgradeStructure(x, y)),
-                new ContextMenuOption(10, "Add instant  transfer", (x, y) -> this.renderableMenu = new InstantTransferMenu(sc, x, y)),
+                new ContextMenuOption(7, "Add jammer", (x, y) -> this.renderableMenu = new StructreCreateMenu(sc, x, y, StructreCreateMenu.Type.JAMMER)),
+                new ContextMenuOption(8, "Add healer", (x, y) -> this.renderableMenu = new StructreCreateMenu(sc, x, y, StructreCreateMenu.Type.HEALER)),
+                new ContextMenuOption(9, "Upgrade", (x, y) -> GameCtx.instance().upgradeStructure(x, y)),
+                new ContextMenuOption(10, "NSData manager", (x, y) -> this.renderableMenu = new NSDataManager(x, y, sc)),
                 new ContextMenuOption(11, "Open network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc))
         ));
         private final ImString optionText = new ImString();
@@ -133,6 +137,7 @@ public class UIRenderingSystem extends EntitySystem {
                 return;
             }
 
+
             ImGui.setNextWindowPos(selectionWindowX + 5f, selectionWindowY);
             ImGui.begin("###contextMenu", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
 
@@ -171,7 +176,7 @@ public class UIRenderingSystem extends EntitySystem {
             InventorySystem inventorySystem,
             MapSystem mapSystem,
             GroupSystem groupSystem,
-            OpticFiberSystem opticFiberSystem
+            NetworkModel networkModel
     ) {
         super(1000);
         this.imGuiGlfw = imGuiGlfw;
@@ -183,7 +188,7 @@ public class UIRenderingSystem extends EntitySystem {
                 inventorySystem,
                 mapSystem,
                 groupSystem,
-                opticFiberSystem,
+                networkModel,
                 errorDisplay
         );
     }
@@ -262,13 +267,57 @@ public class UIRenderingSystem extends EntitySystem {
         }
 
         errorDisplay.update(deltaTime);
-
         ImGui.begin("###poswindow", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
 
+        var selectX = (int) selectionX;
+        var selectY = (int) selectionY;
+        ImGui.separatorText("Posititon");
         ImGui.textUnformatted(
-                Utils.makePositionString((int) selectionX, (int) selectionY)
+                Utils.makePositionString(selectX, selectY)
         );
+        ImGui.separatorText("Cloud storage resources");
         cloudStorageSystem.getStorage().forEach((type, amount) -> ImGui.text(Utils.makeResourseString(type, amount)));
+
+        if (Utils.isInWorldBounds(selectX, selectY)) {
+            var tile = sc.mapSystem().getWorldMap()[selectX][selectY];
+
+            ImGui.separatorText("Selected tile data");
+
+            switch (tile) {
+                case WorldMapTile.EmptyTile _ -> ImGui.text("Empty tile");
+                case WorldMapTile.EnemySpawner _ -> ImGui.text("Enemy spawner");
+                case WorldMapTile.Obstacle _ -> ImGui.text("Obstacle");
+                case WorldMapTile.OreDeposit oreDeposit -> {
+                    ImGui.text("Ore deposit");
+                    ImGui.text(oreDeposit.oreType.name());
+                    ImGui.text("Multiplier:");
+                    ImGui.sameLine();
+                    ImGui.text(Float.toString(oreDeposit.amountSpeedMultiplier));
+                }
+            }
+
+            if (tile instanceof WorldMapTile.EntityContainer entityContainer) {
+                if (entityContainer.entity() != null) {
+                    ImGui.text("Placed entities:");
+                    var nameCmp = NameComponent.mapper.get(entityContainer.entity());
+                    if (nameCmp != null) {
+                        ImGui.text("Name:");
+                        ImGui.sameLine();
+                        ImGui.text(nameCmp.name);
+                    }
+
+                    var structCmp = StructureComponent.mapper.get(entityContainer.entity());
+                    if (structCmp != null) {
+                        ImGui.text("Structure type:");
+                        ImGui.sameLine();
+                        ImGui.text(structCmp.type.name());
+                    }
+
+                }
+            }
+//            ImGui.endChild();
+        }
+
 
         if (ImGui.isMouseClicked(0)) {
             GLFW.glfwSetClipboardString(0L, "%.0f, %.0f".formatted(selectionX, selectionY));

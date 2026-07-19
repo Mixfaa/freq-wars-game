@@ -16,19 +16,17 @@ evil
   bounds: 0, 512, 256, 256
 food-bot
   bounds: 256, 512, 256, 256
-jammer
+healer
   bounds: 0, 768, 256, 256
-processor
+jammer
   bounds: 256, 768, 256, 256
-radar
+processor
   bounds: 0, 1024, 256, 256
-robot
+radar
   bounds: 256, 1024, 256, 256
-router
+robot
   bounds: 0, 1280, 256, 256
-transmitter
+router
   bounds: 256, 1280, 256, 256
-wire-corner
+transmitter
   bounds: 0, 1536, 256, 256
-wire
-  bounds: 256, 1536, 256, 256

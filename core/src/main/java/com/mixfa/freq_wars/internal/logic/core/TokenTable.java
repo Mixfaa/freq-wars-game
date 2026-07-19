@@ -135,7 +135,7 @@ public class TokenTable {
     }
 
     public boolean getConsumed(long index) {
-        return ((char) consumedVH.get(segment, index * layoutSize)) == 0;
+        return ((char) consumedVH.get(segment, index * layoutSize)) == 1;
     }
 
     private TokenTable() {

@@ -22,7 +22,7 @@ public class TickTimer {
     }
 
     public static TickTimer ofSeconds(float seconds) {
-        return new TickTimer(new TickDuration((int) (seconds * (1 / 60))));
+        return new TickTimer(new TickDuration((int) (seconds * 60f)));
     }
 
     private static final TickDuration defaultDuration = new TickDuration(120);

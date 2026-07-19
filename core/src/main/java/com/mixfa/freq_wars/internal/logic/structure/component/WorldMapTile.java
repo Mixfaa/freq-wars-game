@@ -2,6 +2,7 @@ package com.mixfa.freq_wars.internal.logic.structure.component;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.graphics.Color;
+import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceType;
 
 import java.util.Objects;
@@ -27,6 +28,11 @@ public sealed interface WorldMapTile {
 
     default boolean canPlaceStructure() {
         return isEmpty();
+    }
+
+    default void checkCanPlaceStructure() {
+        if (!canPlaceStructure())
+            throw new GameException("Cannot place structure here");
     }
 
     default boolean isEmpty() {

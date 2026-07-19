@@ -1,85 +1,88 @@
 package com.mixfa.freq_wars.api.model.impls;
 
-import java.util.List;
-import java.util.Set;
-import java.util.function.Supplier;
-
-import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureCreators;
-import com.mixfa.freq_wars.api.model.control.DataHolder;
+import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
 import com.mixfa.freq_wars.api.model.control.Inventory;
+import com.mixfa.freq_wars.api.model.control.JammerControlUnit;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
-import com.mixfa.freq_wars.api.model.control.Router;
+import com.mixfa.freq_wars.api.model.control.ResourceTokenReceivedListener;
 
 public final class DefaultImpl {
     private DefaultImpl() {
     }
 
-    private static final class MinerSendingToNearestTransmitterImpl implements Structure {
-        public MinerSendingToNearestTransmitterImpl(Inventory inventory) {
-            inventory.subscribeOnResourceAdded((inv, type, amount) -> {
-                inv.sendToNearestTransmitter(type, amount, 0);
-            });
+    private static class CircularRouterImpl implements Structure, ResourceTokenReceivedListener {
+        public CircularRouterImpl(Inventory inv) {
+            inv.subscribeReceive(this);
         }
-    }
 
-    private static final class CircutRouterImpl implements Router {
-        private int counter = 0;
+        private int prevConnectionId = 0;
 
         @Override
-        public <T extends NetworkStructure> T route(T thizz, T signalSource, Set<T> connections, List<T> table,
-                ResourceType type, long amount, DataHolder data) {
+        public void onResourceReceived(Inventory inventory, ResourceToken token, NetworkStructure source, long flags) {
+            var connections = inventory.getStructure().connections();
+
+            if (prevConnectionId == connections.size()) {
+                prevConnectionId = 0;
+            }
+
             int i = 0;
-
-            if (connections.size() >= counter)
-                counter = 0;
-
-            for (var connection : connections) {
-                if (connection == signalSource)
-                    continue;
-
-                if (i == counter) {
-                    ++counter;
-                    return connection;
+            for (NetworkStructure connection : connections) {
+                if (i == prevConnectionId) {
+                    if (source == connection) {
+                        inventory.release(token);
+                        return;
+                    }
+                    inventory.send(token, connection, flags);
+                    ++prevConnectionId;
+                    return;
                 }
-
                 ++i;
             }
+            inventory.release(token);
 
-            return signalSource;
         }
     }
 
-    private static final class CloudStorageOrFirstRouter implements Router {
+    private static class CloudStorageRouter implements Structure, ResourceTokenReceivedListener {
+        public CloudStorageRouter(Inventory inv) {
+            inv.subscribeReceive(this);
+        }
 
         @Override
-        public <T extends NetworkStructure> T route(T thizz, T signalSource, Set<T> connections, List<T> table,
-                ResourceType type, long amount, DataHolder data) {
-            for (T con : connections) {
-                if (con.isCloudStorage())
-                    return con;
-
+        public void onResourceReceived(Inventory inventory, ResourceToken token, NetworkStructure source, long flags) {
+            var connections = inventory.getStructure().connections();
+            for (NetworkStructure connection : connections) {
+                if (connection.isCloudStorage()) {
+                    inventory.send(token, connection, flags);
+                    return;
+                }
             }
 
-            for (T con : connections)
-                return con;
-
-            throw new GameException("Cloud storage not found");
+            inventory.release(token);
         }
-
     }
 
-    public static StructureCreators.Miner<Structure> minerSendingToNearestTransmitter() {
-        return MinerSendingToNearestTransmitterImpl::new;
+    private static class CircularJammerRouter extends CircularRouterImpl {
+        public CircularJammerRouter(Inventory inv, JammerControlUnit jammerControlUnit) {
+            super(inv);
+        }
     }
 
-    public static Supplier<Router> cloudStorageRouter() {
-        return CloudStorageOrFirstRouter::new;
+    @RegisterStructureCreator(name = "Circular router")
+    public static StructureCreators.SimpleStructure<?> circularRouter() {
+        return CircularRouterImpl::new;
     }
 
-    public static Supplier<Router> circuitRouter() {
-        return CircutRouterImpl::new;
+    @RegisterStructureCreator(name = "Cloud Storage router")
+    public static StructureCreators.SimpleStructure<?> cloudStorageRouter() {
+        return CloudStorageRouter::new;
+    }
+
+    @RegisterStructureCreator(name = "Circular jammer-router")
+    public static StructureCreators.Jammer<?> circularJammerRouter() {
+        return CircularJammerRouter::new;
     }
 }

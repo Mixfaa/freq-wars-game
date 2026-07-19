@@ -53,8 +53,6 @@ public class CodeLoadingSystem extends LogicEntitySystem {
 
     public void reloadProject() {
         try {
-            System.out.println("Project building...");
-
             try (Stream<Path> paths = Files.walk(srcDir)) {
                 paths.filter(Files::isRegularFile)
                         .filter(p -> p.toString().endsWith(".java"))

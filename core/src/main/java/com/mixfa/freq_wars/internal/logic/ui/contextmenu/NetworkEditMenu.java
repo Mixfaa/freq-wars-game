@@ -2,8 +2,10 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNode;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import com.mixfa.freq_wars.internal.utils.PinIdGenerator;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
@@ -23,36 +25,51 @@ public class NetworkEditMenu implements RenderableMenu {
     private final NodeEditorContext nodeContext = NodeEditor.createEditor();
     private boolean firstFrame = true;
 
-    public static NetworkNode getNodeByEmptyPid(Iterable<NetworkNode> nodes, long emtyPinId) {
+    private static final int NODE_FLAG_POSITIONED = (1 << 0);
+    private static final int NODE_FLAG_DATA_EXPANDED = (1 << 1);
+
+    public static NetworkNodeImpl getNodeByEmptyPid(Iterable<NetworkNodeImpl> nodes, long emtyPinId) {
         var nodeId = PinIdGenerator.extractNodeIdFromEmptyPin(emtyPinId);
-        for (NetworkNode node : nodes) {
+        for (NetworkNodeImpl node : nodes) {
             if (node.id() == nodeId)
                 return node;
         }
         return null;
     }
 
-    public static NetworkNode getNodeById(Iterable<NetworkNode> nodes, long id) {
-        for (NetworkNode node : nodes)
+    public static NetworkNodeImpl getNodeById(Iterable<NetworkNodeImpl> nodes, long id) {
+        for (NetworkNodeImpl node : nodes)
             if (node.id() == id)
                 return node;
 
         return null;
     }
 
-    private static String getNodeType(NetworkNode node) {
-        return switch (node) {
-            case NetworkNode.RoutingNode _ -> "Routing node";
-            case NetworkNode.SourceNode _ -> "Source node";
-            case NetworkNode.TerminatingNode _ -> "Terminating node";
+    private static String getNodeType(NetworkNodeImpl node) {
+        var type = StructureComponent.mapper.get(node.entity()).type;
+
+        return switch (type) {
+            case CLOUD_STORAGE -> "Cloud storage";
+            case DEFENCE -> "defence";
+            case MINER -> "miner";
+            case OTHER -> "structure";
+            case PROCESSOR -> "processor";
+            case TRANSMITTER -> "transmitter";
+            default -> "undefined node";
         };
     }
 
-    public static int getNodeColor(NetworkNode node) {
-        return switch (node) {
-            case NetworkNode.RoutingNode _ -> 0xFFFF6BFC;
-            case NetworkNode.SourceNode _ -> 0xFF00FF00;
-            case NetworkNode.TerminatingNode _ -> 0xFF0000FF;
+    // abgr
+    public static int getNodeColor(NetworkNodeImpl node) {
+        var type = StructureComponent.mapper.get(node.entity()).type;
+        return switch (type) {
+            case CLOUD_STORAGE -> 0xFF00FF00;
+            case DEFENCE -> -14739543;
+            case MINER -> -14700887;
+            case OTHER -> -2117463;
+            case PROCESSOR -> -1030747;
+            case TRANSMITTER -> -983131;
+            default -> -3145775;
         };
     }
 
@@ -67,9 +84,9 @@ public class NetworkEditMenu implements RenderableMenu {
         NodeEditor.setCurrentEditor(nodeContext);
         NodeEditor.begin("NetworkEditor");
 
-        var networkModel = sc.opticFiberSystem().getNetworkModel();
+        var networkModel = sc.networkModel();
         var nodes = networkModel.getNodes();
- 
+
         for (var node : nodes) {
             var nodeId = node.id();
             float nodeX = node.x() * GRID_SCALE_X;
@@ -77,12 +94,24 @@ public class NetworkEditMenu implements RenderableMenu {
             nodeX -= 64 * GRID_SCALE_X;
             nodeY -= 64 * GRID_SCALE_Y;
 
-            NodeEditor.setNodePosition(nodeId, nodeX, nodeY);
-            NodeEditor.beginNode(nodeId);
 
+            if (!Flags.hasFlag(node.flags(), NODE_FLAG_POSITIONED)) {
+                node.flags(Flags.setFlag(node.flags(), NODE_FLAG_POSITIONED));
+                NodeEditor.setNodePosition(nodeId, nodeX, nodeY);
+            }
+            NodeEditor.beginNode(nodeId);
             // В NodeEditor нет TitleBar, заменяем его обычным текстом и линией
             ImGui.text(node.name());
             ImGui.textColored(getNodeColor(node), getNodeType(node));
+            ImGui.spacing();
+            ImGui.dummy(0, 4);
+
+            if (Flags.hasFlag(node.flags(), NODE_FLAG_DATA_EXPANDED) && !node.data().isEmpty()) {
+                ImGui.separatorText("Data objects:");
+                for (Object data : node.data())
+                    ImGui.text(data.toString());
+            }
+
             ImGui.spacing();
             ImGui.dummy(0, 4);
 
@@ -91,7 +120,7 @@ public class NetworkEditMenu implements RenderableMenu {
                 ImGui.text("No connections");
                 NodeEditor.endPin();
             } else {
-                for (NetworkNode connection : node.connections()) {
+                for (NetworkNodeImpl connection : node.connections()) {
                     var attrid = PinIdGenerator.makeAttributeId(node.id(), connection.id());
 
                     NodeEditor.beginPin(attrid, NodeEditorPinKind.Input);
@@ -107,10 +136,10 @@ public class NetworkEditMenu implements RenderableMenu {
             NodeEditor.endNode();
         }
 
-        for (NetworkNode node : nodes) {
+        for (NetworkNodeImpl node : nodes) {
             var nodeId = node.id();
 
-            for (NetworkNode connection : node.connections()) {
+            for (NetworkNodeImpl connection : node.connections()) {
                 var connectionNodeId = connection.id();
 
                 // Чтобы не рисовать провод дважды (от A к B и от B к A),
@@ -128,7 +157,6 @@ public class NetworkEditMenu implements RenderableMenu {
             }
         }
 
-
         if (NodeEditor.beginCreate()) {
             ImLong startPin = new ImLong();
             ImLong endPin = new ImLong();
@@ -142,10 +170,9 @@ public class NetworkEditMenu implements RenderableMenu {
                         var startNode = getNodeByEmptyPid(nodes, startPin.get());
                         var endNode = getNodeByEmptyPid(nodes, endPin.get());
 
-                        if (startNode != null && endNode != null) {
-                            startNode.connections().add(endNode);
-                            endNode.connections().add(startNode);
-                        }
+                        if (startNode != null && endNode != null)
+                            networkModel.connectNodes(startNode, endNode);
+
                     }
                 }
             }
@@ -166,11 +193,9 @@ public class NetworkEditMenu implements RenderableMenu {
                 var node2 = getNodeById(nodes, node2Id);
                 if (node1 != null && node2 != null) {
                     // Если мы разрешаем удаление (например, связь не заблокирована)
-                    if (NodeEditor.acceptDeletedItem()) {
+                    if (NodeEditor.acceptDeletedItem())
+                        networkModel.disconnectNodes(node1, node2);
 
-                        node1.connections().remove(node2);
-                        node2.connections().remove(node1);
-                    }
                 }
             }
         }
@@ -180,6 +205,11 @@ public class NetworkEditMenu implements RenderableMenu {
             firstFrame = false;
             NodeEditor.navigateToContent();
         }
+        var doubleClickedNodeId = NodeEditor.getDoubleClickedNode();
+        NetworkNodeImpl node = getNodeById(nodes, doubleClickedNodeId);
+        if (node != null)
+            node.flags(Flags.setFlag(node.flags(), NODE_FLAG_DATA_EXPANDED));
+
 
         NodeEditor.end();
         ImGui.end();

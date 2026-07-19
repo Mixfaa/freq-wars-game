@@ -38,7 +38,7 @@ public class RadiusRenderer extends IteratingSystem {
             shapeRenderer.circle(pos.x, pos.y, damage.maxRadius);
         } else if (radiusCmp != null) {
             shapeRenderer.setColor(Color.GREEN);
-            shapeRenderer.circle(pos.x, pos.y, radiusCmp.radius);
+            shapeRenderer.circle(pos.x, pos.y, radiusCmp.radius());
         }
     }
 }

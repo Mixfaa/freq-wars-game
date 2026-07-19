@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.core.function;
 
+import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 

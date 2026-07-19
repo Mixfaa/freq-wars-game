@@ -1,6 +1,5 @@
 package com.mixfa.freq_wars.internal.logic.rendering;
 
-
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
@@ -10,9 +9,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.mixfa.freq_wars.internal.logic.core.GameConstants;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.radius.RadiusComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.component.TextureComponent;
-
 
 public class EntityRenderingSystem extends IteratingSystem {
     private final SpriteBatch batch;
@@ -40,7 +37,7 @@ public class EntityRenderingSystem extends IteratingSystem {
     private void setColorForHealth(float maxHealth, float health) {
         var pct = health / maxHealth;
         color.r = 1.f - pct; // Чем меньше здоровья, тем больше красного (от 0.0 до 1.0)
-        color.g = pct;       // Чем меньше здоровья, тем меньше зелёного (от 1.0 до 0.0)
+        color.g = pct; // Чем меньше здоровья, тем меньше зелёного (от 1.0 до 0.0)
         color.b = 0.f;
     }
 
@@ -55,17 +52,12 @@ public class EntityRenderingSystem extends IteratingSystem {
         float prevG = prevColor.g;
         float prevB = prevColor.b;
         float prevA = prevColor.a;
-        if (healthCmp != null)
-        {
+        if (healthCmp != null) {
             setColorForHealth(healthCmp.maxHealth, healthCmp.health);
             batch.setColor(color);
         }
-        batch.draw(textureComponent.region, transform.x - GameConstants.TILE_WIDTH_HALF, transform.y - GameConstants.TILE_HEIGHT_HALF, GameConstants.TILE_WIDTH, GameConstants.TILE_HEIGHT);
-        batch.setColor(
-                prevR,
-                prevG,
-                prevB,
-                prevA
-        );
+        batch.draw(textureComponent.region, transform.x - GameConstants.TILE_WIDTH_HALF,
+                transform.y - GameConstants.TILE_HEIGHT_HALF, GameConstants.TILE_WIDTH, GameConstants.TILE_HEIGHT);
+        batch.setColor(prevR, prevG, prevB, prevA);
     }
 }

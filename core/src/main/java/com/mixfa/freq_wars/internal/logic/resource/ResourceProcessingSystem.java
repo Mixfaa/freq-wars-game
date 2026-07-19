@@ -6,10 +6,11 @@ import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.core.StructurePrice;
+import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.inventory.InventoryImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
-import com.mixfa.freq_wars.internal.logic.inventory.component.InventoryComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
@@ -27,7 +28,7 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
 
     public ResourceProcessingSystem(InventorySystem inventorySystem, CloudStorageSystem cloudStorageSystem,
                                     AtlasManagerSystem atlasManagerSystem, MapSystem mapSystem) {
-        super(Family.all(ResourceProcessorComponent.class, HealthComponent.class, InventoryComponent.class,
+        super(Family.all(ResourceProcessorComponent.class, HealthComponent.class, StructureComponent.class,
                 PositionComponent.class).get());
         this.inventorySystem = inventorySystem;
         this.cloudStorageSystem = cloudStorageSystem;
@@ -53,19 +54,20 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
 
         var entity = EntityFactory.createPlayerEntity();
         entity.add(PositionComponent.tile(x, y, PositionType.STATIC));
+        entity.add(HealthComponent.forProcessor());
+        entity.add(NameComponent.fakeProcessorName());
 
-        var inventComp = entity.addAndReturn(inventorySystem.createComponent(entity));
+        var inventory = new InventoryImpl(entity, inventorySystem);
         var resourceProcessorComp = entity.addAndReturn(new ResourceProcessorComponent(entity, this));
+        var impl = creator.create(inventory, resourceProcessorComp.resourceProcessingUnit);
+
+        entity.addAndReturn(inventorySystem.createComponent(entity, impl, inventory, StructureType.PROCESSOR));
 
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.PROCESSOR));
 
-        var structure = creator.create(inventComp.inventory, resourceProcessorComp.resourceProcessingUnit);
-
-        entity.add(new StructureComponent(structure, StructureType.PROCESSOR));
-        entity.add(HealthComponent.forProcessor());
         engine.addEntity(entity);
 
-        return structure;
+        return impl;
     }
 
     public void upgradeProcessor(Structure structure, ProcessorLevel level) {

@@ -6,10 +6,11 @@ import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.core.StructurePrice;
+import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.inventory.InventoryImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
-import com.mixfa.freq_wars.internal.logic.inventory.component.InventoryComponent;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
@@ -26,7 +27,7 @@ public class MiningSystem extends LogicIteratingSystem {
 
     public MiningSystem(CloudStorageSystem cloudStorageSystem, AtlasManagerSystem atlasManagerSystem,
                         InventorySystem inventorySystem, MapSystem mapSystem) {
-        super(Family.all(MinerComponent.class, HealthComponent.class, PositionComponent.class, InventoryComponent.class)
+        super(Family.all(MinerComponent.class, HealthComponent.class, PositionComponent.class, StructureComponent.class)
                 .get());
         this.cloudStorageSystem = cloudStorageSystem;
         this.atlasManagerSystem = atlasManagerSystem;
@@ -34,7 +35,7 @@ public class MiningSystem extends LogicIteratingSystem {
         this.mapSystem = mapSystem;
     }
 
-    public <T extends Structure> T deployMiner(int x, int y, StructureCreators.Miner<T> minerCreator) {
+    public <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> minerCreator) {
         var engine = getEngine();
         cloudStorageSystem.tryPayFor(StructurePrice.MINER);
 
@@ -47,17 +48,18 @@ public class MiningSystem extends LogicIteratingSystem {
             throw new GameException("Cannot deploy miner on tile without ore");
 
         var entity = EntityFactory.createPlayerEntity();
-        entity.add(new MinerComponent(oreDeposit));
-        var inventoryComp = entity.addAndReturn(inventorySystem.createComponent(entity));
-        entity.add(PositionComponent.tile(x, y, PositionType.DYNAMIC));
+        entity.add(PositionComponent.tile(x, y, PositionType.STATIC));
         entity.add(HealthComponent.forMiner());
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.MINER));
-        var structure = minerCreator.create(inventoryComp.inventory);
-        entity.add(new StructureComponent(structure, StructureType.MINER));
+        entity.add(NameComponent.fakeExtractorName());
+        entity.add(new MinerComponent(oreDeposit));
+        var inventory = new InventoryImpl(entity, inventorySystem);
+        var impl = minerCreator.create(inventory);
+        entity.add(inventorySystem.createComponent(entity, impl, inventory, StructureType.MINER));
 
         engine.addEntity(entity);
 
-        return structure;
+        return impl;
     }
 
     public void upgradeMiner(Structure structure, MinerLevel level) {

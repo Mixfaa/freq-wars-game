@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.frequency.component.FrequencyOverlapComponent;
+import com.mixfa.freq_wars.internal.logic.health.component.HealingComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 
 import java.util.ArrayList;
@@ -19,7 +20,7 @@ public class FrequencyOverlapSystem extends LogicEntitySystem implements EntityL
 
     @Override
     public void addedToEngine(Engine engine) {
-        engine.addEntityListener(this);
+        engine.addEntityListener(Family.one(DamageComponent.class, HealingComponent.class).get(), this);
     }
 
     private List<FrequencyOverlap> getDamageFreqOverlaps(
@@ -57,6 +58,11 @@ public class FrequencyOverlapSystem extends LogicEntitySystem implements EntityL
         }
 
         return overlaps;
+    }
+
+    public void recalculateFrequency(Entity entity) {
+        entityRemoved(entity);
+        entityAdded(entity);
     }
 
     @Override

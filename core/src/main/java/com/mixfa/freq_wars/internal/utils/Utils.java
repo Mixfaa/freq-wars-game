@@ -1,27 +1,28 @@
 package com.mixfa.freq_wars.internal.utils;
 
 
+import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import javax.lang.model.element.ElementKind;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector2;
 import com.github.javafaker.Faker;
-import com.mixfa.freq_wars.api.model.EnemyType;
-import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.internal.logic.core.GameConstants;
 import com.mixfa.freq_wars.internal.logic.enemy.DefaultEnemyLogic;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemyLogic;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNode;
+
+import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
-
-import javax.lang.model.element.ElementKind;
-import java.nio.file.Files;
-import java.nio.file.Path;
-
-import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 public class Utils {
     private Utils() {
@@ -127,6 +128,17 @@ public class Utils {
     private static final StringBuilder sb = new StringBuilder();
 
 
+    public static String makeImGuiId(String prefix, int id) {
+        sb.setLength(0);
+
+        sb.append(prefix);
+        sb.append("###");
+        sb.append(prefix);
+        sb.append(id);
+
+        return sb.toString();
+    }
+
     public static String makeResourseString(ResourceType type, long amount) {
         sb.delete(0, sb.length());
 
@@ -147,7 +159,7 @@ public class Utils {
         return sb.toString();
     }
 
-    public static String makeConnectionName(NetworkNode node1, NetworkNode node2) {
+    public static String makeConnectionName(NetworkStructure node1, NetworkStructure node2) {
         sb.delete(0, sb.length());
         sb.append(node1.name());
         sb.append(" - ");
@@ -226,5 +238,17 @@ public class Utils {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    public static ResourceTokenImpl castResourceToken(ResourceToken token) {
+        if (token instanceof ResourceTokenImpl impl)
+            return impl;
+        throw new GameException("Cannot cast resource token");
+    }
+
+    public static NetworkNodeImpl castNetworkNode(NetworkStructure node) {
+        if (node instanceof NetworkNodeImpl impl)
+            return impl;
+        throw new GameException("Cannot cast network node");
     }
 }

@@ -1,28 +1,24 @@
 package com.mixfa.freq_wars.api.model.control;
 
-import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.Structure;
-import org.apache.commons.lang3.function.TriConsumer;
-
 import java.util.Map;
 
+import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.ResourceType;
+
 public interface Inventory {
+    long id();
+
+    NetworkStructure getStructure();
+
     Map<ResourceType, Long> resources();
 
     ResourceToken obtain(ResourceType type, long amount);
 
     void release(ResourceToken token);
 
-    void sendToNearestTransmitter(ResourceType type, long amount, long flags);
+    void send(ResourceToken token, NetworkStructure networkStructure, long flags);
 
-    void subscribeOnResourceAdded(TriConsumer<Inventory, ResourceType, Long> consumer);
-
-    void unsubscribeOnResourceAdded(TriConsumer<Inventory, ResourceType, Long> consumer);
-
-    void setInstantTransfer(ResourceType type, Structure structure);
-
-    void clearInstantTransfer(ResourceType type);
-
-    void clearInstantTransfers();
+    void subscribeReceive(ResourceTokenReceivedListener listener);
+    
+    void unsubscribeReceive(ResourceTokenReceivedListener listener);
 }

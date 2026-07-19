@@ -1,16 +1,11 @@
 package com.mixfa.freq_wars.internal.logic.enemy;
 
 
-import java.util.HashMap;
-import java.util.Map;
-
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.EnemyType;
+import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import com.mixfa.freq_wars.api.model.Timer;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
-import com.mixfa.freq_wars.internal.logic.core.Flags;
-import com.mixfa.freq_wars.internal.logic.core.function.DamageFunction;
-import com.mixfa.freq_wars.internal.logic.core.function.FrequencyFunction;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -19,13 +14,12 @@ import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
-public class SimpleEnemyFactory implements EnemyFactory {
-    private final DamageFunction linearDamageFunction = (maxDamage, maxRadius, distanceToEntity) -> {
-        if (distanceToEntity >= maxRadius || distanceToEntity <= 0f)
-            return 0f;
+import java.util.HashMap;
+import java.util.Map;
 
-        return maxDamage * (1.0f - (distanceToEntity / maxRadius));
-    };
+import static com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent.linearDamageFunction;
+
+public class SimpleEnemyFactory implements EnemyFactory {
 
     private static FrequencyFunction makeDamageFreqFunc(float speed, float min, float max) {
         return (x) -> (float) Math.sin(x * speed);

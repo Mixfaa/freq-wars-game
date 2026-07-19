@@ -1,20 +1,21 @@
 package com.mixfa.freq_wars.internal.logic.resource;
 
 
-import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 
 
 public record ResourceTokenImpl(long id) implements ResourceToken {
-    private void checkConsumed() {
+    public void checkConsumed() {
         if (consumed())
             throw new GameException("Can`t use consumed token");
     }
+
     @Override
     public ResourceType resourceType() {
-        checkConsumed();
+
         return TokenTable.getInstance()
                 .getResourceType(id);
     }
@@ -31,13 +32,11 @@ public record ResourceTokenImpl(long id) implements ResourceToken {
 
     @Override
     public ResourceToken take(long amount) {
-        checkConsumed();
         return TokenTable.getInstance().take(this, amount);
     }
 
     @Override
     public void put(ResourceToken resourceToken) {
-        checkConsumed();
         TokenTable.getInstance().put(this, resourceToken);
     }
 

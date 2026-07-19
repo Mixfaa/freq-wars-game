@@ -88,6 +88,9 @@ project(":api") {
 project(":core") {
     dependencies {
         implementation project(":api")
+
+
+        implementation("org.reflections:reflections:0.10.2")
         implementation("com.github.javafaker:javafaker:1.0.2")
         // Здесь только логика и биндинги
         implementation "io.github.spair:imgui-java-app:$imguiVersion"

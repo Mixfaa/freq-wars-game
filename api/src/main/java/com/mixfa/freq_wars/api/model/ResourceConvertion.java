@@ -15,7 +15,7 @@ public enum ResourceConvertion {
                         Map.of(ResourceType.METADATA, 2L, ResourceType.TRASH_DATA, 8L),
                         SimpleDuration.ofTicks(20)),
         FLUSH_TRASH(
-                        Map.of(ResourceType.TRASH_DATA, 10L),
+                        Map.of(ResourceType.TRASH_DATA, 20L),
                         Map.of(), // Пустой вывод — данные просто удаляются
                         SimpleDuration.ofTicks(10)),
         COMPILE_SCRIPT(

@@ -21,6 +21,7 @@ import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
 import com.mixfa.freq_wars.internal.logic.event.EventSystem;
 import com.mixfa.freq_wars.internal.logic.frequency.FrequencyOverlapSystem;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.InventorySystem;
 import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
@@ -31,9 +32,8 @@ import com.mixfa.freq_wars.internal.logic.rendering.EntityRenderingSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.RadiusRenderer;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
-import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.ui.UIRenderingSystem;
-import com.mixfa.freq_wars.internal.logic.wire.OpticFiberSystem;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
 import imgui.ImGui;
 import imgui.extension.imnodes.ImNodes;
@@ -72,9 +72,7 @@ public class Main extends ApplicationAdapter {
         var io = ImGui.getIO();
         var fonts = io.getFonts();
         boolean fontLoaded = false;
-        var fontPaths = java.util.List.of(
-                "C:\\Windows\\Fonts\\segoeui.ttf",
-                "C:\\Windows\\Fonts\\arial.ttf");
+        var fontPaths = java.util.List.of("C:\\Windows\\Fonts\\segoeui.ttf", "C:\\Windows\\Fonts\\arial.ttf");
         for (var path : fontPaths) {
             if (new java.io.File(path).exists()) {
                 fonts.addFontFromFileTTF(path, 18.0f, new imgui.ImFontConfig(), fonts.getGlyphRangesCyrillic());
@@ -90,6 +88,7 @@ public class Main extends ApplicationAdapter {
         camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 
         var eventSystem = new EventSystem();
+        var networkModel = new NetworkModel();
         var groupSystem = new GroupSystem();
         var logicContextSystem = new LogicContextSystem();
         var codeExecSystem = new CodeExecutionSystem(webSocketLogger);
@@ -98,37 +97,38 @@ public class Main extends ApplicationAdapter {
         var shapeRenderer = new ShapeRenderer();
         var batch = new SpriteBatch();
         var mapSystem = new MapSystem(shapeRenderer, camera);
-        var opticFiberSystem = new OpticFiberSystem(atlasManager, mapSystem);
-        var inventorySystem = new InventorySystem(mapSystem, opticFiberSystem);
-        var cloudStorageSystem = new CloudStorageSystem(inventorySystem, eventSystem, atlasManager, opticFiberSystem);
-        var structureSystem = new StructureSystem(inventorySystem, atlasManager, cloudStorageSystem, mapSystem);
+        var inventorySystem = new InventorySystem(atlasManager, mapSystem, networkModel);
+        var cloudStorageSystem = new CloudStorageSystem(inventorySystem, eventSystem, atlasManager);
         var heatMapService = new HeatMapService(mapSystem);
+        var healthSystem = new HealthSystem(mapSystem, atlasManager, cloudStorageSystem, inventorySystem);
 
         var miningSystem = new MiningSystem(cloudStorageSystem, atlasManager, inventorySystem, mapSystem);
-        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, cloudStorageSystem, atlasManager, mapSystem);
-        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, opticFiberSystem);
+        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, cloudStorageSystem, atlasManager,
+                mapSystem);
+        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem,
+                inventorySystem, mapSystem, groupSystem, networkModel);
 
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
-        var damageSystem = new DamageSystem();
+        var frequencyOverlapSystem = new FrequencyOverlapSystem();
+        var damageSystem = new DamageSystem(frequencyOverlapSystem, cloudStorageSystem, mapSystem, inventorySystem, atlasManager);
 
         var cameraControl = new CameraControl(camera, uiRenderingSystem);
         Gdx.input.setInputProcessor(cameraControl);
 
+        engine.addSystem(networkModel);
         engine.addSystem(groupSystem);
         engine.addSystem(mapSystem);
-        engine.addSystem(opticFiberSystem);
-        engine.addSystem(new FrequencyOverlapSystem());
+        engine.addSystem(healthSystem);
+        engine.addSystem(frequencyOverlapSystem);
         engine.addSystem(eventSystem);
         engine.addSystem(enemySystem);
         engine.addSystem(movingSystem);
         engine.addSystem(damageSystem);
         engine.addSystem(uiRenderingSystem);
-        engine.addSystem(structureSystem);
-        engine.addSystem(inventorySystem);
-        engine.addSystem(uiRenderingSystem);
-        engine.addSystem(miningSystem);
         engine.addSystem(cloudStorageSystem);
+        engine.addSystem(inventorySystem);
+        engine.addSystem(miningSystem);
         engine.addSystem(resourceProcessingSystem);
         engine.addSystem(new EntityRenderingSystem(camera, batch));
         engine.addSystem(new RadiusRenderer(camera, shapeRenderer));
@@ -136,6 +136,7 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(codeExecSystem);
         engine.addSystem(new CodeLoadingSystem(codeExecSystem));
         engine.addSystem(logicContextSystem);
+        engine.addSystem(uiRenderingSystem);
         var game = new GameImpl(engine);
         GameCtx.initialize(game, webSocketLogger);
 
