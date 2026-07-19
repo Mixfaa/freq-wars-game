@@ -7,6 +7,7 @@ import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiChildFlags;
@@ -200,6 +201,21 @@ public class NSDataManager implements RenderableMenu {
 
                     for (ResourceType resourceType : resourceConsumerData.getResourceTypes())
                         ImGui.bulletText(resourceType.name());
+
+                }
+                case NetworkStructData.ConnectionSelectData connectionSelectData -> {
+                    ImGui.text("Select connected nodes:");
+
+                    for (NetworkNodeImpl port : structCmp.networkNode.ports()) {
+                        var contains = connectionSelectData.getSelectedConnections().contains(port);
+                        if (ImGui.checkbox(port.name(), contains)) {
+                            if (contains)
+                                connectionSelectData.getSelectedConnections().remove(port);
+                            else
+                                connectionSelectData.getSelectedConnections().add(port);
+                        }
+
+                    }
 
                 }
                 default -> ImGui.text("Undefined");

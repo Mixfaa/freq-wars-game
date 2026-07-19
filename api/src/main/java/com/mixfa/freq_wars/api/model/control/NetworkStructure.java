@@ -7,8 +7,6 @@ import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import java.util.List;
 
 public interface NetworkStructure {
-    int index();
-
     String name();
 
     StructureType structureType();

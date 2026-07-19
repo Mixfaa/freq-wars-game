@@ -1,13 +1,10 @@
 package com.mixfa.freq_wars.api.model.nsdata;
 
 import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import lombok.*;
-import org.apache.commons.lang3.ArrayUtils;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 
 public sealed interface NetworkStructData {
@@ -21,7 +18,8 @@ public sealed interface NetworkStructData {
         BOOLEAN(BooleanData::new),
         ENUM(EnumData::new),
         LIST(ListData::new),
-        STRING(StringData::new),;
+        STRING(StringData::new),
+        CONNECTIONS(ConnectionSelectData::new);
 
         public final Function<String, NetworkStructData> creator;
     }
@@ -112,6 +110,16 @@ public sealed interface NetworkStructData {
         public ResourceConsumerData(String name, Set<ResourceType> resourceTypes) {
             super(name);
             this.resourceTypes = resourceTypes;
+        }
+    }
+
+    @Getter
+    @ToString
+    non-sealed class ConnectionSelectData extends NetworkStructDataImpl implements NetworkStructData {
+        private final Set<NetworkStructure> selectedConnections = Collections.newSetFromMap(new WeakHashMap<>());
+
+        public ConnectionSelectData(String name) {
+            super(name);
         }
     }
 }

@@ -1,24 +1,24 @@
 package com.mixfa.freq_wars.api.model.control;
 
-import java.util.Map;
-
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 
-public interface StructController {
+import java.util.Map;
+
+public interface StructureControl {
     long id();
 
     NetworkStructure getStructure();
 
     Map<ResourceType, Long> resources();
 
-    ResourceToken obtain(ResourceType type, long amount);
+    ResourceToken obtainToken(ResourceType type, long amount);
 
-    void send(ResourceToken token, NetworkStructure networkStructure, long flags);
+    void putToken(ResourceToken token);
 
-    void release(ResourceToken token);
+    void send(NetworkPacket packet, NetworkStructure networkStructure, long flags);
 
     void subscribeReceive(PacketReceivedListener listener);
-    
+
     void unsubscribeReceive(PacketReceivedListener listener);
 }

@@ -3,22 +3,24 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.control.StructController;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedListener;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-public class StructControllerImpl implements StructController {
+public class StructureControlImpl implements StructureControl {
     public final Entity entity;
     private final StructureSystem structureSystem;
     public final Set<PacketReceivedListener> onTokenReceived = new HashSet<>();
 
-    public StructControllerImpl(Entity entity, StructureSystem structureSystem) {
+    public StructureControlImpl(Entity entity, StructureSystem structureSystem) {
         this.entity = entity;
         this.structureSystem = structureSystem;
     }
@@ -29,7 +31,7 @@ public class StructControllerImpl implements StructController {
     }
 
     @Override
-    public NetworkStructure getStructure() {
+    public NetworkNodeImpl getStructure() {
         return StructureComponent.mapper.get(entity).networkNode;
     }
 
@@ -39,20 +41,20 @@ public class StructControllerImpl implements StructController {
     }
 
     @Override
-    public ResourceToken obtain(ResourceType type, long amount) {
+    public ResourceToken obtainToken(ResourceType type, long amount) {
         return structureSystem.obtain(type, amount, entity);
     }
 
     @Override
-    public void release(ResourceToken t) {
+    public void putToken(ResourceToken t) {
         structureSystem.release(t, entity);
     }
 
     @Override
-    public void send(ResourceToken token, NetworkStructure networkStructure, long flags) {
-        structureSystem.sendToken(
+    public void send(NetworkPacket packet, NetworkStructure networkStructure, long flags) {
+        structureSystem.sendPacket(
                 entity,
-                Utils.castResourceToken(token),
+                packet,
                 Utils.castNetworkNode(networkStructure),
                 flags
         );

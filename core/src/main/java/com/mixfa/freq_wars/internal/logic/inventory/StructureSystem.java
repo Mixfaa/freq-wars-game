@@ -10,7 +10,7 @@ import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
-import com.mixfa.freq_wars.internal.logic.wire.model.PacketReceiveListener;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkPacketListener;
 
 import java.util.Collections;
 import java.util.Map;
@@ -18,9 +18,9 @@ import java.util.Map;
 public class StructureSystem extends EntitySystem implements EntityListener {
     private final NetworkModel networkModel;
     private static final Family family = Family.all(StructureComponent.class).get();
-    private final PacketReceiveListener packetReceiveListener = (source, receiver, packet, flags) -> {
-        if (packet instanceof ResourceTokenImpl(long id))
-            TokenTable.getInstance().setInventoryId(id, StructureComponent.mapper.get(receiver.entity()).inventoryId);
+    private final NetworkPacketListener networkPacketListener = (source, receiver, packet, flags) -> {
+        if (packet instanceof ResourceToken token)
+            TokenTable.getInstance().setInventoryId(token.id(), StructureComponent.mapper.get(receiver.entity()).inventoryId);
         this.sendUnsafe(receiver.entity(), packet, source, flags);
     };
 
@@ -35,10 +35,10 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     }
 
     public NetworkNodeImpl addToNetwork(Entity entity) {
-        return networkModel.addNode(entity, packetReceiveListener);
+        return networkModel.addNode(entity, networkPacketListener);
     }
 
-    public StructureComponent createComponent(Entity ent, Structure structure, StructControllerImpl inventory,
+    public StructureComponent createComponent(Entity ent, Structure structure, StructureControlImpl inventory,
                                               StructureType type) {
         assert inventory.entity == ent;
         return new StructureComponent(structure, type, ent, inventory, this);
@@ -49,9 +49,10 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         return Collections.unmodifiableMap(inventory.resources);
     }
 
-    private void onPacketReceived(StructureComponent inventoryComponent, NetworkPacket packet, NetworkStructure source, long flags) {
+    private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, NetworkStructure source,
+                                    long flags) {
         for (var listener : inventoryComponent.inventory.onTokenReceived)
-            listener.onResourceReceived(inventoryComponent.inventory, packet, source, flags);
+            listener.onPacketReceived(inventoryComponent.inventory, packet, source, flags);
     }
 
     public void putUnsafe(ResourceType type, long amount, Entity entity) {
@@ -65,7 +66,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
     public void sendUnsafe(Entity target, NetworkPacket packet, NetworkStructure source, long flags) {
         var inventory = StructureComponent.mapper.get(target);
-        onPacketReceived(inventory, packet, source, flags);
+        onResourceReceived(inventory, packet, source, flags);
     }
 
     public void tryTakeUnsafe(ResourceType type, long amount, Entity entity) {
@@ -132,7 +133,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         inventory.resources.merge(token.resourceType(), token.amount(), Long::sum);
     }
 
-    public void sendToken(Entity entity, ResourceTokenImpl tokenImpl, NetworkNodeImpl receiverImpl, long flags) {
+    public void sendPacket(Entity entity, NetworkPacket packet, NetworkNodeImpl receiverImpl, long flags) {
         var inventory = StructureComponent.mapper.get(entity);
         var inventoryImpl = inventory.inventory;
 
@@ -142,12 +143,15 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         if (healthCmp != null && !healthCmp.isWorking())
             throw new GameException("Structure can`t send tokens, it is broken");
 
-        tokenImpl.checkConsumed();
 
-        if (tokenImpl.inventoryId() != inventory.inventoryId)
-            throw new GameException("Token does not belong to this inventory");
+        if (packet instanceof ResourceTokenImpl token) {
+            token.checkConsumed();
 
-        StructureComponent.mapper.get(entity).networkNode.send(receiverImpl, tokenImpl, flags);
+            if (token.inventoryId() != inventory.inventoryId)
+                throw new GameException("Token does not belong to this inventory");
+        }
+
+        StructureComponent.mapper.get(entity).networkNode.send(receiverImpl, packet, flags);
     }
 
     @Override

@@ -3,12 +3,15 @@ package com.mixfa.freq_wars.api.model;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 
 public interface Ports<T extends NetworkStructure> extends Iterable<T> {
-
     int size();
+
+    boolean isEmpty();
 
     boolean hasFreePorts();
 
-    NetworkStructure get(int index);
+    void connect(T node);
 
-    boolean contains(NetworkStructure struct);
+    void disconnect(T node);
+
+    boolean contains(T node);
 }

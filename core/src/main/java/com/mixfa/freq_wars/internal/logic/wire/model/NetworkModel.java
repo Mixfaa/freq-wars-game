@@ -1,14 +1,19 @@
 package com.mixfa.freq_wars.internal.logic.wire.model;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Queue;
+
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.carrotsearch.hppc.IntStack;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
-import lombok.Getter;
 
-import java.util.*;
+import lombok.Getter;
 
 @Getter
 public final class NetworkModel extends LogicEntitySystem {
@@ -48,25 +53,25 @@ public final class NetworkModel extends LogicEntitySystem {
         transferRequestQueue.add(request);
     }
 
-    public NetworkNodeImpl addNode(Entity ent, PacketReceiveListener packetReceiveListener) {
-        var node = new NetworkNodeImpl(ent, IdSeq.nextId(), packetReceiveListener, this);
+    public NetworkNodeImpl addNode(Entity ent, NetworkPacketListener networkPacketListener) {
+        var node = new NetworkNodeImpl(ent, IdSeq.nextId(), networkPacketListener, this);
         nodes.add(node);
         return node;
     }
 
     public void removeNode(NetworkNodeImpl node) {
         for (var nd : nodes)
-            nd.ports().crossDisconnect(node);
+            nd.ports().disconnect(node);
 
         IdSeq.freeId(node.id());
         nodes.remove(node);
     }
 
     public void connectNodes(NetworkNodeImpl node1, NetworkNodeImpl node2) {
-        node1.ports().crossConnect(node2);
+        node1.ports().connect(node2);
     }
 
     public void disconnectNodes(NetworkNodeImpl node1, NetworkNodeImpl node2) {
-        node1.ports().crossDisconnect(node2);
+        node1.ports().disconnect(node2);
     }
 }

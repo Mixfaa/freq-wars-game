@@ -306,17 +306,11 @@ public class UIRenderingSystem extends EntitySystem {
                         ImGui.text(nameCmp.name);
                     }
 
-
                     var structCmp = StructureComponent.mapper.get(entityContainer.entity());
                     if (structCmp != null) {
                         ImGui.text("Structure type:");
                         ImGui.sameLine();
                         ImGui.text(structCmp.type.name());
-                        ImGui.text("Inventory:");
-                        structCmp.resources.forEach((type, amount) -> {
-                            if (amount > 1)
-                                ImGui.bulletText(Utils.makeResourseString(type, amount));
-                        });
                     }
 
                 }

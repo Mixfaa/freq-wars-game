@@ -24,7 +24,7 @@ import java.util.Objects;
 public final class NetworkNodeImpl implements NetworkStructure {
     private final Entity entity;
     private final PortsImpl ports = new PortsImpl(this);
-    private final PacketReceiveListener packetReceiveListener;
+    private final NetworkPacketListener networkPacketListener;
     private final int x;
     private final int y;
     private final int id;
@@ -35,25 +35,20 @@ public final class NetworkNodeImpl implements NetworkStructure {
 
     public NetworkNodeImpl(
             Entity entity,
-            PacketReceiveListener packetReceiveListener,
+            NetworkPacketListener networkPacketListener,
             int x, int y, int id,
             NetworkModel networkModel) {
         this.entity = entity;
-        this.packetReceiveListener = packetReceiveListener;
+        this.networkPacketListener = networkPacketListener;
         this.x = x;
         this.y = y;
         this.id = id;
         this.networkModel = networkModel;
     }
 
-    public NetworkNodeImpl(Entity entity, int id, PacketReceiveListener packetReceiveListener, NetworkModel networkModel) {
+    public NetworkNodeImpl(Entity entity, int id, NetworkPacketListener networkPacketListener, NetworkModel networkModel) {
         var posCmp = PositionComponent.mapper.get(entity);
-        this(entity, packetReceiveListener, posCmp.tilePosX(), posCmp.tilePosY(), id, networkModel);
-    }
-
-    @Override
-    public int index() {
-        return id;
+        this(entity, networkPacketListener, posCmp.tilePosX(), posCmp.tilePosY(), id, networkModel);
     }
 
     @Override
@@ -76,7 +71,7 @@ public final class NetworkNodeImpl implements NetworkStructure {
             long flags
     ) {
         assert ports.contains(source);
-        packetReceiveListener.onTokenReceived(source, this, packet, flags);
+        networkPacketListener.onPacketReceived(source, this, packet, flags);
     }
 
     public void checkWorking() {
@@ -116,14 +111,15 @@ public final class NetworkNodeImpl implements NetworkStructure {
         return StructureComponent.mapper.get(entity()).type;
     }
 
-    public Entity entity() {
-        return entity;
-    }
-
     @Override
     public PortsImpl ports() {
         return ports;
     }
+
+    public Entity entity() {
+        return entity;
+    }
+
 
     @Override
     public List<NetworkStructData> data() {
@@ -135,7 +131,7 @@ public final class NetworkNodeImpl implements NetworkStructure {
         return "NetworkNodeImpl[" +
                 "entity=" + entity + ", " +
                 "ports=" + ports + ", " +
-                "tokenReceiveListener=" + packetReceiveListener + ", " +
+                "tokenReceiveListener=" + networkPacketListener + ", " +
                 "x=" + x + ", " +
                 "y=" + y + ", " +
                 "id=" + id + ", " +

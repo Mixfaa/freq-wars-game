@@ -240,12 +240,6 @@ public class Utils {
         }
     }
 
-    public static ResourceTokenImpl castResourceToken(ResourceToken token) {
-        if (token instanceof ResourceTokenImpl impl)
-            return impl;
-        throw new GameException("Cannot cast resource token");
-    }
-
     public static NetworkNodeImpl castNetworkNode(NetworkStructure node) {
         if (node instanceof NetworkNodeImpl impl)
             return impl;
