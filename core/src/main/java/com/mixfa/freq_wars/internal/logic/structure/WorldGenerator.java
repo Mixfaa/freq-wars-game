@@ -17,28 +17,27 @@ public class WorldGenerator {
     private WorldGenerator() {
     }
 
-    private static final Random random = new Random();
 
-    public static void generateWorld(MapSystem worldSystem) {
-        generateWorld(worldSystem.getEngine(), GameConstants.WORLD_HEIGHT, GameConstants.WORLD_WIDTH, 5);
+    public static void generateWorld(MapSystem worldSystem, int seed) {
+        generateWorld(worldSystem.getEngine(), GameConstants.WORLD_HEIGHT, GameConstants.WORLD_WIDTH, 5, seed);
     }
 
-    public static void generateWorld(Engine engine, int height, int width, int spawners) {
-        var oreNoise = new FastNoiseLite(random.nextInt());
+    public static void generateWorld(Engine engine, int height, int width, int spawners, int seed) {
+        var oreNoise = new FastNoiseLite(seed);
         oreNoise.SetNoiseType(FastNoiseLite.NoiseType.Cellular);
         oreNoise.SetFrequency(0.12f); // Размер островков (оптимально для кучности)
         oreNoise.SetCellularReturnType(FastNoiseLite.CellularReturnType.CellValue);
 
-        var oreAmountNoise = new FastNoiseLite(random.nextInt());
+        var oreAmountNoise = new FastNoiseLite(seed);
         oreAmountNoise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
         oreAmountNoise.SetFrequency(0.08f); // Шум для определения количества руды в жиле
 
-        var terrainNoise = new FastNoiseLite(random.nextInt());
+        var terrainNoise = new FastNoiseLite(seed);
         terrainNoise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
         terrainNoise.SetFrequency(0.06f); // Плотность скал
 
         // Шум для деформации круга (чтобы центр был "рваным")
-        var warpNoise = new FastNoiseLite(random.nextInt());
+        var warpNoise = new FastNoiseLite(seed);
         warpNoise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
         warpNoise.SetFrequency(0.02f);
 
@@ -71,17 +70,13 @@ public class WorldGenerator {
                         float amountNoise = (oreAmountNoise.GetNoise(x, y) + 1) / 2f;
                         float amount = 0.5f + (amountNoise * 1.5f); // Количество от 0.5 до 2
 
-                        if (effectiveValue > 0.9f) {
-                            type = WorldMapTile.oreDeposit(ResourceType.SEALED_IDENTITIES, amount);
-                        } else if (effectiveValue > 0.82f) {
-                            type = WorldMapTile.oreDeposit(ResourceType.CRYPTO_HASH, amount);
-                        } else if (effectiveValue > 0.73f) {
-                            type = WorldMapTile.oreDeposit(ResourceType.EXECUTABLE_CODE, amount);
-                        } else if (effectiveValue > 0.64f) {
-                            type = WorldMapTile.oreDeposit(ResourceType.RAW_TRAFFIC, amount);
-                        } else {
-                            type = WorldMapTile.oreDeposit(ResourceType.HARDWARE_SCRAP, amount);
-                        }
+                        type = switch (effectiveValue) {
+                            case float v when v > 0.9f -> WorldMapTile.oreDeposit(ResourceType.SEALED_IDENTITIES, amount);
+                            case float v when v > 0.82f -> WorldMapTile.oreDeposit(ResourceType.CRYPTO_HASH, amount);
+                            case float v when v > 0.73f -> WorldMapTile.oreDeposit(ResourceType.EXECUTABLE_CODE, amount);
+                            case float v when v > 0.64f -> WorldMapTile.oreDeposit(ResourceType.RAW_TRAFFIC, amount);
+                            default -> WorldMapTile.oreDeposit(ResourceType.HARDWARE_SCRAP, amount);
+                        };
                     }
 
                 } else {
@@ -100,7 +95,7 @@ public class WorldGenerator {
 
         var djikstraMapCenter = generateDjikstraMap(worldMap, List.of(new Vector2i(centerX, centerY)));
 
-        Collections.shuffle(availableSpawnersPos, random);
+        Collections.shuffle(availableSpawnersPos, new Random(seed));
         var addedSpawners = 0;
         for (int[] spawnerPos : availableSpawnersPos) {
             if (djikstraMapCenter[spawnerPos[0]][spawnerPos[1]] == -1) continue;

@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.mixfa.freq_wars.api.model.GameException;
+import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
@@ -13,7 +14,6 @@ import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImDouble;
 import imgui.type.ImInt;
 import imgui.type.ImString;
-import org.reflections.Reflections;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -193,6 +193,13 @@ public class NSDataManager implements RenderableMenu {
                             }
                         }
                     }
+
+                }
+                case NetworkStructData.ResourceConsumerData resourceConsumerData -> {
+                    ImGui.text("Consuming resources:");
+
+                    for (ResourceType resourceType : resourceConsumerData.getResourceTypes())
+                        ImGui.bulletText(resourceType.name());
 
                 }
                 default -> ImGui.text("Undefined");

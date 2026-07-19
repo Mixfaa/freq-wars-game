@@ -15,6 +15,14 @@ public interface NetworkStructure {
 
     List<NetworkStructData> data();
 
+    default NetworkStructData findFistDataOfClass(Class<? extends NetworkStructData> clazz) {
+        for (NetworkStructData datum : data())
+            if (datum.getClass().equals(clazz))
+                return datum;
+
+        return null;
+    }
+
     boolean isWorking();
 
     default boolean isCloudStorage() {

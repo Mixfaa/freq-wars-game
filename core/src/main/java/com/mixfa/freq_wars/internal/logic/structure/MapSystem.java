@@ -1,9 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.structure;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Predicate;
 
 import com.badlogic.ashley.core.Engine;
@@ -55,7 +52,7 @@ public class MapSystem extends EntitySystem implements EntityListener {
     public void addedToEngine(Engine engine) {
         engine.addEntity(worldMapEntity);
         engine.addEntityListener(this);
-        WorldGenerator.generateWorld(this);
+        WorldGenerator.generateWorld(this, new Random().nextInt());
     }
 
     public void checkTileForDeployment(int x, int y) {

@@ -4,6 +4,7 @@ import com.badlogic.ashley.core.*;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
@@ -136,6 +137,9 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
         if (!inventoryImpl.getStructure().connections().contains(receiverImpl))
             return;
+        var healthCmp = HealthComponent.mapper.get(entity);
+        if (healthCmp != null && !healthCmp.isWorking())
+            throw new GameException("Structure can`t send tokens, it is broken");
 
         tokenImpl.checkConsumed();
 
