@@ -4,6 +4,7 @@ import com.badlogic.ashley.core.*;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
+import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
@@ -49,10 +50,21 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         return Collections.unmodifiableMap(inventory.resources);
     }
 
-    private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, NetworkStructure source,
-                                    long flags) {
-        for (var listener : inventoryComponent.inventory.onTokenReceived)
-            listener.onPacketReceived(inventoryComponent.inventory, packet, source, flags);
+    private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, NetworkStructure source, long flags) {
+
+        var allSkipped = true;
+        for (var listener : inventoryComponent.inventory.onTokenReceived) {
+            var result = listener.onPacketReceived(inventoryComponent.inventory, packet, source, flags);
+            if (result == PacketReceivedResult.PROCESSED) {
+                allSkipped = false;
+                break;
+            }
+        }
+
+        if (allSkipped) {
+            if (packet instanceof ResourceToken token)
+                inventoryComponent.inventory.putToken(token);
+        }
     }
 
     public void putUnsafe(ResourceType type, long amount, Entity entity) {

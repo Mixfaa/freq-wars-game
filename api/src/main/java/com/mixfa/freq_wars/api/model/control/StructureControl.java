@@ -18,7 +18,7 @@ public interface StructureControl {
 
     void send(NetworkPacket packet, NetworkStructure networkStructure, long flags);
 
-    void subscribeReceive(PacketReceivedListener listener);
+    void subscribeReceive(PacketReceivedHandler listener);
 
-    void unsubscribeReceive(PacketReceivedListener listener);
+    void unsubscribeReceive(PacketReceivedHandler listener);
 }

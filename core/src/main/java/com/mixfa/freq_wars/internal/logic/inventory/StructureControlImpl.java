@@ -5,7 +5,7 @@ import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
-import com.mixfa.freq_wars.api.model.control.PacketReceivedListener;
+import com.mixfa.freq_wars.api.model.control.PacketReceivedHandler;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
@@ -18,7 +18,7 @@ import java.util.Set;
 public class StructureControlImpl implements StructureControl {
     public final Entity entity;
     private final StructureSystem structureSystem;
-    public final Set<PacketReceivedListener> onTokenReceived = new HashSet<>();
+    public final Set<PacketReceivedHandler> onTokenReceived = new HashSet<>();
 
     public StructureControlImpl(Entity entity, StructureSystem structureSystem) {
         this.entity = entity;
@@ -61,12 +61,12 @@ public class StructureControlImpl implements StructureControl {
     }
 
     @Override
-    public void subscribeReceive(PacketReceivedListener listener) {
+    public void subscribeReceive(PacketReceivedHandler listener) {
         onTokenReceived.add(listener);
     }
 
     @Override
-    public void unsubscribeReceive(PacketReceivedListener listener) {
+    public void unsubscribeReceive(PacketReceivedHandler listener) {
         onTokenReceived.remove(listener);
     }
 }

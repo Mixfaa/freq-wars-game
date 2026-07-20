@@ -7,68 +7,61 @@ import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
 import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 public final class DefaultImpl {
     private DefaultImpl() {
     }
 
-    private static class CircularRouterImpl implements Structure, PacketReceivedListener {
+    private static class CircularRouterImpl implements Structure, PacketReceivedHandler {
         public CircularRouterImpl(StructureControl inv) {
             inv.subscribeReceive(this);
         }
 
-        private int prevConnectionId = 0;
+        private final Set<NetworkStructure> history = new HashSet<>();
+
 
         @Override
-        public void onPacketReceived(StructureControl structureControl, NetworkPacket packet, NetworkStructure source, long flags) {
+        public PacketReceivedResult onPacketReceived(StructureControl struct, NetworkPacket packet, NetworkStructure source, long flags) {
             if (!(packet instanceof ResourceToken token))
-                return;
-            var connections = structureControl.getStructure().ports();
+                return PacketReceivedResult.SKIPPED;
+            var ports = struct.getStructure().ports();
 
-            if (prevConnectionId == connections.size()) {
-                prevConnectionId = 0;
-            }
+            for (int i = 0; i < 2; i++) { // try one more time if not sent
+                for (NetworkStructure port : ports) {
+                    if (history.contains(port)) continue;
 
-            int i = 0;
-            for (NetworkStructure connection : connections) {
-                if (i == prevConnectionId) {
-                    if (source == connection) {
-                        structureControl.putToken(token);
-                        return;
-                    }
-                    structureControl.send(token, connection, flags);
-                    ++prevConnectionId;
-                    return;
+                    struct.send(token, port, flags);
+                    history.add(port);
+                    return PacketReceivedResult.PROCESSED;
                 }
-                ++i;
-            }
-            structureControl.putToken(token);
 
+                history.clear();
+            }
+
+            return PacketReceivedResult.SKIPPED;
         }
     }
 
-    private static class CloudStorageRouter implements Structure, PacketReceivedListener {
+    private static class CloudStorageRouter implements Structure, PacketReceivedHandler {
         public CloudStorageRouter(StructureControl inv) {
             inv.subscribeReceive(this);
         }
 
         @Override
-        public void onPacketReceived(StructureControl structureControl, NetworkPacket packet, NetworkStructure source, long flags) {
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, NetworkStructure source, long flags) {
             if (!(packet instanceof ResourceToken token))
-                return;
+                return PacketReceivedResult.SKIPPED;
             var connections = structureControl.getStructure().ports();
             for (NetworkStructure connection : connections) {
                 if (connection.isCloudStorage()) {
                     structureControl.send(token, connection, flags);
-                    return;
+                    return PacketReceivedResult.PROCESSED;
                 }
             }
 
-            structureControl.putToken(token);
+            return PacketReceivedResult.SKIPPED;
         }
     }
 
@@ -79,7 +72,7 @@ public final class DefaultImpl {
         }
     }
 
-    private static class OnDemandRouter implements Structure, PacketReceivedListener {
+    private static class OnDemandRouter implements Structure, PacketReceivedHandler {
         private final NetworkStructData.ConnectionSelectData enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs");
         private final Set<NetworkStructure> history = new HashSet<>();
 
@@ -89,9 +82,9 @@ public final class DefaultImpl {
         }
 
         @Override
-        public void onPacketReceived(StructureControl struct, NetworkPacket packet, NetworkStructure source, long flags) {
+        public PacketReceivedResult onPacketReceived(StructureControl struct, NetworkPacket packet, NetworkStructure source, long flags) {
             if (!(packet instanceof ResourceToken token))
-                return;
+                return PacketReceivedResult.SKIPPED;
 
             var ports = struct.getStructure().ports();
             var receivedTokenType = token.resourceType();
@@ -108,28 +101,15 @@ public final class DefaultImpl {
 
                     struct.send(token, port, flags);
                     history.add(port);
-                    return;
+                    return PacketReceivedResult.PROCESSED;
                 }
 
                 history.clear();
             }
-
-            struct.putToken(token);
+            return PacketReceivedResult.SKIPPED;
         }
     }
-
-//    private static class CompositeRouter implements Structure, PacketReceivedListener {
-//        private final List<PacketReceivedListener> routers = new ArrayList<>();
-//        public CompositeRouter(StructureControl struct) {
-//            struct.subscribeReceive(this);
-//        }
-//
-//        @Override
-//        public void onPacketReceived(StructureControl structureControl, NetworkPacket packet, NetworkStructure source, long flags) {
-//
-//        }
-//    }
-
+ 
     @RegisterStructureCreator(name = "On demand router")
     public static StructureCreators.SimpleStructure<?> onDemandRouter() {
         return OnDemandRouter::new;

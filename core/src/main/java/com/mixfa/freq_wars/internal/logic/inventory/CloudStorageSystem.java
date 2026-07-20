@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -30,6 +31,8 @@ public class CloudStorageSystem extends LogicEntitySystem implements EventSubscr
             structureControl.subscribeReceive((inv, packet, source, flags) -> {
                 if (packet instanceof ResourceToken token)
                     inv.putToken(token);
+
+                return PacketReceivedResult.PROCESSED;
             });
         }
     }
