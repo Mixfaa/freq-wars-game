@@ -17,10 +17,7 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
-import com.mixfa.freq_wars.internal.logic.ui.contextmenu.NSDataManager;
-import com.mixfa.freq_wars.internal.logic.ui.contextmenu.NetworkEditMenu;
-import com.mixfa.freq_wars.internal.logic.ui.contextmenu.RenderableMenu;
-import com.mixfa.freq_wars.internal.logic.ui.contextmenu.StructreCreateMenu;
+import com.mixfa.freq_wars.internal.logic.ui.contextmenu.*;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
@@ -80,7 +77,8 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(8, "Add healer", (x, y) -> this.renderableMenu = new StructreCreateMenu(sc, x, y, StructreCreateMenu.Type.HEALER)),
                 new ContextMenuOption(9, "Upgrade", (x, y) -> GameCtx.instance().upgradeStructure(x, y)),
                 new ContextMenuOption(10, "NSData manager", (x, y) -> this.renderableMenu = new NSDataManager(x, y, sc)),
-                new ContextMenuOption(11, "Open network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc))
+                new ContextMenuOption(11, "Packet handler menu", (x,y) -> this.renderableMenu = new PacketHandlerMenu(x, y, sc)),
+                new ContextMenuOption(12, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc))
         ));
         private final ImString optionText = new ImString();
 

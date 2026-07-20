@@ -11,14 +11,13 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 
 public class StructureControlImpl implements StructureControl {
     public final Entity entity;
     private final StructureSystem structureSystem;
-    public final Set<PacketReceivedHandler> onTokenReceived = new HashSet<>();
+    public final Map<PacketReceivedHandler, Boolean> onTokenReceived = new HashMap<>();
 
     public StructureControlImpl(Entity entity, StructureSystem structureSystem) {
         this.entity = entity;
@@ -62,7 +61,7 @@ public class StructureControlImpl implements StructureControl {
 
     @Override
     public void subscribeReceive(PacketReceivedHandler listener) {
-        onTokenReceived.add(listener);
+        onTokenReceived.put(listener, true);
     }
 
     @Override

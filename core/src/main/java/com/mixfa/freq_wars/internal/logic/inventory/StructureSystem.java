@@ -53,8 +53,12 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, NetworkStructure source, long flags) {
 
         var allSkipped = true;
-        for (var listener : inventoryComponent.inventory.onTokenReceived) {
-            var result = listener.onPacketReceived(inventoryComponent.inventory, packet, source, flags);
+        for (var entry : inventoryComponent.structControl.onTokenReceived.entrySet()) {
+            var isEnabled = entry.getValue();
+            if (!isEnabled) continue;
+
+            var listener = entry.getKey();
+            var result = listener.onPacketReceived(inventoryComponent.structControl, packet, source, flags);
             if (result == PacketReceivedResult.PROCESSED) {
                 allSkipped = false;
                 break;
@@ -63,7 +67,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
         if (allSkipped) {
             if (packet instanceof ResourceToken token)
-                inventoryComponent.inventory.putToken(token);
+                inventoryComponent.structControl.putToken(token);
         }
     }
 
@@ -147,7 +151,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
     public void sendPacket(Entity entity, NetworkPacket packet, NetworkNodeImpl receiverImpl, long flags) {
         var inventory = StructureComponent.mapper.get(entity);
-        var inventoryImpl = inventory.inventory;
+        var inventoryImpl = inventory.structControl;
 
         if (!inventoryImpl.getStructure().ports().contains(receiverImpl))
             return;

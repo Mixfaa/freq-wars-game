@@ -20,21 +20,21 @@ public class StructureComponent implements Component {
     public final NetworkNodeImpl networkNode;
     public final StructureType type;
     public int inventoryId;
-    public final StructureControlImpl inventory;
+    public final StructureControlImpl structControl;
     public EnumMap<ResourceType, Long> resources = new EnumMap<>(ResourceType.class);
 
     public StructureComponent(
             Structure structure,
             StructureType type,
             Entity entity,
-            StructureControlImpl inventory,
+            StructureControlImpl structControl,
             StructureSystem structureSystem
     ) {
         this.structure = structure;
         this.networkNode = structureSystem.addToNetwork(entity);
         this.type = type;
         this.inventoryId = TokenTable.getInstance().makeInventoryId();
-        this.inventory = inventory;
+        this.structControl = structControl;
     }
 
     public static final ComponentMapper<StructureComponent> mapper = ComponentMapper.getFor(StructureComponent.class);
