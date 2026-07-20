@@ -3,6 +3,8 @@ package com.mixfa.freq_wars.api.model.impls;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureCreators;
+import com.mixfa.freq_wars.api.model.annotation.PacketHandlerCreator;
+import com.mixfa.freq_wars.api.model.annotation.RegisterPacketHandler;
 import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
 import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
@@ -109,7 +111,7 @@ public final class DefaultImpl {
             return PacketReceivedResult.SKIPPED;
         }
     }
- 
+
     @RegisterStructureCreator(name = "On demand router")
     public static StructureCreators.SimpleStructure<?> onDemandRouter() {
         return OnDemandRouter::new;
@@ -128,5 +130,21 @@ public final class DefaultImpl {
     @RegisterStructureCreator(name = "Circular jammer-router")
     public static StructureCreators.Jammer<?> circularJammerRouter() {
         return CircularJammerRouter::new;
+    }
+
+
+    @RegisterPacketHandler(name = "On demand router")
+    public static PacketHandlerCreator onDemandPacketHandler() {
+        return OnDemandRouter::new;
+    }
+
+    @RegisterPacketHandler(name = "Circular router")
+    public static PacketHandlerCreator circularRouterPacketHandler() {
+        return CircularRouterImpl::new;
+    }
+
+    @RegisterPacketHandler(name = "Cloud Storage router")
+    public static PacketHandlerCreator cloudStorageRouterPacketHandler() {
+        return CloudStorageRouter::new;
     }
 }
