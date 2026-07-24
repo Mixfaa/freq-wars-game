@@ -135,8 +135,8 @@ public class MapSystem extends EntitySystem implements EntityListener {
 
     public <T extends Structure> void removeStructure(T structure) {
         var engine = getEngine();
-        var entites = findEntities(structure);
-        entites.forEach(engine::removeEntity);
+        var entities = findEntities(structure);
+        entities.forEach(engine::removeEntity);
     }
 
     public Entity findEntity(int x, int y) {

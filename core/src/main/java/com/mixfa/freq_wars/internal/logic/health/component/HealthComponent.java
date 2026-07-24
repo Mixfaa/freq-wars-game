@@ -2,7 +2,9 @@ package com.mixfa.freq_wars.internal.logic.health.component;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
+import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.FrequencyFunction;
+import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.internal.logic.core.function.FrequencyFunctions;
 import lombok.AllArgsConstructor;
 
@@ -44,6 +46,12 @@ public class HealthComponent implements Component {
         health -= damage;
         if (health <= 0)
             health = 0;
+    }
+
+    public static void checkWorking(Entity entity) {
+        var healthCmp = HealthComponent.mapper.get(entity);
+        if (healthCmp != null && !healthCmp.isWorking())
+            throw new GameException("Structure work, it is broken");
     }
 
     public static final ComponentMapper<HealthComponent> mapper = ComponentMapper.getFor(HealthComponent.class);

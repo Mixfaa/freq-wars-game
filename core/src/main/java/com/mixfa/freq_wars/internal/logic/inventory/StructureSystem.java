@@ -5,19 +5,25 @@ import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
+import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
+import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkPacketListener;
+import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.Collections;
 import java.util.Map;
 
 public class StructureSystem extends EntitySystem implements EntityListener {
     private final NetworkModel networkModel;
+    private final MapSystem mapSystem;
     private static final Family family = Family.all(StructureComponent.class).get();
     private final NetworkPacketListener networkPacketListener = (source, receiver, packet, flags) -> {
         if (packet instanceof ResourceToken token)
@@ -25,9 +31,10 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         this.sendUnsafe(receiver.entity(), packet, source, flags);
     };
 
-    public StructureSystem(NetworkModel networkModel) {
+    public StructureSystem(NetworkModel networkModel, MapSystem mapSystem) {
 
         this.networkModel = networkModel;
+        this.mapSystem = mapSystem;
     }
 
     @Override
@@ -155,19 +162,12 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
         if (!inventoryImpl.getStructure().ports().contains(receiverImpl))
             return;
-        var healthCmp = HealthComponent.mapper.get(entity);
-        if (healthCmp != null && !healthCmp.isWorking())
-            throw new GameException("Structure can`t send tokens, it is broken");
 
+        HealthComponent.checkWorking(entity);
 
-        if (packet instanceof ResourceTokenImpl token) {
-            token.checkConsumed();
+        Utils.checkPacket(packet, inventory);
 
-            if (token.inventoryId() != inventory.inventoryId)
-                throw new GameException("Token does not belong to this inventory");
-        }
-
-        StructureComponent.mapper.get(entity).networkNode.send(receiverImpl, packet, flags);
+        inventory.networkNode.send(receiverImpl, packet, flags);
     }
 
     @Override
@@ -179,5 +179,30 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     public void entityRemoved(Entity entity) {
         var structCmp = StructureComponent.mapper.get(entity);
         networkModel.removeNode(structCmp.networkNode);
+    }
+
+    private static boolean isTransmitter(Entity entity) {
+        return Flags.hasFlag(entity.flags, Flags.PLAYER_ENTIY) && TransmitterComponent.mapper.has(entity) && StructureComponent.mapper.has(entity);
+    }
+
+    public boolean trySendToTransmitter(Entity entity, NetworkPacket packet, long flags) {
+        var structCmp = StructureComponent.mapper.get(entity);
+        var posCmp = PositionComponent.mapper.get(entity);
+
+        var transmitters = mapSystem.findStructuresAround(
+                posCmp.tilePosX(), posCmp.tilePosX(),
+                TransmitterComponent.RADIUS_TILES, true,
+                StructureSystem::isTransmitter);
+
+        if (transmitters.isEmpty()) return false;
+        var transmitter = transmitters.iterator().next();
+
+        var transmitterStructCmp = StructureComponent.mapper.get(transmitter);
+
+        HealthComponent.checkWorking(entity);
+        Utils.checkPacket(packet, structCmp);
+
+        structCmp.networkNode.send(transmitterStructCmp.networkNode, packet, flags);
+        return true;
     }
 }

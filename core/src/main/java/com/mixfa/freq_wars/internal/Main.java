@@ -94,7 +94,7 @@ public class Main extends ApplicationAdapter {
         var shapeRenderer = new ShapeRenderer();
         var batch = new SpriteBatch();
         var mapSystem = new MapSystem(shapeRenderer, camera);
-        var inventorySystem = new StructureSystem(networkModel);
+        var inventorySystem = new StructureSystem(networkModel, mapSystem);
         var cloudStorageSystem = new CloudStorageSystem(inventorySystem, eventSystem, atlasManager);
         var heatMapService = new HeatMapService(mapSystem);
         var healthSystem = new HealthSystem(mapSystem);

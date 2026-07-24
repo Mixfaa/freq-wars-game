@@ -13,6 +13,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector2;
 import com.github.javafaker.Faker;
 import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.internal.logic.core.GameConstants;
 import com.mixfa.freq_wars.internal.logic.enemy.DefaultEnemyLogic;
@@ -20,6 +21,7 @@ import com.mixfa.freq_wars.internal.logic.enemy.EnemyLogic;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
@@ -244,5 +246,14 @@ public class Utils {
         if (node instanceof NetworkNodeImpl impl)
             return impl;
         throw new GameException("Cannot cast network node");
+    }
+
+    public static void checkPacket(NetworkPacket packet, StructureComponent inventory) {
+        if (packet instanceof ResourceTokenImpl token) {
+            token.checkConsumed();
+
+            if (token.inventoryId() != inventory.inventoryId)
+                throw new GameException("Token does not belong to this inventory");
+        }
     }
 }

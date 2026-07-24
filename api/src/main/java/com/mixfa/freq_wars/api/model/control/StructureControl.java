@@ -18,6 +18,8 @@ public interface StructureControl {
 
     void send(NetworkPacket packet, NetworkStructure networkStructure, long flags);
 
+    boolean trySendToTransmitter(NetworkPacket packet, long flags);
+
     void subscribeReceive(PacketReceivedHandler listener);
 
     void unsubscribeReceive(PacketReceivedHandler listener);

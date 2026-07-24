@@ -60,6 +60,11 @@ public class StructureControlImpl implements StructureControl {
     }
 
     @Override
+    public boolean trySendToTransmitter(NetworkPacket packet, long flags) {
+        return structureSystem.trySendToTransmitter(entity, packet, flags);
+    }
+
+    @Override
     public void subscribeReceive(PacketReceivedHandler listener) {
         onTokenReceived.put(listener, true);
     }

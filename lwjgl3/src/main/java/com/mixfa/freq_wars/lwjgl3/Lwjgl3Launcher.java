@@ -12,7 +12,7 @@ import java.util.Arrays;
  * Launches the desktop (LWJGL3) application.
  */
 public class Lwjgl3Launcher {
-    public static void main(String[] args) {
+    static void main(String[] args) {
         System.out.println(Arrays.toString(args));
         if (StartupHelper.startNewJvmIfRequired()) return; // This handles macOS support and helps on Windows.
         createApplication(args);
