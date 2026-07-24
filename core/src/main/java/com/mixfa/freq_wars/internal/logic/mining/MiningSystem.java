@@ -29,10 +29,7 @@ public class MiningSystem extends LogicIteratingSystem {
         this.mapSystem = mapSystem;
     }
 
-    public void upgradeMiner(Structure structure, MinerLevel level) {
-        var entity = mapSystem.findEntity(structure);
-        upgradeMiner(entity, level);
-    }
+
 
     public void upgradeMiner(int x, int y, MinerLevel level) {
         var entity = mapSystem.findEntity(x, y);

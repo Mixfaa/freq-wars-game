@@ -129,6 +129,15 @@ public class Utils {
 
     private static final StringBuilder sb = new StringBuilder();
 
+    public static String makeEnabledNodesString(boolean isInverted) {
+        sb.setLength(0);
+
+        sb.append("Select ");
+        sb.append(isInverted ? "disabled" : "enabled");
+        sb.append(" Nodes:");
+
+        return sb.toString();
+    }
 
     public static String makeImGuiId(String prefix, int id) {
         sb.setLength(0);

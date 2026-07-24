@@ -82,15 +82,13 @@ public final class StructureFactory {
 
         var jammerController = new JammerControlUnitImpl(ent, dmgCmp, damageSystem);
         var inventory = new StructureControlImpl(ent, structureSystem);
-        var impl = creator.create(inventory, jammerController);
-
         var inventoryCmp = structureSystem.createComponent(
                 ent,
-                impl,
                 inventory,
                 StructureType.DEFENCE
         );
         ent.add(inventoryCmp);
+        var impl = creator.create(inventory, jammerController);
 
         eng.addEntity(ent);
 
@@ -98,7 +96,7 @@ public final class StructureFactory {
     }
 
     public static <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        checkBeforeDeployment(x, y,StructurePrice.HEALER);
+        checkBeforeDeployment(x, y, StructurePrice.HEALER);
         var ent = EntityFactory.createPlayerEntity();
 
         ent.add(
@@ -113,12 +111,10 @@ public final class StructureFactory {
         ent.add(new RadiusComponent(() -> healingCmp.radius));
         ent.add(NameComponent.fakeHealerName());
         var inventory = new StructureControlImpl(ent, structureSystem);
-        var impl = creator.create(inventory);
-        var invCmp = structureSystem.createComponent(ent, impl, inventory, StructureType.DEFENCE);
-
-        ent.add(invCmp);
+        ent.add(structureSystem.createComponent(ent, inventory, StructureType.DEFENCE));
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.HEALER));
 
+        var impl = creator.create(inventory);
 
         eng.addEntity(ent);
 
@@ -143,8 +139,8 @@ public final class StructureFactory {
         entity.add(NameComponent.fakeExtractorName());
         entity.add(new MinerComponent(oreDeposit));
         var inventory = new StructureControlImpl(entity, structureSystem);
+        entity.add(structureSystem.createComponent(entity, inventory, StructureType.MINER));
         var impl = creator.create(inventory);
-        entity.add(structureSystem.createComponent(entity, impl, inventory, StructureType.MINER));
 
         eng.addEntity(entity);
 
@@ -164,18 +160,18 @@ public final class StructureFactory {
 
         var inventory = new StructureControlImpl(entity, structureSystem);
         var resourceProcessorComp = entity.addAndReturn(new ResourceProcessorComponent(entity, resourceProcessingSystem));
-        var impl = creator.create(inventory, resourceProcessorComp.resourceProcessingUnit);
 
-        entity.addAndReturn(structureSystem.createComponent(entity, impl, inventory, StructureType.PROCESSOR));
-
+        entity.add(structureSystem.createComponent(entity, inventory, StructureType.PROCESSOR));
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.PROCESSOR));
+
+        var impl = creator.create(inventory, resourceProcessorComp.resourceProcessingUnit);
 
         eng.addEntity(entity);
 
         return impl;
     }
 
-    public static <T extends Structure> T deployTransmitter(int x,int y, StructureCreators.SimpleStructure<T> creator) {
+    public static <T extends Structure> T deployTransmitter(int x, int y, StructureCreators.SimpleStructure<T> creator) {
         mapSystem.checkTileForDeployment(x, y);
 
         var ent = EntityFactory.createPlayerEntity();
@@ -186,10 +182,10 @@ public final class StructureFactory {
         ent.add(RadiusComponent.inTiles(TransmitterComponent.RADIUS_TILES));
 
         var inv = new StructureControlImpl(ent, structureSystem);
-        var impl = creator.create(inv);
-        ent.add(structureSystem.createComponent(ent, impl, inv, StructureType.TRANSMITTER));
+        ent.add(structureSystem.createComponent(ent, inv, StructureType.TRANSMITTER));
         ent.add(new TransmitterComponent());
 
+        var impl = creator.create(inv);
         eng.addEntity(ent);
 
         return impl;
@@ -208,9 +204,10 @@ public final class StructureFactory {
         ent.add(HealthComponent.forStructure());
         ent.add(NameComponent.fakeStructureName());
         var inventory = new StructureControlImpl(ent, structureSystem);
+
+        ent.add(structureSystem.createComponent(ent, inventory, StructureType.OTHER));
+
         var impl = creator.create(inventory);
-        var invComp = structureSystem.createComponent(ent, impl, inventory, StructureType.OTHER);
-        ent.add(invComp);
 
         eng.addEntity(ent);
         return impl;

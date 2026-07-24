@@ -121,23 +121,6 @@ public class MapSystem extends EntitySystem implements EntityListener {
         }
     }
 
-    public List<Entity> findEntities(Structure structure) {
-        var entities = new ArrayList<Entity>();
-        iterateStructures((ent, eng, structComp, px, py) -> {
-            if (structComp.structure == structure)
-                entities.add(ent);
-
-            return StructureHandlerResult.CONTINUE;
-        });
-
-        return entities;
-    }
-
-    public <T extends Structure> void removeStructure(T structure) {
-        var engine = getEngine();
-        var entities = findEntities(structure);
-        entities.forEach(engine::removeEntity);
-    }
 
     public Entity findEntity(int x, int y) {
         var tile = worldMapComponent.worldMap[x][y];
@@ -179,9 +162,6 @@ public class MapSystem extends EntitySystem implements EntityListener {
         return entities;
     }
 
-    public Entity findEntity(Structure structure) {
-        return findStructure((ent, eng, struct, px, py) -> struct.structure == structure);
-    }
 
     public void removeStructure(int x, int y) {
         var tile = worldMapComponent.worldMap[x][y];
@@ -214,10 +194,10 @@ public class MapSystem extends EntitySystem implements EntityListener {
                 var result = handler.handleStructure(entity, engine, structComp, position.tilePosX(),
                         position.tilePosY());
                 switch (result) {
-                case CONTINUE:
-                    continue;
-                case BREAK:
-                    break;
+                    case CONTINUE:
+                        continue;
+                    case BREAK:
+                        break;
                 }
             } catch (Exception e) {
                 e.printStackTrace();

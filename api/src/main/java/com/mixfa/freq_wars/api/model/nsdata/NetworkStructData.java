@@ -9,6 +9,7 @@ import java.util.function.Function;
 
 public sealed interface NetworkStructData {
     String name();
+
     void setName(String name);
 
     @RequiredArgsConstructor
@@ -107,6 +108,7 @@ public sealed interface NetworkStructData {
     @ToString
     non-sealed class ResourceConsumerData extends NetworkStructDataImpl implements NetworkStructData {
         private Set<ResourceType> resourceTypes;
+
         public ResourceConsumerData(String name, Set<ResourceType> resourceTypes) {
             super(name);
             this.resourceTypes = resourceTypes;
@@ -116,7 +118,17 @@ public sealed interface NetworkStructData {
     @Getter
     @ToString
     non-sealed class ConnectionSelectData extends NetworkStructDataImpl implements NetworkStructData {
+        @Setter
+        private boolean isInverted = true;
         private final Set<NetworkStructure> selectedConnections = Collections.newSetFromMap(new WeakHashMap<>());
+
+        public boolean isDisabled(NetworkStructure structure) {
+            return !isEnabled(structure);
+        }
+
+        public boolean isEnabled(NetworkStructure structure) {
+            return isInverted != selectedConnections.contains(structure);
+        }
 
         public ConnectionSelectData(String name) {
             super(name);

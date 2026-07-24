@@ -27,19 +27,10 @@ public interface Game {
 
     void upgradeMiner(int x, int y, MinerLevel level);
 
-    void upgradeMiner(Structure structure, MinerLevel level);
-
     void upgradeProcessor(int x, int y, ProcessorLevel level);
-
-    void upgradeProcessor(Structure structure, ProcessorLevel level);
-
+ 
     void upgradeStructure(int x, int y);
 
-    void upgradeStructure(Structure structure);
-
     void removeStructure(int x, int y);
-
-    <T extends Structure> void removeStructure(T structure);
-
 
 }

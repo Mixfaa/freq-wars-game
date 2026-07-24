@@ -204,8 +204,11 @@ public class NSDataManager implements RenderableMenu {
 
                 }
                 case NetworkStructData.ConnectionSelectData connectionSelectData -> {
-                    ImGui.text("Select connected nodes:");
+                    var isInverted = connectionSelectData.isInverted();
+                    if (ImGui.checkbox("Invert", isInverted))
+                        connectionSelectData.setInverted(!isInverted);
 
+                    ImGui.text(Utils.makeEnabledNodesString(isInverted));
                     for (NetworkNodeImpl port : structCmp.networkNode.ports()) {
                         var contains = connectionSelectData.getSelectedConnections().contains(port);
                         if (ImGui.checkbox(port.name(), contains)) {

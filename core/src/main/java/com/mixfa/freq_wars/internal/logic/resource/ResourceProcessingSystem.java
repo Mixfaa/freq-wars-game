@@ -36,11 +36,6 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
         return ResourceProcessorComponent.mapper.get(entity).resourceConvertion();
     }
 
-    public void upgradeProcessor(Structure structure, ProcessorLevel level) {
-        var entity = mapSystem.findEntity(structure);
-        upgradeProcessor(entity, level);
-    }
-
     public void upgradeProcessor(int x, int y, ProcessorLevel level) {
         var entity = mapSystem.findEntity(x, y);
         upgradeProcessor(entity, level);

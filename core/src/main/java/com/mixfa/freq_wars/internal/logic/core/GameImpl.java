@@ -123,10 +123,6 @@ public class GameImpl implements Game {
         miningSystem.upgradeMiner(x, y, level);
     }
 
-    @Override
-    public void upgradeMiner(Structure structure, MinerLevel level) {
-        miningSystem.upgradeMiner(structure, level);
-    }
 
     @Override
     public void upgradeProcessor(int x, int y, ProcessorLevel level) {
@@ -134,19 +130,10 @@ public class GameImpl implements Game {
     }
 
     @Override
-    public void upgradeProcessor(Structure structure, ProcessorLevel level) {
-        resourceProcessingSystem.upgradeProcessor(structure, level);
-    }
-
-    @Override
     public void upgradeStructure(int x, int y) {
         upgradeStructure(mapSystem.findEntity(x, y));
     }
 
-    @Override
-    public void upgradeStructure(Structure structure) {
-        upgradeStructure(mapSystem.findEntity(structure));
-    }
 
     public void upgradeStructure(Entity ent) {
         if (ent == null) throw new GameException("Structure not found");
@@ -171,8 +158,4 @@ public class GameImpl implements Game {
         mapSystem.removeStructure(x, y);
     }
 
-    @Override
-    public <T extends Structure> void removeStructure(T structure) {
-        mapSystem.removeStructure(structure);
-    }
 }

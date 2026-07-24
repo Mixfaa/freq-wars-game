@@ -16,7 +16,6 @@ import java.util.EnumMap;
 
 
 public class StructureComponent implements Component {
-    public final Structure structure;
     public final NetworkNodeImpl networkNode;
     public final StructureType type;
     public int inventoryId;
@@ -24,16 +23,16 @@ public class StructureComponent implements Component {
     public EnumMap<ResourceType, Long> resources = new EnumMap<>(ResourceType.class);
 
     public StructureComponent(
-            Structure structure,
             StructureType type,
             Entity entity,
             StructureControlImpl structControl,
             StructureSystem structureSystem
     ) {
-        this.structure = structure;
         this.networkNode = structureSystem.addToNetwork(entity);
         this.type = type;
-        this.inventoryId = TokenTable.getInstance().makeInventoryId();
+        this.inventoryId = TokenTable.getInstance().
+
+                makeInventoryId();
         this.structControl = structControl;
     }
 

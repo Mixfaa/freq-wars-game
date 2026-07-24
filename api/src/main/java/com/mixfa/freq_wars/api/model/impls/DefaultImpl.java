@@ -17,8 +17,12 @@ public final class DefaultImpl {
     }
 
     private static class CircularRouterImpl implements Structure, PacketReceivedHandler {
-        public CircularRouterImpl(StructureControl inv) {
-            inv.subscribeReceive(this);
+        private final NetworkStructData.ConnectionSelectData enabledOutputs;
+
+        public CircularRouterImpl(StructureControl structControl) {
+            structControl.subscribeReceive(this);
+            this.enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs " + structControl.getStructure().name());
+            structControl.getStructure().data().add(enabledOutputs);
         }
 
         private final Set<NetworkStructure> history = new HashSet<>();
@@ -33,6 +37,9 @@ public final class DefaultImpl {
             for (int i = 0; i < 2; i++) { // try one more time if not sent
                 for (NetworkStructure port : ports) {
                     if (history.contains(port)) continue;
+
+                    if (enabledOutputs.isDisabled(port))
+                        continue;
 
                     struct.send(token, port, flags);
                     history.add(port);
@@ -75,11 +82,12 @@ public final class DefaultImpl {
     }
 
     private static class OnDemandRouter implements Structure, PacketReceivedHandler {
-        private final NetworkStructData.ConnectionSelectData enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs");
+        private final NetworkStructData.ConnectionSelectData enabledOutputs;
         private final Set<NetworkStructure> history = new HashSet<>();
 
         public OnDemandRouter(StructureControl struct) {
             struct.subscribeReceive(this);
+            this.enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs " + struct.getStructure().name());
             struct.getStructure().data().add(enabledOutputs);
         }
 
@@ -93,7 +101,7 @@ public final class DefaultImpl {
 
             for (int i = 0; i < 2; i++) { // try one more time if not sent
                 for (NetworkStructure port : ports) {
-                    if (!enabledOutputs.getSelectedConnections().contains(port))
+                    if (!enabledOutputs.isDisabled(port))
                         continue;
 
                     var consumerData = port.findFistDataOfClass(NetworkStructData.ResourceConsumerData.class);

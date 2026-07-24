@@ -46,10 +46,10 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         return networkModel.addNode(entity, networkPacketListener);
     }
 
-    public StructureComponent createComponent(Entity ent, Structure structure, StructureControlImpl inventory,
+    public StructureComponent createComponent(Entity ent, StructureControlImpl inventory,
                                               StructureType type) {
         assert inventory.entity == ent;
-        return new StructureComponent(structure, type, ent, inventory, this);
+        return new StructureComponent(type, ent, inventory, this);
     }
 
     public Map<ResourceType, Long> resourcesOf(Entity entity) {
