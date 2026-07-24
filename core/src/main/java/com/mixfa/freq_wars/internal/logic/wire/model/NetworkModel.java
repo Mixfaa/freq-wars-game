@@ -10,6 +10,7 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.carrotsearch.hppc.IntStack;
+import com.carrotsearch.hppc.ObjectFloatHashMap;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 
@@ -21,6 +22,7 @@ public final class NetworkModel extends LogicEntitySystem {
     private final List<NetworkNodeImpl> table = Collections.unmodifiableList(nodes);
     private final Pool<TransferRequest> transferRequestPool = new DefaultPool<>(TransferRequest::new);
     private final Queue<TransferRequest> transferRequestQueue = new ArrayDeque<>();
+    private final Queue<TransferRequest> untransferedRequestQueue = new ArrayDeque<>();
 
     private static final class IdSeq {
         private static int idSequence = 1;
@@ -35,17 +37,34 @@ public final class NetworkModel extends LogicEntitySystem {
         }
     }
 
+    private final ObjectFloatHashMap<NetworkNodeImpl> nodeLastSendTime = new ObjectFloatHashMap<>();
+    private float totalTime = 0;
+
     @Override
     public void processLogic(float deltaTime) {
-        var processedTransfers = 0;
+        if (totalTime > 1000.f)
+            totalTime -= 1000.f;
 
-        while (processedTransfers < 15 && !transferRequestQueue.isEmpty()) {
+        totalTime += deltaTime;
+
+        while (!transferRequestQueue.isEmpty()) {
             var request = transferRequestQueue.poll();
-            request.dst.receive(request.src, request.packet, request.flags);
-            transferRequestPool.free(request);
 
-            ++processedTransfers;
+            var lastTransferredTime = nodeLastSendTime.getOrDefault(request.src, 0);
+
+            var requiredCooldown = 1.f / request.src.structureLevel().throughput;
+
+            if (totalTime - lastTransferredTime > requiredCooldown) {
+                request.dst.receive(request.src, request.packet, request.flags);
+                transferRequestPool.free(request);
+
+                nodeLastSendTime.put(request.src, totalTime);
+            } else
+                untransferedRequestQueue.add(request);
         }
+
+        transferRequestQueue.addAll(untransferedRequestQueue);
+        untransferedRequestQueue.clear();
     }
 
     public void send(NetworkNodeImpl src, NetworkNodeImpl dst, NetworkPacket packet, long flags) {

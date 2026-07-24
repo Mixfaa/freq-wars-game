@@ -8,7 +8,7 @@ import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
-import com.mixfa.freq_wars.internal.logic.core.StructurePrice;
+import com.mixfa.freq_wars.api.model.StructurePrice;
 import com.mixfa.freq_wars.internal.logic.event.EventSubscriber;
 import com.mixfa.freq_wars.internal.logic.event.EventSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
@@ -73,6 +73,10 @@ public class CloudStorageSystem extends LogicEntitySystem implements EventSubscr
     public void tryPayFor(StructurePrice price) {
         if (!structureSystem.tryTakeMulti(price.getCosts(), cloudStorageEntity))
             throw new GameException("Not enough resources to pay for: " + price.name());
+    }
+
+    public boolean hasEnoughResources(StructurePrice price) {
+        return structureSystem.hasEnoughResources(price, cloudStorageEntity);
     }
 
     @Override

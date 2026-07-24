@@ -1,0 +1,54 @@
+package com.mixfa.freq_wars.internal.logic.upgrade;
+
+import com.badlogic.ashley.core.Engine;
+import com.mixfa.freq_wars.api.model.GameException;
+import com.mixfa.freq_wars.api.model.StructurePrice;
+import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
+import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class StructureUpdateSystem extends LogicEntitySystem {
+    private final MapSystem mapSystem;
+    private CloudStorageSystem cloudStorageSystem;
+
+    public StructureUpdateSystem(MapSystem mapSystem) {
+        this.mapSystem = mapSystem;
+    }
+
+    @Override
+    public void addedToEngine(Engine engine) {
+        this.cloudStorageSystem = engine.getSystem(CloudStorageSystem.class);
+    }
+
+    private final List<StructureUpdaterData> updaters = new ArrayList<>();
+
+    public void registerUpdater(StructureUpdaterData updater) {
+        updaters.add(updater);
+    }
+
+    public void upgradeStruct(int x, int y) {
+        upgradeStruct(x, y, null);
+    }
+
+    public void upgradeStruct(int x, int y, StructurePrice preferableUpdate) {
+        var ent = mapSystem.findEntity(x, y);
+        if (ent == null) throw new GameException("Structure not found");
+
+        StructureUpdaterData updater = null;
+        for (StructureUpdaterData updaterData : updaters)
+            if (updaterData.filter().test(ent) && (preferableUpdate == null || preferableUpdate == updaterData.price())) {
+                updater = updaterData;
+                break;
+            }
+
+        if (updater == null) throw new GameException("Updater not found");
+
+        if (!cloudStorageSystem.hasEnoughResources(updater.price()))
+            throw new GameException("Not enough resources");
+        updater.updater().accept(ent);
+        cloudStorageSystem.tryPayFor(updater.price());
+    }
+}

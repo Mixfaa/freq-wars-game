@@ -14,11 +14,11 @@ public class ResourceProcessingUnitImpl implements ResourceProcessingUnit {
 
     @Override
     public ResourceConvertion getConvertion() {
-        return resourceProcessingSystem.getConvertion(entity);
+        return resourceProcessingSystem.getConversion(entity);
     }
 
     @Override
     public void setConvertion(ResourceConvertion convertion) {
-        resourceProcessingSystem.setConvertion(entity, convertion);
+        resourceProcessingSystem.setConversion(entity, convertion);
     }
 }

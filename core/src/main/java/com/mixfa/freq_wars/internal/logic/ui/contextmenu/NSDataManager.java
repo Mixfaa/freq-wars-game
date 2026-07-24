@@ -16,11 +16,11 @@ import imgui.type.ImDouble;
 import imgui.type.ImInt;
 import imgui.type.ImString;
 
-import java.util.ArrayDeque;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Queue;
+import java.util.*;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Gatherer;
+import java.util.stream.Gatherers;
 
 public class NSDataManager implements RenderableMenu {
     private final StructureComponent structCmp;

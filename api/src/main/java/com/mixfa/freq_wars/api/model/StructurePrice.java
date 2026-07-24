@@ -1,6 +1,5 @@
-package com.mixfa.freq_wars.internal.logic.core;
+package com.mixfa.freq_wars.api.model;
 
-import com.mixfa.freq_wars.api.model.ResourceType;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -14,7 +13,11 @@ public enum StructurePrice {
     PROCESSOR_UPGRADE(ResourceType.HARDWARE_SCRAP.makeCost(100)),
     STRUCTURE(ResourceType.HARDWARE_SCRAP.makeCost(20)),
     HEALER(ResourceType.HARDWARE_SCRAP.makeCost(30)),
-    JAMMER(ResourceType.HARDWARE_SCRAP.makeCost(50));
+    JAMMER(ResourceType.HARDWARE_SCRAP.makeCost(50)),
+    STRUCTURE_UPDATE(Map.of(
+            ResourceType.EXECUTABLE_CODE, 50L,
+            ResourceType.HARDWARE_SCRAP, 100L
+    ));
 
     @Getter
     private final Map<ResourceType, Long> costs;

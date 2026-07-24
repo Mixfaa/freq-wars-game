@@ -5,6 +5,7 @@ import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
+import com.mixfa.freq_wars.api.model.control.NetworkStructureLevel;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.PortsImpl;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
@@ -109,6 +110,11 @@ public final class NetworkNodeImpl implements NetworkStructure {
     @Override
     public StructureType structureType() {
         return StructureComponent.mapper.get(entity()).type;
+    }
+
+    @Override
+    public NetworkStructureLevel structureLevel() {
+        return StructureComponent.mapper.get(entity()).level;
     }
 
     @Override

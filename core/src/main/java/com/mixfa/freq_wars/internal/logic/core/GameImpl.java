@@ -2,17 +2,10 @@ package com.mixfa.freq_wars.internal.logic.core;
 
 
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
-import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
-import com.mixfa.freq_wars.internal.logic.health.component.HealthSystem;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
-import com.mixfa.freq_wars.internal.logic.mining.MiningSystem;
-import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
-import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
-import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
@@ -22,23 +15,15 @@ import java.util.List;
 
 public class GameImpl implements Game {
     private final CloudStorageSystem cloudStorageSystem;
-    private final ResourceProcessingSystem resourceProcessingSystem;
-    private final MiningSystem miningSystem;
-    private final StructureSystem structureSystem;
     private final MapSystem mapSystem;
     private final NetworkModel networkModel;
-    private final DamageSystem damageSystem;
-    private final HealthSystem healthSystem;
+    private final StructureUpdateSystem structureUpdate;
 
     public GameImpl(Engine eng) {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
-        resourceProcessingSystem = eng.getSystem(ResourceProcessingSystem.class);
-        miningSystem = eng.getSystem(MiningSystem.class);
         mapSystem = eng.getSystem(MapSystem.class);
-        structureSystem = eng.getSystem(StructureSystem.class);
         networkModel = eng.getSystem(NetworkModel.class);
-        damageSystem = eng.getSystem(DamageSystem.class);
-        healthSystem = eng.getSystem(HealthSystem.class);
+        structureUpdate = eng.getSystem(StructureUpdateSystem.class);
     }
 
     @Override
@@ -119,43 +104,17 @@ public class GameImpl implements Game {
     }
 
     @Override
-    public void upgradeMiner(int x, int y, MinerLevel level) {
-        miningSystem.upgradeMiner(x, y, level);
-    }
-
-
-    @Override
-    public void upgradeProcessor(int x, int y, ProcessorLevel level) {
-        resourceProcessingSystem.upgradeProcessor(x, y, level);
-    }
-
-    @Override
     public void upgradeStructure(int x, int y) {
-        upgradeStructure(mapSystem.findEntity(x, y));
+        structureUpdate.upgradeStruct(x, y);
     }
 
-
-    public void upgradeStructure(Entity ent) {
-        if (ent == null) throw new GameException("Structure not found");
-
-        var minerComp = MinerComponent.mapper.get(ent);
-        if (minerComp != null) {
-            var nextLevel = minerComp.level.nextLevel();
-            if (nextLevel == null) return;
-            miningSystem.upgradeMiner(ent, nextLevel);
-        }
-
-        var processorComp = ResourceProcessorComponent.mapper.get(ent);
-        if (processorComp != null) {
-            var nextLevel = processorComp.level().nextLevel();
-            if (nextLevel == null) return;
-            resourceProcessingSystem.upgradeProcessor(ent, nextLevel);
-        }
+    @Override
+    public void upgradeStructure(int x, int y, StructurePrice preferableUpdate) {
+        structureUpdate.upgradeStruct(x, y, preferableUpdate);
     }
 
     @Override
     public void removeStructure(int x, int y) {
         mapSystem.removeStructure(x, y);
     }
-
 }

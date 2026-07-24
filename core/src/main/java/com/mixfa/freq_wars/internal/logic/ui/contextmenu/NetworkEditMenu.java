@@ -94,7 +94,6 @@ public class NetworkEditMenu implements RenderableMenu {
             nodeX -= 64 * GRID_SCALE_X;
             nodeY -= 64 * GRID_SCALE_Y;
 
-
             if (!Flags.hasFlag(node.flags(), NODE_FLAG_POSITIONED)) {
                 node.flags(Flags.setFlag(node.flags(), NODE_FLAG_POSITIONED));
                 NodeEditor.setNodePosition(nodeId, nodeX, nodeY);
@@ -128,9 +127,11 @@ public class NetworkEditMenu implements RenderableMenu {
                     NodeEditor.endPin();
                 }
 
-                NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
-                ImGui.text("Connect to next node");
-                NodeEditor.endPin();
+                if (node.ports().hasFreePorts()) {
+                    NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
+                    ImGui.text("Connect to next node");
+                    NodeEditor.endPin();
+                }
             }
 
             NodeEditor.endNode();
@@ -216,5 +217,4 @@ public class NetworkEditMenu implements RenderableMenu {
 
         return false;
     }
-
 }

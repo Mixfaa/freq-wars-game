@@ -11,6 +11,8 @@ public interface NetworkStructure {
 
     StructureType structureType();
 
+    NetworkStructureLevel structureLevel();
+
     Ports<?> ports();
 
     List<NetworkStructData> data();

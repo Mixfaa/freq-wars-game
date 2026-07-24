@@ -25,11 +25,9 @@ public interface Game {
 
     <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> structureCreator);
 
-    void upgradeMiner(int x, int y, MinerLevel level);
-
-    void upgradeProcessor(int x, int y, ProcessorLevel level);
- 
     void upgradeStructure(int x, int y);
+
+    void upgradeStructure(int x, int y, StructurePrice preferableUpdate);
 
     void removeStructure(int x, int y);
 

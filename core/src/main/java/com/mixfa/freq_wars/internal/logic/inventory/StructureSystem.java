@@ -6,10 +6,12 @@ import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
+import com.mixfa.freq_wars.api.model.StructurePrice;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
@@ -31,10 +33,18 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         this.sendUnsafe(receiver.entity(), packet, source, flags);
     };
 
-    public StructureSystem(NetworkModel networkModel, MapSystem mapSystem) {
+    public StructureSystem(NetworkModel networkModel, MapSystem mapSystem, StructureUpdateSystem structureUpdate) {
 
         this.networkModel = networkModel;
         this.mapSystem = mapSystem;
+
+        structureUpdate.registerUpdater(
+                new StructureUpdaterData(
+                        StructureComponent.mapper::has,
+                        this::upgradeStructure,
+                        StructurePrice.STRUCTURE_UPDATE
+                )
+        );
     }
 
     @Override
@@ -44,6 +54,11 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
     public NetworkNodeImpl addToNetwork(Entity entity) {
         return networkModel.addNode(entity, networkPacketListener);
+    }
+
+    public void upgradeStructure(Entity ent) {
+        var structCmp = StructureComponent.mapper.get(ent);
+        structCmp.level = structCmp.level.nextLevel();
     }
 
     public StructureComponent createComponent(Entity ent, StructureControlImpl inventory,
@@ -99,23 +114,39 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
     public boolean tryTake(ResourceType type, long amount, Entity entity) {
         var inventory = StructureComponent.mapper.get(entity);
-        var availiableAmount = inventory.resources.getOrDefault(type, 0L);
-        if (availiableAmount < amount)
+        var availableAmount = inventory.resources.getOrDefault(type, 0L);
+        if (availableAmount < amount)
             return false;
 
-        inventory.resources.put(type, availiableAmount - amount);
+        inventory.resources.put(type, availableAmount - amount);
+        return true;
+    }
+
+
+    public boolean hasEnoughResources(StructurePrice price, Entity entity) {
+        var inventory = StructureComponent.mapper.get(entity);
+        var availableResources = inventory.resources;
+
+        for (Map.Entry<ResourceType, Long> costEntry : price.getCosts().entrySet()) {
+            var oreType = costEntry.getKey();
+            var cost = costEntry.getValue();
+
+            if (availableResources.getOrDefault(oreType, 0L) < cost)
+                return false;
+        }
+
         return true;
     }
 
     public boolean tryTakeMulti(Map<ResourceType, Long> costs, Entity entity) {
         var inventory = StructureComponent.mapper.get(entity);
-        var availiableResources = inventory.resources;
+        var availableResources = inventory.resources;
 
         for (Map.Entry<ResourceType, Long> costEntry : costs.entrySet()) {
             var oreType = costEntry.getKey();
             var cost = costEntry.getValue();
 
-            if (availiableResources.getOrDefault(oreType, 0L) < cost)
+            if (availableResources.getOrDefault(oreType, 0L) < cost)
                 return false;
         }
 
@@ -123,7 +154,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
             var oreType = costEntry.getKey();
             var cost = costEntry.getValue();
 
-            availiableResources.compute(oreType, (_, value) -> value == null ? 0 : value - cost);
+            availableResources.compute(oreType, (_, value) -> value == null ? 0 : value - cost);
         }
 
         return true;

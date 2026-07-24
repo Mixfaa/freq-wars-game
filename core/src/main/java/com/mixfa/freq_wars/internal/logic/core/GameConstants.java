@@ -14,6 +14,4 @@ public class GameConstants {
 
     public static final int WORLD_WIDTH = 128;
     public static final int WORLD_HEIGHT = 128;
-
-    public static final float FREQUENCY_PRCISION = 0.01f;
 }

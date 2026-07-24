@@ -13,6 +13,7 @@ import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeLoadingSystem;
 import com.mixfa.freq_wars.internal.logic.control.CameraControl;
 import com.mixfa.freq_wars.internal.logic.core.*;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
 import com.mixfa.freq_wars.internal.logic.event.EventSystem;
@@ -94,14 +95,14 @@ public class Main extends ApplicationAdapter {
         var shapeRenderer = new ShapeRenderer();
         var batch = new SpriteBatch();
         var mapSystem = new MapSystem(shapeRenderer, camera);
-        var inventorySystem = new StructureSystem(networkModel, mapSystem);
+        var structureUpdateSystem = new StructureUpdateSystem(mapSystem);
+        var inventorySystem = new StructureSystem(networkModel, mapSystem, structureUpdateSystem);
         var cloudStorageSystem = new CloudStorageSystem(inventorySystem, eventSystem, atlasManager);
         var heatMapService = new HeatMapService(mapSystem);
         var healthSystem = new HealthSystem(mapSystem);
 
-        var miningSystem = new MiningSystem(cloudStorageSystem, inventorySystem, mapSystem);
-        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, cloudStorageSystem,
-                mapSystem);
+        var miningSystem = new MiningSystem(inventorySystem, structureUpdateSystem);
+        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem);
         var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem,
                 inventorySystem, mapSystem, groupSystem, networkModel);
 
@@ -135,6 +136,7 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(logicContextSystem);
         engine.addSystem(uiRenderingSystem);
         engine.addSystem(new QolSystem());
+        engine.addSystem(structureUpdateSystem);
         var game = new GameImpl(engine);
         GameCtx.initialize(game, webSocketLogger);
         StructureFactory.initialize(engine);

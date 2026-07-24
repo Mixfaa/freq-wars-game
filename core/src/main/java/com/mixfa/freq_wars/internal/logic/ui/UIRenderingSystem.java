@@ -55,7 +55,7 @@ public class UIRenderingSystem extends EntitySystem {
         }
 
         private record ContextMenuOption(
-                int defaultid,
+                int defaultID,
                 String caption,
                 ContextMenuAction contextMenuAction
         ) {
@@ -68,16 +68,16 @@ public class UIRenderingSystem extends EntitySystem {
 
         private final List<ContextMenuOption> contextMenuOptions = new ArrayList<>(List.of(
                 new ContextMenuOption(1, "Delete", this::delete),
-                new ContextMenuOption(2, "Copy coords", this::copyCoords),
+                new ContextMenuOption(2, "Copy coordinates", this::copyCoords),
                 new ContextMenuOption(3, "Add miner", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.MINER)),
                 new ContextMenuOption(4, "Add processor", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.PROCESSOR)),
                 new ContextMenuOption(5, "Add structure", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.STRUCTURE)),
                 new ContextMenuOption(6, "Add transmitter", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.TRANSMITTER)),
                 new ContextMenuOption(7, "Add jammer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.JAMMER)),
                 new ContextMenuOption(8, "Add healer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.HEALER)),
-                new ContextMenuOption(9, "Upgrade", (x, y) -> GameCtx.instance().upgradeStructure(x, y)),
+                new ContextMenuOption(9, "Upgrade", (x, y) -> this.renderableMenu = new UpgradeStructureMenu(x, y)),
                 new ContextMenuOption(10, "NSData manager", (x, y) -> this.renderableMenu = new NSDataManager(x, y, sc)),
-                new ContextMenuOption(11, "Packet handler menu", (x,y) -> this.renderableMenu = new PacketHandlerMenu(x, y, sc)),
+                new ContextMenuOption(11, "Packet handler menu", (x, y) -> this.renderableMenu = new PacketHandlerMenu(x, y, sc)),
                 new ContextMenuOption(12, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc))
         ));
         private final ImString optionText = new ImString();
@@ -89,7 +89,7 @@ public class UIRenderingSystem extends EntitySystem {
             return Integer.compare(c2, c1);
         };
 
-        private final Comparator<ContextMenuOption> defaultComarator = Comparator.comparingInt(o -> o.defaultid);
+        private final Comparator<ContextMenuOption> defaultComparator = Comparator.comparingInt(o -> o.defaultID);
 
         public void delete(int x, int y) {
             GameCtx.instance().removeStructure(x, y);
@@ -103,7 +103,7 @@ public class UIRenderingSystem extends EntitySystem {
             ContextMenuAction actionToCall = null;
             if (Gdx.input.isKeyJustPressed(Input.Keys.X)) {
                 opened = !opened;
-                contextMenuOptions.sort(defaultComarator);
+                contextMenuOptions.sort(defaultComparator);
                 optionText.clear();
             }
 
@@ -130,7 +130,7 @@ public class UIRenderingSystem extends EntitySystem {
             if (contextMenuOption == -1) {
                 contextMenuOption = 0;
                 opened = false;
-                contextMenuOptions.sort(defaultComarator);
+                contextMenuOptions.sort(defaultComparator);
                 optionText.clear();
                 return;
             }
@@ -152,7 +152,7 @@ public class UIRenderingSystem extends EntitySystem {
                 var option = contextMenuOptions.get(contextMenuOption);
                 actionToCall = option.contextMenuAction;
                 contextMenuOption = 0;
-                contextMenuOptions.sort(defaultComarator);
+                contextMenuOptions.sort(defaultComparator);
                 optionText.clear();
                 opened = false;
             }
