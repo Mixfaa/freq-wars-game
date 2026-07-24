@@ -106,10 +106,10 @@ public sealed interface NetworkStructData {
     @Getter
     @Setter
     @ToString
-    non-sealed class ResourceConsumerData extends NetworkStructDataImpl implements NetworkStructData {
+    non-sealed class ResourceData extends NetworkStructDataImpl implements NetworkStructData {
         private Set<ResourceType> resourceTypes;
 
-        public ResourceConsumerData(String name, Set<ResourceType> resourceTypes) {
+        public ResourceData(String name, Set<ResourceType> resourceTypes) {
             super(name);
             this.resourceTypes = resourceTypes;
         }

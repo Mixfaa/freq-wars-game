@@ -104,7 +104,7 @@ public final class DefaultImpl {
                     if (!enabledOutputs.isDisabled(port))
                         continue;
 
-                    var consumerData = port.findFistDataOfClass(NetworkStructData.ResourceConsumerData.class);
+                    var consumerData = port.findFistDataOfClass(NetworkStructData.ResourceData.class);
                     if (consumerData == null || !consumerData.getResourceTypes().contains(receivedTokenType)) continue;
 
                     if (history.contains(port)) continue;

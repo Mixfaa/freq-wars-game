@@ -61,20 +61,22 @@ public class NSDataManager implements RenderableMenu {
     }
 
     private void renderTree(List<NetworkStructData> dataList) {
-        for (var data : dataList) {
+        for (int index = 0; index < dataList.size(); index++) {
+            var data = dataList.get(index);
+
             ImGui.tableNextRow();
             ImGui.tableNextColumn();
 
-            var renderTreeNode = ImGui.treeNode(data.name());
+            var renderTreeNode = ImGui.treeNode(Utils.makeImGuiId(data.name(), index));
             if (data instanceof NetworkStructData.ListData listData) {
                 ImGui.sameLine();
-                if (ImGui.button(Utils.makeImGuiId("Add", data.hashCode()))) {
+                if (ImGui.button(Utils.makeImGuiId("Add", index))) {
                     showCreateMenu = true;
                     onNewData = (nsData) -> listData.getValue().add(nsData);
                 }
             }
             ImGui.sameLine();
-            if (ImGui.button(Utils.makeImGuiId("Remove", data.hashCode()))) {
+            if (ImGui.button(Utils.makeImGuiId("Remove", index))) {
                 dataToRemove.add(data);
                 if (data == selectedData)
                     resetSelected(null);
@@ -196,7 +198,7 @@ public class NSDataManager implements RenderableMenu {
                     }
 
                 }
-                case NetworkStructData.ResourceConsumerData resourceConsumerData -> {
+                case NetworkStructData.ResourceData resourceConsumerData -> {
                     ImGui.text("Consuming resources:");
 
                     for (ResourceType resourceType : resourceConsumerData.getResourceTypes())
