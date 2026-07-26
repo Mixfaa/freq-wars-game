@@ -1,4 +1,4 @@
-package com.mixfa.freq_wars.internal.logic.core;
+package com.mixfa.freq_wars.api.model;
 
 public class GameConstants {
     private GameConstants() {
@@ -14,4 +14,6 @@ public class GameConstants {
 
     public static final int WORLD_WIDTH = 128;
     public static final int WORLD_HEIGHT = 128;
+
+    public static final int TICKS_PER_SECOND = 60;
 }

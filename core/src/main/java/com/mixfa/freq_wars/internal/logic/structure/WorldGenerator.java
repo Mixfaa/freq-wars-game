@@ -4,7 +4,7 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.math.Vector2;
 import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.internal.logic.core.GameConstants;
+import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.FastNoiseLite;

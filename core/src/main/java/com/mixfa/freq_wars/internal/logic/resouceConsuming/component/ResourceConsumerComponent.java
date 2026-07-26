@@ -4,7 +4,7 @@ import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.TickTimer;
+import com.mixfa.freq_wars.api.model.TickClock;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 
 import java.util.EnumMap;
@@ -13,11 +13,11 @@ import java.util.Map;
 public class ResourceConsumerComponent implements Component {
     public final Entity entity;
     public final EnumMap<ResourceType, Long> resources = new EnumMap<>(ResourceType.class);
-    public TickTimer timer;
+    public TickClock timer;
     public boolean isSuspended = false;
     public final StructureSystem structureSystem;
 
-    public ResourceConsumerComponent(Entity entity, Map<ResourceType, Long> resources, TickTimer timer, StructureSystem structureSystem) {
+    public ResourceConsumerComponent(Entity entity, Map<ResourceType, Long> resources, TickClock timer, StructureSystem structureSystem) {
         this.entity = entity;
         this.resources.putAll(resources);
         this.timer = timer;
@@ -28,7 +28,7 @@ public class ResourceConsumerComponent implements Component {
         return new ResourceConsumerComponent(
                 ent,
                 resources,
-                TickTimer.of(5 * 60),
+                TickClock.of(5 * 60),
                 structureSystem
         );
     }

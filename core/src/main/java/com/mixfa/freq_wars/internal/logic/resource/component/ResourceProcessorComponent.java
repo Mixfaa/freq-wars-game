@@ -3,10 +3,7 @@ package com.mixfa.freq_wars.internal.logic.resource.component;
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.ProcessorLevel;
-import com.mixfa.freq_wars.api.model.ResourceConvertion;
-import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.TickTimer;
+import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingUnitImpl;
 import lombok.Getter;
@@ -21,7 +18,7 @@ public class ResourceProcessorComponent implements Component {
     private ResourceConvertion resourceConvertion = null;
     public final Map<ResourceType, Long> conversionInputs = new HashMap<>();
     public final Map<ResourceType, Long> conversionOutputs = new HashMap<>();
-    public final TickTimer timer = TickTimer.defaultTimer();
+    public final TickTimer timer = TickTimer.default2secTimer();
     @Getter
     private ProcessorLevel level = ProcessorLevel.LEVEL_1;
     public final ResourceProcessingUnitImpl resourceProcessingUnit;
@@ -38,7 +35,7 @@ public class ResourceProcessorComponent implements Component {
         resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultipler)));
     }
 
-    public void setResourceConvertion(ResourceConvertion resourceConvertion) {
+    public void setResourceConversion(ResourceConvertion resourceConvertion) {
         this.resourceConvertion = resourceConvertion;
 
         this.conversionInputs.clear();
@@ -48,9 +45,8 @@ public class ResourceProcessorComponent implements Component {
         resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultipler)));
     }
 
-
     public ResourceProcessorComponent(Entity entity, ResourceProcessingSystem system) {
-        this.resourceProcessingUnit = new ResourceProcessingUnitImpl(entity, system);
+        this.resourceProcessingUnit = new ResourceProcessingUnitImpl(entity, this, system);
     }
 
     public static final ComponentMapper<ResourceProcessorComponent> mapper = ComponentMapper.getFor(ResourceProcessorComponent.class);

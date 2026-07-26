@@ -15,7 +15,7 @@ import com.github.javafaker.Faker;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
-import com.mixfa.freq_wars.internal.logic.core.GameConstants;
+import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.internal.logic.enemy.DefaultEnemyLogic;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemyLogic;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
@@ -128,7 +128,7 @@ public class Utils {
     }
 
     private static final StringBuilder sb = new StringBuilder();
-
+    
     public static String makeEnabledNodesString(boolean isInverted) {
         sb.setLength(0);
 

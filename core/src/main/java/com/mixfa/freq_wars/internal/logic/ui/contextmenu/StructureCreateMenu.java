@@ -31,7 +31,6 @@ public class StructureCreateMenu implements RenderableMenu {
         this.availiableImpls = StructureImplOptions.getDefaultImplementations().getOrDefault(type, List.of());
     }
 
-
     @Override
     public boolean render() {
         if (availiableImpls.isEmpty())

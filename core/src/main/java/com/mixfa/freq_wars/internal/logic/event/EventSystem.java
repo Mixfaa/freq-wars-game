@@ -30,14 +30,4 @@ public class EventSystem extends LogicEntitySystem {
             currentClass = currentClass.getSuperclass();
         }
     }
-
-
-    public void fireOnResourceMoved(
-            int inventoryFrom,
-            int inventoryTo,
-            ResourceToken token
-    ) {
-        subscribers.get(EventSubscriber.OnResourceMoved.class)
-                .forEach(subscriber -> ((EventSubscriber.OnResourceMoved) (subscriber)).onResourceMoved(inventoryFrom, inventoryTo, token));
-    }
 }

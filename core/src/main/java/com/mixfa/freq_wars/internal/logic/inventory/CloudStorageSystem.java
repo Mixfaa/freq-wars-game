@@ -9,8 +9,6 @@ import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.api.model.StructurePrice;
-import com.mixfa.freq_wars.internal.logic.event.EventSubscriber;
-import com.mixfa.freq_wars.internal.logic.event.EventSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
@@ -20,7 +18,7 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import java.util.Collections;
 import java.util.Map;
 
-public class CloudStorageSystem extends LogicEntitySystem implements EventSubscriber.OnResourceMoved {
+public class CloudStorageSystem extends LogicEntitySystem {
     private final Entity cloudStorageEntity;
     private final StructureSystem structureSystem;
 
@@ -37,7 +35,7 @@ public class CloudStorageSystem extends LogicEntitySystem implements EventSubscr
         }
     }
 
-    public CloudStorageSystem(StructureSystem structureSystem, EventSystem eventSystem, AtlasManagerSystem atlasManagerSystem) {
+    public CloudStorageSystem(StructureSystem structureSystem, AtlasManagerSystem atlasManagerSystem) {
         this.structureSystem = structureSystem;
         this.cloudStorageEntity = EntityFactory.createPlayerEntity(Flags.CLOUD_STORAGE);
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
@@ -53,8 +51,6 @@ public class CloudStorageSystem extends LogicEntitySystem implements EventSubscr
         this.cloudStoreInventoryId = inventoryComp.inventoryId;
         for (ResourceType value : ResourceType.values())
             structureSystem.putUnsafe(value, 500, cloudStorageEntity);
-
-        eventSystem.subscribe(this);
     }
 
     public Map<ResourceType, Long> getStorage() {
@@ -79,11 +75,4 @@ public class CloudStorageSystem extends LogicEntitySystem implements EventSubscr
         return structureSystem.hasEnoughResources(price, cloudStorageEntity);
     }
 
-    @Override
-    public void onResourceMoved(int inventoryFromId, int inventoryToId, ResourceToken token) {
-        if (inventoryToId != cloudStoreInventoryId)
-            return;
-
-        putToStorage(token);
-    }
 }

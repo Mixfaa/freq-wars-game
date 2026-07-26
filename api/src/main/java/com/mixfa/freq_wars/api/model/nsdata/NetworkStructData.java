@@ -1,13 +1,18 @@
 package com.mixfa.freq_wars.api.model.nsdata;
 
+import com.mixfa.freq_wars.api.model.Game;
+import com.mixfa.freq_wars.api.model.GameConstants;
+import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
+import com.mixfa.freq_wars.api.model.control.OnTickListener;
+import com.mixfa.freq_wars.api.model.control.ResourceProcessingUnit;
 import lombok.*;
 
 import java.util.*;
 import java.util.function.Function;
 
-public sealed interface NetworkStructData {
+public interface NetworkStructData {
     String name();
 
     void setName(String name);
@@ -28,7 +33,7 @@ public sealed interface NetworkStructData {
     @Setter
     @AllArgsConstructor
     @ToString
-    non-sealed abstract class NetworkStructDataImpl implements NetworkStructData {
+    abstract class NetworkStructDataImpl implements NetworkStructData {
         private String name;
 
         @Override
@@ -40,7 +45,7 @@ public sealed interface NetworkStructData {
     @Getter
     @Setter
     @ToString
-    non-sealed class NumberData extends NetworkStructDataImpl implements NetworkStructData {
+    final class NumberData extends NetworkStructDataImpl implements NetworkStructData {
         private Number value = 0;
 
         public NumberData(String name) {
@@ -51,7 +56,7 @@ public sealed interface NetworkStructData {
     @Getter
     @Setter
     @ToString
-    non-sealed class ObjectData extends NetworkStructDataImpl implements NetworkStructData {
+    class ObjectData extends NetworkStructDataImpl implements NetworkStructData {
         private Object value;
 
         public ObjectData(String name) {
@@ -62,7 +67,7 @@ public sealed interface NetworkStructData {
     @Getter
     @Setter
     @ToString
-    non-sealed class BooleanData extends NetworkStructDataImpl implements NetworkStructData {
+    class BooleanData extends NetworkStructDataImpl implements NetworkStructData {
         private boolean value;
 
         public BooleanData(String name) {
@@ -72,7 +77,7 @@ public sealed interface NetworkStructData {
 
     @Getter
     @ToString
-    non-sealed class ListData extends NetworkStructDataImpl implements NetworkStructData {
+    class ListData extends NetworkStructDataImpl implements NetworkStructData {
         private final List<NetworkStructData> value = new ArrayList<>();
 
         public ListData(String name) {
@@ -83,7 +88,7 @@ public sealed interface NetworkStructData {
     @Getter
     @Setter
     @ToString
-    non-sealed class EnumData extends NetworkStructDataImpl implements NetworkStructData {
+    class EnumData extends NetworkStructDataImpl implements NetworkStructData {
         private Object value;
         private Object[] values;
 
@@ -95,7 +100,7 @@ public sealed interface NetworkStructData {
     @Getter
     @Setter
     @ToString
-    non-sealed class StringData extends NetworkStructDataImpl implements NetworkStructData {
+    class StringData extends NetworkStructDataImpl implements NetworkStructData {
         private String value;
 
         public StringData(String name) {
@@ -106,7 +111,7 @@ public sealed interface NetworkStructData {
     @Getter
     @Setter
     @ToString
-    non-sealed class ResourceData extends NetworkStructDataImpl implements NetworkStructData {
+    class ResourceData extends NetworkStructDataImpl implements NetworkStructData {
         private Set<ResourceType> resourceTypes;
 
         public ResourceData(String name, Set<ResourceType> resourceTypes) {
@@ -117,7 +122,7 @@ public sealed interface NetworkStructData {
 
     @Getter
     @ToString
-    non-sealed class ConnectionSelectData extends NetworkStructDataImpl implements NetworkStructData {
+    class ConnectionSelectData extends NetworkStructDataImpl implements NetworkStructData {
         @Setter
         private boolean isInverted = true;
         private final Set<NetworkStructure> selectedConnections = Collections.newSetFromMap(new WeakHashMap<>());
@@ -132,6 +137,45 @@ public sealed interface NetworkStructData {
 
         public ConnectionSelectData(String name) {
             super(name);
+        }
+    }
+
+
+    @Getter
+    @ToString
+    class WorkloadData extends NetworkStructDataImpl implements NetworkStructData, OnTickListener {
+        private int tickCounter = 0;
+        private int ticksWorked = 0;
+        private int ticksWorkedPrev = 0;
+        private final ResourceProcessingUnit rpu;
+
+        public float load() {
+            return (float) ticksWorkedPrev / GameConstants.TICKS_PER_SECOND;
+        }
+
+        private void resetTickCounter() {
+            ticksWorkedPrev = ticksWorked;
+            tickCounter = 0;
+            ticksWorked = 0;
+        }
+
+        public WorkloadData(String name, ResourceProcessingUnit rpu) {
+            super(name);
+            this.rpu = rpu;
+            GameCtx.instance().registerWeakOnTickListener(this);
+        }
+
+        @Override
+        public void onTick(float deltaTime) {
+            ++tickCounter;
+
+            if (rpu.isWorking())
+                ++ticksWorked;
+
+
+            if (tickCounter == GameConstants.TICKS_PER_SECOND) {
+                resetTickCounter();
+            }
         }
     }
 }

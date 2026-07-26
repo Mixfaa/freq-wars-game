@@ -2,6 +2,7 @@ package com.mixfa.freq_wars.internal.logic.mining;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
+import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.api.model.StructurePrice;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
@@ -31,7 +32,12 @@ public class MiningSystem extends LogicIteratingSystem {
 
     public void upgradeMiner(Entity entity) {
         var minerComp = MinerComponent.mapper.get(entity);
-        minerComp.level = minerComp.level.nextLevel();
+
+        var nextLevel = minerComp.level.nextLevel();
+        if (minerComp.level == nextLevel)
+            throw new GameException("Miner reached max level");
+
+        minerComp.level = nextLevel;
     }
 
     @Override

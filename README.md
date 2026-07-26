@@ -3,4 +3,4 @@ TODO:
 сделать защиту
 добавить больше дефолтных имплементаций
 
-починить stackoverflow (отправление токенов туда сюда)
+maybe modules like gzip, encrypter, duplicator

@@ -1,34 +1,38 @@
 package com.mixfa.freq_wars.api.model;
 
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class TickTimer {
-    private final TickDuration tickDuration;
-    private int ticks = 0;
+    private final TickDuration duration;
+    private long ticks = 0;
+    @Getter
+    private boolean isActive = false;
 
     public boolean update() {
+        if (!isActive) return false;
+
         ++ticks;
-        if (ticks >= tickDuration.ticks()) {
-            ticks = 0;
+
+        if (ticks >= duration.ticks()) {
+            reset();
             return true;
         }
-
         return false;
     }
 
-    public static TickTimer of(int ticks) {
-        return new TickTimer(new TickDuration(ticks));
+    public void start() {
+        isActive = true;
+        ticks = 0;
     }
 
-    public static TickTimer ofSeconds(float seconds) {
-        return new TickTimer(new TickDuration((int) (seconds * 60f)));
+    public void reset() {
+        ticks = 0;
+        isActive = false;
     }
 
-    private static final TickDuration defaultDuration = new TickDuration(120);
-
-    public static TickTimer defaultTimer() {
-        return new TickTimer(defaultDuration);
+    public static TickTimer default2secTimer() {
+        return new TickTimer(TickClock.duration2sec);
     }
-
 }

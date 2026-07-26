@@ -7,19 +7,19 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.Timer;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeLoadingSystem;
 import com.mixfa.freq_wars.internal.logic.control.CameraControl;
 import com.mixfa.freq_wars.internal.logic.core.*;
-import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
 import com.mixfa.freq_wars.internal.logic.event.EventSystem;
 import com.mixfa.freq_wars.internal.logic.frequency.FrequencyOverlapSystem;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
-import com.mixfa.freq_wars.internal.logic.health.component.HealthSystem;
+import com.mixfa.freq_wars.internal.logic.health.HealthSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
@@ -31,8 +31,8 @@ import com.mixfa.freq_wars.internal.logic.rendering.RadiusRenderer;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.ui.UIRenderingSystem;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
-
 import imgui.ImGui;
 import imgui.extension.imnodes.ImNodes;
 import imgui.gl3.ImGuiImplGl3;
@@ -55,6 +55,8 @@ public class Main extends ApplicationAdapter {
 
     @Getter
     private static Main instance;
+
+    private static GameImpl gameImpl;
 
     @Override
     public void create() {
@@ -97,14 +99,13 @@ public class Main extends ApplicationAdapter {
         var mapSystem = new MapSystem(shapeRenderer, camera);
         var structureUpdateSystem = new StructureUpdateSystem(mapSystem);
         var inventorySystem = new StructureSystem(networkModel, mapSystem, structureUpdateSystem);
-        var cloudStorageSystem = new CloudStorageSystem(inventorySystem, eventSystem, atlasManager);
+        var cloudStorageSystem = new CloudStorageSystem(inventorySystem, atlasManager);
         var heatMapService = new HeatMapService(mapSystem);
         var healthSystem = new HealthSystem(mapSystem);
 
         var miningSystem = new MiningSystem(inventorySystem, structureUpdateSystem);
         var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem);
-        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem,
-                inventorySystem, mapSystem, groupSystem, networkModel);
+        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, networkModel);
 
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
@@ -137,14 +138,14 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(uiRenderingSystem);
         engine.addSystem(new QolSystem());
         engine.addSystem(structureUpdateSystem);
-        var game = new GameImpl(engine);
-        GameCtx.initialize(game, webSocketLogger);
+        gameImpl = new GameImpl(engine);
+        GameCtx.initialize(gameImpl, webSocketLogger);
         StructureFactory.initialize(engine);
 
         codeExecSystem.initVariables();
     }
 
-    private final Timer logicTimer = new Timer(0.1f);
+    private final Timer logicTimer = new Timer(1.f / GameConstants.TICKS_PER_SECOND);
 
     @Override
     public void render() {
@@ -152,8 +153,10 @@ public class Main extends ApplicationAdapter {
 
         var deltaTime = Gdx.graphics.getDeltaTime();
         LogicUpdateSupport.logicDeltaTime += deltaTime;
-        if (logicTimer.update(deltaTime) > 0)
+        if (logicTimer.update(deltaTime) > 0) {
             LogicUpdateSupport.updateLogic = true;
+            gameImpl.onTick(LogicUpdateSupport.logicDeltaTime);
+        }
 
         try {
             engine.update(deltaTime);
@@ -165,7 +168,6 @@ public class Main extends ApplicationAdapter {
             LogicUpdateSupport.updateLogic = false;
             LogicUpdateSupport.logicDeltaTime = 0f;
         }
-
     }
 
     @Override

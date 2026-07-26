@@ -11,8 +11,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.api.model.Structure;
-import com.mixfa.freq_wars.internal.logic.core.GameConstants;
+import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureFinder;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureHandler;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureHandlerResult;
@@ -121,6 +120,14 @@ public class MapSystem extends EntitySystem implements EntityListener {
         }
     }
 
+    public Entity findEntity(int x, int y, Predicate<Entity> filter) {
+        var tile = worldMapComponent.worldMap[x][y];
+        if (tile instanceof WorldMapTile.EntityContainer entityContainer)
+            return entityContainer.entity() == null ? null : filter.test(entityContainer.entity()) ? entityContainer.entity() : null;
+
+        return null;
+        //return findStructure((ent, eng, struct, px, py) -> px == x && py == y);
+    }
 
     public Entity findEntity(int x, int y) {
         var tile = worldMapComponent.worldMap[x][y];

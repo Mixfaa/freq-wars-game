@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.core;
 
 
+import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.RequiredArgsConstructor;
 

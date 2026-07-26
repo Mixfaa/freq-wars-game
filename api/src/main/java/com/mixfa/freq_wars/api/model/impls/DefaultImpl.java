@@ -74,13 +74,6 @@ public final class DefaultImpl {
         }
     }
 
-
-    private static class CircularJammerRouter extends CircularRouterImpl {
-        public CircularJammerRouter(StructureControl inv, JammerControlUnit jammerControlUnit) {
-            super(inv);
-        }
-    }
-
     private static class OnDemandRouter implements Structure, PacketReceivedHandler {
         private final NetworkStructData.ConnectionSelectData enabledOutputs;
         private final Set<NetworkStructure> history = new HashSet<>();
@@ -137,9 +130,13 @@ public final class DefaultImpl {
 
     @RegisterStructureCreator(name = "Circular jammer-router")
     public static StructureCreators.Jammer<?> circularJammerRouter() {
-        return CircularJammerRouter::new;
+        return (arg1, _) -> new CircularRouterImpl(arg1);
     }
 
+    @RegisterStructureCreator(name = "Circular resource processor")
+    public static StructureCreators.Processor<?> circularResourceProcessor() {
+        return (arg1, _) -> new CircularRouterImpl(arg1);
+    }
 
     @RegisterPacketHandler(name = "On demand router")
     public static PacketHandlerCreator onDemandPacketHandler() {

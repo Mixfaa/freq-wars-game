@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.core;
 
 import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.control.OnTickListener;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
@@ -10,14 +11,15 @@ import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class GameImpl implements Game {
     private final CloudStorageSystem cloudStorageSystem;
     private final MapSystem mapSystem;
     private final NetworkModel networkModel;
     private final StructureUpdateSystem structureUpdate;
+
+    private final Set<OnTickListener> onTickListeners = Collections.newSetFromMap(new WeakHashMap<>());
 
     public GameImpl(Engine eng) {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
@@ -116,5 +118,25 @@ public class GameImpl implements Game {
     @Override
     public void removeStructure(int x, int y) {
         mapSystem.removeStructure(x, y);
+    }
+
+    @Override
+    public void registerWeakOnTickListener(OnTickListener listener) {
+        onTickListeners.add(listener);
+    }
+
+    @Override
+    public void unregisterWeakOnTickListener(OnTickListener listener) {
+        onTickListeners.remove(listener);
+    }
+
+    public void onTick(float deltaTime) {
+        for (OnTickListener listener : onTickListeners) {
+            try {
+                listener.onTick(deltaTime);
+            } catch (Exception e) {
+                throw new GameException(e.getMessage(), e);
+            }
+        }
     }
 }

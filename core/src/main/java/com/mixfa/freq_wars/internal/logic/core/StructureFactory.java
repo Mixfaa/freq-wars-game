@@ -2,6 +2,7 @@ package com.mixfa.freq_wars.internal.logic.core;
 
 import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.damage.component.JammerControlUnitImpl;
@@ -156,15 +157,17 @@ public final class StructureFactory {
         var entity = EntityFactory.createPlayerEntity();
         entity.add(PositionComponent.tile(x, y, PositionType.STATIC));
         entity.add(HealthComponent.forProcessor());
-        entity.add(NameComponent.fakeProcessorName());
+        var nameCmp = entity.addAndReturn(NameComponent.fakeProcessorName());
 
         var inventory = new StructureControlImpl(entity, structureSystem);
         var resourceProcessorComp = entity.addAndReturn(new ResourceProcessorComponent(entity, resourceProcessingSystem));
 
-        entity.add(structureSystem.createComponent(entity, inventory, StructureType.PROCESSOR));
+        var structCmp = entity.addAndReturn(structureSystem.createComponent(entity, inventory, StructureType.PROCESSOR));
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.PROCESSOR));
 
         var impl = creator.create(inventory, resourceProcessorComp.resourceProcessingUnit);
+
+        structCmp.structControl.getStructure().data().add(new NetworkStructData.WorkloadData("Workload of: " + nameCmp.name, resourceProcessorComp.resourceProcessingUnit));
 
         eng.addEntity(entity);
 

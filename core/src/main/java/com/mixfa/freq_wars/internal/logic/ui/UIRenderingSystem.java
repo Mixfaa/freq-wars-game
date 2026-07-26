@@ -9,11 +9,12 @@ import com.badlogic.gdx.math.Vector3;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
-import com.mixfa.freq_wars.internal.logic.core.GameConstants;
+import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
@@ -78,7 +79,8 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(9, "Upgrade", (x, y) -> this.renderableMenu = new UpgradeStructureMenu(x, y)),
                 new ContextMenuOption(10, "NSData manager", (x, y) -> this.renderableMenu = new NSDataManager(x, y, sc)),
                 new ContextMenuOption(11, "Packet handler menu", (x, y) -> this.renderableMenu = new PacketHandlerMenu(x, y, sc)),
-                new ContextMenuOption(12, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc))
+                new ContextMenuOption(12, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc)),
+                new ContextMenuOption(13, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc))
         ));
         private final ImString optionText = new ImString();
 
@@ -134,7 +136,6 @@ public class UIRenderingSystem extends EntitySystem {
                 optionText.clear();
                 return;
             }
-
 
             ImGui.setNextWindowPos(selectionWindowX + 5f, selectionWindowY);
             ImGui.begin("###contextMenu", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
@@ -195,6 +196,11 @@ public class UIRenderingSystem extends EntitySystem {
         return contextMenu.isOpened();
     }
 
+
+    private final Vector3 tempVector = new Vector3();
+    private final Vector3 tempWorldMinVector = new Vector3();
+    private final Vector3 tempWorldMaxVector = new Vector3();
+
     @Override
     public void update(float deltaTime) {
         imGuiGlfw.newFrame();
@@ -206,7 +212,8 @@ public class UIRenderingSystem extends EntitySystem {
                 var x = Gdx.input.getX();
                 var y = Gdx.input.getY();
 
-                var coords = camera.unproject(new Vector3(x, y, 0));
+                tempVector.set(x, y, 0);
+                var coords = camera.unproject(tempVector);
                 float mouseTileX = (int) (coords.x / GameConstants.TILE_WIDTH);
                 float mouseTileY = (int) (coords.y / GameConstants.TILE_HEIGHT);
                 selectionX = mouseTileX;
@@ -243,17 +250,17 @@ public class UIRenderingSystem extends EntitySystem {
         if (camera.position.x != oldX || camera.position.y != oldY)
             camera.update();
 
-        var worldMin = new Vector3(selectionX * GameConstants.TILE_WIDTH, selectionY * GameConstants.TILE_HEIGHT, 0);
-        var worldMax = new Vector3((selectionX + 1) * GameConstants.TILE_WIDTH, ((selectionY + 1) * GameConstants.TILE_HEIGHT), 0);
+        tempWorldMinVector.set(selectionX * GameConstants.TILE_WIDTH, selectionY * GameConstants.TILE_HEIGHT, 0);
+        tempWorldMaxVector.set((selectionX + 1) * GameConstants.TILE_WIDTH, ((selectionY + 1) * GameConstants.TILE_HEIGHT), 0);
 
-        camera.project(worldMin);
-        camera.project(worldMax);
+        camera.project(tempWorldMinVector);
+        camera.project(tempWorldMaxVector);
 
         float screenHeight = Gdx.graphics.getHeight();
-        float minX = worldMin.x;
-        float minY = screenHeight - worldMax.y;
-        float maxX = worldMax.x;
-        float maxY = screenHeight - worldMin.y;
+        float minX = tempWorldMinVector.x;
+        float minY = screenHeight - tempWorldMaxVector.y;
+        float maxX = tempWorldMaxVector.x;
+        float maxY = screenHeight - tempWorldMinVector.y;
 
         int col = 0xFF00A5FF;
         ImGui.getBackgroundDrawList().addRect(minX, minY, maxX, maxY, col, 0.0f, 0, 3.0f);
@@ -296,7 +303,7 @@ public class UIRenderingSystem extends EntitySystem {
 
             if (tile instanceof WorldMapTile.EntityContainer entityContainer) {
                 if (entityContainer.entity() != null) {
-                    ImGui.text("Placed entities:");
+                    ImGui.separatorText("Placed entities:");
                     var nameCmp = NameComponent.mapper.get(entityContainer.entity());
                     if (nameCmp != null) {
                         ImGui.text("Name:");
@@ -311,10 +318,18 @@ public class UIRenderingSystem extends EntitySystem {
                         ImGui.text(structCmp.type.name());
                     }
 
+                    var resourceProcessorCmp = ResourceProcessorComponent.mapper.get(entityContainer.entity());
+                    if (resourceProcessorCmp != null) {
+                        ImGui.separatorText("Resource processor:");
+                        ImGui.text("Conversion: ");
+                        ImGui.sameLine();
+                        var conversion = resourceProcessorCmp.resourceConvertion();
+                        ImGui.text(conversion == null ? "null" : conversion.name());
+                    }
+
                 }
             }
         }
-
 
         if (ImGui.isMouseClicked(0)) {
             GLFW.glfwSetClipboardString(0L, "%.0f, %.0f".formatted(selectionX, selectionY));

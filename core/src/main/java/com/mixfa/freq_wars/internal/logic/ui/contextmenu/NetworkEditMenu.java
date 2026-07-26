@@ -143,16 +143,11 @@ public class NetworkEditMenu implements RenderableMenu {
             for (NetworkNodeImpl connection : node.ports()) {
                 var connectionNodeId = connection.id();
 
-                // Чтобы не рисовать провод дважды (от A к B и от B к A),
-                // рисуем его только если ID текущей ноды меньше ID целевой.
                 if (nodeId < connectionNodeId) {
-
-                    // Берем ID пина на нашей ноде
                     var startPinId = PinIdGenerator.makeAttributeId(node.id(), connection.id());
                     var endPinId = PinIdGenerator.makeAttributeId(connection.id(), node.id());
                     var linkId = PinIdGenerator.makeLinkId(node.id(), connection.id());
 
-                    // Соединяем ПИН с ПИНОМ
                     NodeEditor.link(linkId, startPinId, endPinId);
                 }
             }
@@ -162,9 +157,7 @@ public class NetworkEditMenu implements RenderableMenu {
             ImLong startPin = new ImLong();
             ImLong endPin = new ImLong();
 
-            // Если игрок прямо сейчас соединил два пина
             if (NodeEditor.queryNewLink(startPin, endPin)) {
-                // Если мы разрешаем это соединение (рисует белый провод)
                 if (NodeEditor.acceptNewItem()) {
 
                     if (startPin.get() != endPin.get()) {
@@ -173,7 +166,6 @@ public class NetworkEditMenu implements RenderableMenu {
 
                         if (startNode != null && endNode != null)
                             networkModel.connectNodes(startNode, endNode);
-
                     }
                 }
             }
@@ -193,10 +185,8 @@ public class NetworkEditMenu implements RenderableMenu {
                 var node1 = getNodeById(nodes, nodeId);
                 var node2 = getNodeById(nodes, node2Id);
                 if (node1 != null && node2 != null) {
-                    // Если мы разрешаем удаление (например, связь не заблокирована)
                     if (NodeEditor.acceptDeletedItem())
                         networkModel.disconnectNodes(node1, node2);
-
                 }
             }
         }

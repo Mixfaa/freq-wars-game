@@ -44,7 +44,7 @@ public final class StructureImplOptions {
         throw new RuntimeException("Unhandled returnType: " + returnType);
     }
 
-    private static void initialzeDefaultImpls() {
+    private static void initializeDefaultImpls() {
         var reflections = new Reflections("com.mixfa.freq_wars.api.model.impls", org.reflections.scanners.Scanners.MethodsAnnotated);
         {
             var structCreators = reflections.getMethodsAnnotatedWith(RegisterStructureCreator.class);
@@ -111,7 +111,7 @@ public final class StructureImplOptions {
 
     public static Map<Type, List<DefaultImplOption>> getDefaultImplementations() {
         if (!isInitialized) {
-            initialzeDefaultImpls();
+            initializeDefaultImpls();
             isInitialized = true;
         }
         return defaultImplementations;
@@ -119,7 +119,7 @@ public final class StructureImplOptions {
 
     public static List<DefaultImplOption> getPacketHandlerImpls() {
         if (!isInitialized) {
-            initialzeDefaultImpls();
+            initializeDefaultImpls();
             isInitialized = true;
         }
         return packetHandlerImpls;

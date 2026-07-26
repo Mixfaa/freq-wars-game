@@ -1,4 +1,4 @@
-package com.mixfa.freq_wars.internal.logic.health.component;
+package com.mixfa.freq_wars.internal.logic.health;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
@@ -9,6 +9,7 @@ import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceCon
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
+import com.mixfa.freq_wars.internal.logic.health.component.*;
 
 public class HealthSystem extends LogicIteratingSystem {
     private static final Family healerStructFamily = Family.all(HealthComponent.class, ResourceConsumerComponent.class, HealingComponent.class, PositionComponent.class, StructureComponent.class).get();

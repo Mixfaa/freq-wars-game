@@ -6,7 +6,7 @@ import java.util.Random;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.model.EnemyType;
-import com.mixfa.freq_wars.api.model.TickTimer;
+import com.mixfa.freq_wars.api.model.TickClock;
 import com.mixfa.freq_wars.internal.logic.core.HeatMapService;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
@@ -26,8 +26,8 @@ public class EnemySystem extends LogicIteratingSystem {
     private final HeatMapService heatMapService;
 
     private final Random random = new Random(System.currentTimeMillis());
-    private final TickTimer spawnTimer = TickTimer.ofSeconds(120);
-    private final TickTimer spawnTimer2 = TickTimer.ofSeconds(2);
+    private final TickClock spawnTimer = TickClock.ofSeconds(120);
+    private final TickClock spawnTimer2 = TickClock.ofSeconds(2);
     private final EnemyFactory enemyFactory = new SimpleEnemyFactory();
     private final LogicContextSystem logicContextSystem;
 

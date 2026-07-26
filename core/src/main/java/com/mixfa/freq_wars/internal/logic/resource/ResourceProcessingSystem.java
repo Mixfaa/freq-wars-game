@@ -33,7 +33,7 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
     }
 
     public void setConversion(Entity entity, ResourceConvertion conversion) {
-        ResourceProcessorComponent.mapper.get(entity).setResourceConvertion(conversion);
+        ResourceProcessorComponent.mapper.get(entity).setResourceConversion(conversion);
     }
 
     public ResourceConvertion getConversion(Entity entity) {
@@ -42,11 +42,45 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
 
     public void upgradeProcessor(Entity entity) {
         var resourceProcessorComp = ResourceProcessorComponent.mapper.get(entity);
-        resourceProcessorComp.setLevel(resourceProcessorComp.level().nextLevel());
+        var nextLevel = resourceProcessorComp.level().nextLevel();
+
+        if (resourceProcessorComp.level() == nextLevel)
+            throw new GameException("Resource processor reached max level");
+        resourceProcessorComp.setLevel(nextLevel);
     }
 
     @Override
     protected void processEntity(Entity entity, float deltaTime) {
+        var resourceProcComp = ResourceProcessorComponent.mapper.get(entity);
+
+        if (resourceProcComp.resourceConvertion() == null) {
+            resourceProcComp.timer.reset();
+            return;
+        }
+
+        var healthComp = HealthComponent.mapper.get(entity);
+        if (!healthComp.isWorking()) {
+            resourceProcComp.timer.reset();
+            return;
+        }
+
+        if (!resourceProcComp.timer.isActive()) {
+            if (!structureSystem.tryTakeMulti(resourceProcComp.conversionInputs, entity)) {
+                resourceProcComp.timer.reset();
+                return;
+            }
+
+            resourceProcComp.timer.start();
+        }
+
+        if (resourceProcComp.timer.update()) {
+            for (Map.Entry<ResourceType, Long> entry : resourceProcComp.conversionOutputs.entrySet()) {
+                var type = entry.getKey();
+                var amount = entry.getValue();
+                structureSystem.putUnsafe(type, amount, entity);
+            }
+        }
+        /*
         var resourceProcComp = ResourceProcessorComponent.mapper.get(entity);
         if (resourceProcComp.timer.update())
             return;
@@ -65,5 +99,6 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
             var amount = entry.getValue();
             structureSystem.putUnsafe(type, amount, entity);
         }
+         */
     }
 }
