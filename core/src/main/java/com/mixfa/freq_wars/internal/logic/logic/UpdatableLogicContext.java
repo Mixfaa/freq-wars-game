@@ -5,6 +5,7 @@ import java.util.LinkedList;
 import java.util.List;
 
 import com.badlogic.ashley.core.Entity;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 
@@ -18,6 +19,7 @@ public class UpdatableLogicContext implements LogicContext {
 
     public void onStructureAdded(Entity entity) {
         var stuctComp = StructureComponent.mapper.get(entity);
+        var healthCmp = HealthComponent.mapper.get(entity);
         var posComp = PositionComponent.mapper.get(entity);
         if (posComp == null || stuctComp == null)
             return;
@@ -28,6 +30,7 @@ public class UpdatableLogicContext implements LogicContext {
                 posComp.tilePosX(),
                 posComp.tilePosY(),
                 stuctComp.type,
+                () -> healthCmp != null && healthCmp.isWorking(),
                 entity
         ));
     }

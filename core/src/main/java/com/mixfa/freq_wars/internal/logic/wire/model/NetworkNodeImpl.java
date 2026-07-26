@@ -75,11 +75,6 @@ public final class NetworkNodeImpl implements NetworkStructure {
         networkPacketListener.onPacketReceived(source, this, packet, flags);
     }
 
-    public void checkWorking() {
-        if (!isWorking())
-            throw new GameException("Cannot process signal, strcture is broken");
-    }
-
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof NetworkNodeImpl that)) return false;
@@ -102,7 +97,7 @@ public final class NetworkNodeImpl implements NetworkStructure {
     }
 
     @Override
-    public boolean isWorking() {
+    public boolean isHealthy() {
         var healthCmp = HealthComponent.mapper.get(entity());
         return healthCmp == null || healthCmp.isWorking();
     }
@@ -125,7 +120,6 @@ public final class NetworkNodeImpl implements NetworkStructure {
     public Entity entity() {
         return entity;
     }
-
 
     @Override
     public List<NetworkStructData> data() {

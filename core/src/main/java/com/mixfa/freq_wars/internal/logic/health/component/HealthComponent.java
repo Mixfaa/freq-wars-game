@@ -15,7 +15,16 @@ public class HealthComponent implements Component {
     public FrequencyFunction healthFreqFunc;
 
     public boolean isWorking() {
-        return (maxHealth / health) > 0.15;
+        return (health / maxHealth) > 0.15;
+    }
+
+    public void receiveHeal(float heal) {
+        this.health =
+                Math.clamp(
+                        this.health + heal,
+                        0,
+                        this.maxHealth
+                );
     }
 
     public static HealthComponent forMiner() {
@@ -51,7 +60,7 @@ public class HealthComponent implements Component {
     public static void checkWorking(Entity entity) {
         var healthCmp = HealthComponent.mapper.get(entity);
         if (healthCmp != null && !healthCmp.isWorking())
-            throw new GameException("Structure work, it is broken");
+            throw new GameException("Structure can`t work, it is broken");
     }
 
     public static final ComponentMapper<HealthComponent> mapper = ComponentMapper.getFor(HealthComponent.class);

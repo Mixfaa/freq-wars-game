@@ -5,6 +5,9 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 
 import javax.lang.model.element.ElementKind;
 
@@ -18,8 +21,10 @@ import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.internal.logic.enemy.DefaultEnemyLogic;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemyLogic;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 
+import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
@@ -30,6 +35,7 @@ public class Utils {
     private Utils() {
     }
 
+    public static final Random random = new Random();
     public static final Faker faker = new Faker();
 
     public static final int[][] STRAIGHT_DIRECTIONS = new int[][]{
@@ -46,6 +52,33 @@ public class Utils {
         int dy = Math.abs(y1 - y2);
 
         return (dx + dy) <= 1;
+    }
+
+    public static boolean checkHealthAndResourceConsumer(
+            HealthComponent hc,
+            ResourceConsumerComponent rcc
+    ) {
+        var working = hc.isWorking();
+        var fullOfResource = rcc.tryConsumeResources();
+
+        return working && fullOfResource;
+    }
+
+    public static void renderImGuiResourceTable(String name, Set<Map.Entry<ResourceType, Long>> entrySet) {
+        ImGui.beginTable(name, 2);
+        ImGui.tableSetupColumn("Resource");
+        ImGui.tableSetupColumn("Amount");
+        ImGui.tableHeadersRow();
+
+        for (Map.Entry<ResourceType, Long> entry : entrySet) {
+            ImGui.tableNextRow();
+            ImGui.tableSetColumnIndex(0);
+            ImGui.text(entry.getKey().name());
+            ImGui.tableSetColumnIndex(1);
+            ImGui.text(String.valueOf(entry.getValue()));
+        }
+
+        ImGui.endTable();
     }
 
     public static void setNextWindowPosCenter() {
@@ -131,7 +164,7 @@ public class Utils {
     }
 
     private static final StringBuilder sb = new StringBuilder();
-    
+
     public static String makeEnabledNodesString(boolean isInverted) {
         sb.setLength(0);
 

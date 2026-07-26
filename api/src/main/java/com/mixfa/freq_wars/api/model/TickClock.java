@@ -22,7 +22,7 @@ public class TickClock {
     }
 
     public static TickClock ofSeconds(float seconds) {
-        return new TickClock(new TickDuration((int) (seconds * 60f)));
+        return new TickClock(new TickDuration((int) (seconds * GameConstants.TICKS_PER_SECOND)));
     }
 
     public static final TickDuration duration2sec = new TickDuration(120);

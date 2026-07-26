@@ -48,7 +48,6 @@ public class SetProcessorConversionMenu implements RenderableMenu {
         for (int i = 0; i < conversions.length; i++)
             ImGui.selectable(conversions[i].name(), selectedConversion == i);
 
-
         var conversion = conversions[selectedConversion];
         
         ImGui.columns(2, "Conversion IO", true);
@@ -68,7 +67,6 @@ public class SetProcessorConversionMenu implements RenderableMenu {
             ImGui.text(String.valueOf(entry.getValue()));
 
         }
-
 
         ImGui.endTable();
         ImGui.nextColumn();

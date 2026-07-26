@@ -42,7 +42,7 @@ public class FrequencyOverlapSystem extends LogicEntitySystem implements EntityL
         var overlaps = new ArrayList<FrequencyOverlap>();
         var xStart = -1f;
         var overlaping = false;
-        for (float x = 0; x <= PERIOD; x += 0.01f) {
+        for (float x = 0; x <= PERIOD; x += 0.001f) {
             var dmgFreq = dmgComp.damageFreqFunc.frequency(x);
             var healthFreq = healthComp.healthFreqFunc.frequency(x);
 
@@ -82,6 +82,7 @@ public class FrequencyOverlapSystem extends LogicEntitySystem implements EntityL
                 if (!Flags.isPlayerOrEnemy(ent)) continue;
 
                 var overlaps = getDamageFreqOverlaps(entity, ent);
+                if (overlaps.isEmpty()) continue;
                 overlapsComp.damaingOverlaps.put(ent, overlaps);
             }
             entity.add(overlapsComp);

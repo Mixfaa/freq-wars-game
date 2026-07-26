@@ -25,6 +25,7 @@ public class NetworkEditMenu implements RenderableMenu {
     private final NodeEditorContext nodeContext = NodeEditor.createEditor();
     private boolean firstFrame = true;
 
+    private boolean renderPins = true;
     private static final int NODE_FLAG_POSITIONED = (1 << 0);
     private static final int NODE_FLAG_DATA_EXPANDED = (1 << 1);
 
@@ -79,6 +80,8 @@ public class NetworkEditMenu implements RenderableMenu {
             return true;
 
         ImGui.begin("Network Edit Menu");
+        if (ImGui.checkbox("Show ports for nodes", renderPins))
+            renderPins ^= true;
 
         // 1. Инициализация холста
         NodeEditor.setCurrentEditor(nodeContext);
@@ -114,23 +117,25 @@ public class NetworkEditMenu implements RenderableMenu {
             ImGui.spacing();
             ImGui.dummy(0, 4);
 
-            if (node.ports().isEmpty()) {
-                NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
-                ImGui.text("No connections");
-                NodeEditor.endPin();
-            } else {
-                for (NetworkNodeImpl connection : node.ports()) {
-                    var attrid = PinIdGenerator.makeAttributeId(node.id(), connection.id());
-
-                    NodeEditor.beginPin(attrid, NodeEditorPinKind.Input);
-                    ImGui.text(Utils.makeConnectionName(node, connection));
-                    NodeEditor.endPin();
-                }
-
-                if (node.ports().hasFreePorts()) {
+            if (renderPins) {
+                if (node.ports().isEmpty()) {
                     NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
-                    ImGui.text("Connect to next node");
+                    ImGui.text("No connections");
                     NodeEditor.endPin();
+                } else {
+                    for (NetworkNodeImpl connection : node.ports()) {
+                        var attrid = PinIdGenerator.makeAttributeId(node.id(), connection.id());
+
+                        NodeEditor.beginPin(attrid, NodeEditorPinKind.Input);
+                        ImGui.text(Utils.makeConnectionName(node, connection));
+                        NodeEditor.endPin();
+                    }
+
+                    if (node.ports().hasFreePorts()) {
+                        NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
+                        ImGui.text("Connect to next node");
+                        NodeEditor.endPin();
+                    }
                 }
             }
 

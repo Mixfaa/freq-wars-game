@@ -8,12 +8,15 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector3;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.GameException;
+import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
@@ -32,6 +35,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 public class UIRenderingSystem extends EntitySystem {
     private final ImGuiImplGlfw imGuiGlfw;
@@ -304,29 +308,52 @@ public class UIRenderingSystem extends EntitySystem {
             if (tile instanceof WorldMapTile.EntityContainer entityContainer) {
                 if (entityContainer.entity() != null) {
                     ImGui.separatorText("Placed entities:");
-                    var nameCmp = NameComponent.mapper.get(entityContainer.entity());
+                    var entity = entityContainer.entity();
+                    var nameCmp = NameComponent.mapper.get(entity);
                     if (nameCmp != null) {
                         ImGui.text("Name:");
                         ImGui.sameLine();
                         ImGui.text(nameCmp.name);
                     }
 
-                    var structCmp = StructureComponent.mapper.get(entityContainer.entity());
+                    var structCmp = StructureComponent.mapper.get(entity);
                     if (structCmp != null) {
                         ImGui.text("Structure type:");
                         ImGui.sameLine();
                         ImGui.text(structCmp.type.name());
+                        ImGui.text("Healthy: ");
+                        ImGui.sameLine();
+                        ImGui.text(String.valueOf(structCmp.networkNode.isHealthy()));
+
+                        ImGui.text("Structure inventory:");
+                        Utils.renderImGuiResourceTable("Structure resources", structCmp.resources.entrySet());
                     }
 
-                    var resourceProcessorCmp = ResourceProcessorComponent.mapper.get(entityContainer.entity());
+                    var resourceProcessorCmp = ResourceProcessorComponent.mapper.get(entity);
                     if (resourceProcessorCmp != null) {
                         ImGui.separatorText("Resource processor:");
                         ImGui.text("Conversion: ");
                         ImGui.sameLine();
                         var conversion = resourceProcessorCmp.resourceConvertion();
                         ImGui.text(conversion == null ? "null" : conversion.name());
+
+                        ImGui.text("Is active: ");
+                        ImGui.sameLine();
+                        ImGui.text(String.valueOf(resourceProcessorCmp.timer.isActive()));
                     }
 
+                    var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(entity);
+                    if (resourceConsumerCmp != null) {
+                        ImGui.separatorText("Resource consumer:");
+                        ImGui.text("Consuming: ");
+                        Utils.renderImGuiResourceTable("Consuming resources", resourceConsumerCmp.resources.entrySet());
+                    }
+
+                    var healthCmp = HealthComponent.mapper.get(entity);
+                    if (healthCmp != null) {
+                        ImGui.separatorText("Health:");
+                        ImGui.text(String.valueOf(healthCmp.health));
+                    }
                 }
             }
         }

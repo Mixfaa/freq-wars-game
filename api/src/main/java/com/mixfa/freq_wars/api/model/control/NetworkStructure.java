@@ -25,7 +25,7 @@ public interface NetworkStructure {
         return null;
     }
 
-    boolean isWorking();
+    boolean isHealthy();
 
     default boolean isCloudStorage() {
         return false;

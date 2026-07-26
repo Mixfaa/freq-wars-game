@@ -66,7 +66,7 @@ public final class StructureFactory {
     public static <T extends Structure> T deployJammer(int x, int y, StructureCreators.Jammer<T> creator) {
         checkBeforeDeployment(x, y, StructurePrice.JAMMER);
         var dmgCmp = new DamageComponent(
-                150,
+                500,
                 10 * 32,
                 linearDamageFunction,
                 defaultFrequencyFunction
@@ -105,7 +105,7 @@ public final class StructureFactory {
                         Map.of(ResourceType.EXECUTABLE_CODE, 10L),
                         structureSystem)
         );
-        var healingCmp = new HealingComponent(100, 32 * 10);
+        var healingCmp = new HealingComponent(10, 32 * 10);
         ent.add(HealthComponent.forStructure());
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
         ent.add(healingCmp);

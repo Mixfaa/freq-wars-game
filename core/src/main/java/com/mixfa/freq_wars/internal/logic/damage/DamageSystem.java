@@ -36,7 +36,6 @@ public class DamageSystem extends LogicEntitySystem {
         return false;
     }
 
-
     @Override
     public void processLogic(float deltaTime) {
         x += deltaTime;
@@ -46,12 +45,12 @@ public class DamageSystem extends LogicEntitySystem {
         var damagers = getEngine().getEntitiesFor(damagersFamily);
         for (Entity damager : damagers) {
             var healthCmp = HealthComponent.mapper.get(damager);
-            if (healthCmp == null || !healthCmp.isWorking())
+            if (healthCmp != null && !healthCmp.isWorking())
                 continue;
 
-            var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(damager);
-            if (resourceConsumerCmp != null && !resourceConsumerCmp.tryConsumeResources())
-                continue;
+//            var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(damager);
+//            if (resourceConsumerCmp != null && !resourceConsumerCmp.tryConsumeResources())
+//                continue;
 
             var overlapsComp = FrequencyOverlapComponent.mapper.get(damager);
             if (overlapsComp == null) {
@@ -63,6 +62,9 @@ public class DamageSystem extends LogicEntitySystem {
 
             for (Map.Entry<Entity, List<FrequencyOverlap>> entityListEntry : overlapsComp.damaingOverlaps.entrySet()) {
                 var damagableEnt = entityListEntry.getKey();
+
+                var healthComp = HealthComponent.mapper.get(damagableEnt);
+                if (healthComp == null) continue;
                 var overlaps = entityListEntry.getValue();
 
                 var overlapping = isOverlapping(x, overlaps);
@@ -74,12 +76,8 @@ public class DamageSystem extends LogicEntitySystem {
                         damagablePositionComp.y);
 
                 var dmg = damageComponent.calculateDamage(distance, deltaTime);
-                if (dmg > 0) {
-                    var healthComp = HealthComponent.mapper.get(damagableEnt);
-                    if (healthComp == null)
-                        continue;
+                if (dmg > 0)
                     healthComp.receiveDamage(dmg);
-                }
             }
         }
     }

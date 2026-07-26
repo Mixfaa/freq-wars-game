@@ -14,4 +14,6 @@ public interface Ports<T extends NetworkStructure> extends Iterable<T> {
     void disconnect(T node);
 
     boolean contains(T node);
+
+    T get(int index);
 }

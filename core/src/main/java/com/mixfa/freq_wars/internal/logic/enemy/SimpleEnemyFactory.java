@@ -21,10 +21,9 @@ import static com.mixfa.freq_wars.internal.logic.damage.component.DamageComponen
 
 public class SimpleEnemyFactory implements EnemyFactory {
 
-    private static FrequencyFunction makeDamageFreqFunc(float speed, float min, float max) {
-        return (x) -> (float) Math.sin(x * speed);
+    public static FrequencyFunction makeDamageFreqFunc(float speed, float min, float max) {
+        return (x) -> (float) (((max - min) / 2.f) * Math.sin(x * speed) + ((min + max) / 2.f));
     }
-
 
     private static FrequencyFunction makeHealthFreqFunc(float freq) {
         return (_) -> freq;
@@ -70,31 +69,31 @@ public class SimpleEnemyFactory implements EnemyFactory {
                     100,
                     3 * 32,
                     linearDamageFunction,
-                    makeDamageFreqFunc(3, 0, 0.333333f)
+                    makeDamageFreqFunc(1, 0, 0.333333f)
             );
             case DRONE_2 -> new DamageComponent(
                     100,
                     3 * 32,
                     linearDamageFunction,
-                    makeDamageFreqFunc(3, 0.333333f, 0.666666f)
+                    makeDamageFreqFunc(1, 0.333333f, 0.666666f)
             );
             case DRONE_3 -> new DamageComponent(
                     100,
                     3 * 32,
                     linearDamageFunction,
-                    makeDamageFreqFunc(3, 0.666666f, 1)
+                    makeDamageFreqFunc(1, 0.666666f, 1)
             );
             case FOOD_BOT -> new DamageComponent(
                     500,
                     3 * 32,
                     linearDamageFunction,
-                    makeDamageFreqFunc(3, 0, 0.5f)
+                    makeDamageFreqFunc(1, 0, 0.5f)
             );
             case ROBOT -> new DamageComponent(
                     500,
                     3 * 32,
                     linearDamageFunction,
-                    makeDamageFreqFunc(3, 0.5f, 1)
+                    makeDamageFreqFunc(1, 0.5f, 1)
             );
         };
     }

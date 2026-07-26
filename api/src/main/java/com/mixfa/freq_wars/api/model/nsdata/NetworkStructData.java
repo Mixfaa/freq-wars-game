@@ -7,6 +7,7 @@ import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.api.model.control.OnTickListener;
 import com.mixfa.freq_wars.api.model.control.ResourceProcessingUnit;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 import lombok.*;
 
 import java.util.*;

@@ -78,6 +78,11 @@ public class PortsImpl implements Ports<NetworkNodeImpl> {
         return false;
     }
 
+    @Override
+    public NetworkNodeImpl get(int index) {
+        return ports[index];
+    }
+
     @NotNull
     @Override
     public Iterator<NetworkNodeImpl> iterator() {

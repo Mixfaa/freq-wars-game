@@ -51,7 +51,7 @@ public class MapSystem extends EntitySystem implements EntityListener {
     public void addedToEngine(Engine engine) {
         engine.addEntity(worldMapEntity);
         engine.addEntityListener(this);
-        WorldGenerator.generateWorld(this, new Random().nextInt());
+        WorldGenerator.generateWorld(this, 47128471);
     }
 
     public void checkTileForDeployment(int x, int y) {
@@ -141,28 +141,33 @@ public class MapSystem extends EntitySystem implements EntityListener {
     public Set<Entity> findStructuresAround(int x, int y, int radius, boolean findFirst, Predicate<Entity> filter) {
         var entities = new HashSet<Entity>();
 
-        for (int[] dir : Utils.ALL_DIRECTIONS) {
+        // Оптимизация: заранее обрезаем рамки поиска, чтобы не выходить за границы карты,
+        // это избавит нас от проверок x >= 0 && x < WORLD_WIDTH внутри цикла
+        int startX = Math.max(0, x - radius);
+        int endX = Math.min(GameConstants.WORLD_WIDTH - 1, x + radius);
+        int startY = Math.max(0, y - radius);
+        int endY = Math.min(GameConstants.WORLD_HEIGHT - 1, y + radius);
 
-            for (int i = 1; i <= radius; i++) {
-                int checkX = x + (i * dir[0]);
-                int checkY = y + (i * dir[1]);
+        for (int checkX = startX; checkX <= endX; checkX++) {
+            for (int checkY = startY; checkY <= endY; checkY++) {
+                if (checkX == x && checkY == y)
+                    continue;
 
-                if (checkX >= 0 && checkX < GameConstants.WORLD_WIDTH && checkY >= 0
-                        && checkY < GameConstants.WORLD_HEIGHT) {
-                    var tile = worldMapComponent.worldMap[checkX][checkY];
-                    if (!(tile instanceof WorldMapTile.EntityContainer container))
-                        continue;
+                var tile = worldMapComponent.worldMap[checkX][checkY];
+                if (!(tile instanceof WorldMapTile.EntityContainer container))
+                    continue;
 
-                    var entity = container.entity();
-                    if (entity == null)
-                        continue;
 
-                    if (filter.test(entity))
-                        entities.add(entity);
+                var entity = container.entity();
+                if (entity == null)
+                    continue;
 
-                    if (findFirst)
-                        return entities;
-                }
+                if (!filter.test(entity))
+                    continue;
+
+                entities.add(entity);
+                if (findFirst)
+                    return entities;
             }
         }
 

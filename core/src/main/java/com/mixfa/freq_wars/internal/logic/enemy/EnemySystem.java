@@ -26,13 +26,13 @@ public class EnemySystem extends LogicIteratingSystem {
     private final HeatMapService heatMapService;
 
     private final Random random = new Random(System.currentTimeMillis());
-    private final TickClock spawnTimer = TickClock.ofSeconds(120);
+    private final TickClock spawnTimer = TickClock.ofSeconds(60);
     private final TickClock spawnTimer2 = TickClock.ofSeconds(2);
     private final EnemyFactory enemyFactory = new SimpleEnemyFactory();
     private final LogicContextSystem logicContextSystem;
 
     public EnemySystem(AtlasManagerSystem atlasManagerSystem, MapSystem mapSystem, HeatMapService heatMapService,
-            LogicContextSystem logicContextSystem) {
+                       LogicContextSystem logicContextSystem) {
         var family = Family.all(EnemyComponent.class,
                 PositionComponent.class,
                 MovableComponent.class,
@@ -69,7 +69,8 @@ public class EnemySystem extends LogicIteratingSystem {
             createEnemy(
                     ENEMY_TYPES[random.nextInt(ENEMY_TYPES.length)],
                     spawner.x(),
-                    spawner.y());
+                    spawner.y()
+            );
         }
     }
 

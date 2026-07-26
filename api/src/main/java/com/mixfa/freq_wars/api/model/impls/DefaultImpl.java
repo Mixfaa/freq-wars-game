@@ -41,6 +41,10 @@ public final class DefaultImpl {
                     if (enabledOutputs.isDisabled(port))
                         continue;
 
+                    var receivedTokenType = token.resourceType();
+                    var invTokenAmount = struct.resources().getOrDefault(receivedTokenType, 0L);
+                    if (invTokenAmount != 0L)
+                        token.put(struct.obtainToken(receivedTokenType, invTokenAmount));
                     struct.send(token, port, flags);
                     history.add(port);
                     return PacketReceivedResult.PROCESSED;
@@ -65,6 +69,11 @@ public final class DefaultImpl {
             var connections = structureControl.getStructure().ports();
             for (NetworkStructure connection : connections) {
                 if (connection.isCloudStorage()) {
+                    var receivedTokenType = token.resourceType();
+                    var invTokenAmount = structureControl.resources().getOrDefault(receivedTokenType, 0L);
+                    if (invTokenAmount != 0L)
+                        token.put(structureControl.obtainToken(receivedTokenType, invTokenAmount));
+
                     structureControl.send(token, connection, flags);
                     return PacketReceivedResult.PROCESSED;
                 }
@@ -76,7 +85,7 @@ public final class DefaultImpl {
 
     private static class OnDemandRouter implements Structure, PacketReceivedHandler {
         private final NetworkStructData.ConnectionSelectData enabledOutputs;
-        private final Set<NetworkStructure> history = new HashSet<>();
+        private int lastUsedPortIndex = -1;
 
         public OnDemandRouter(StructureControl struct) {
             struct.subscribeReceive(this);
@@ -89,26 +98,44 @@ public final class DefaultImpl {
             if (!(packet instanceof ResourceToken token))
                 return PacketReceivedResult.SKIPPED;
 
-            var ports = struct.getStructure().ports();
+            var portsList = struct.getStructure().ports();
+            if (portsList.isEmpty()) return PacketReceivedResult.SKIPPED;
+
             var receivedTokenType = token.resourceType();
+            int totalPorts = portsList.size();
+            for (int i = 1; i <= totalPorts; i++) {
+                int checkIndex = (lastUsedPortIndex + i) % totalPorts;
+                NetworkStructure port = portsList.get(checkIndex);
 
-            for (int i = 0; i < 2; i++) { // try one more time if not sent
-                for (NetworkStructure port : ports) {
-                    if (!enabledOutputs.isDisabled(port))
-                        continue;
+                if (enabledOutputs.isDisabled(port))
+                    continue;
 
-                    var consumerData = port.findFistDataOfClass(NetworkStructData.ResourceData.class);
-                    if (consumerData == null || !consumerData.getResourceTypes().contains(receivedTokenType)) continue;
+                var consumerData = port.findFistDataOfClass(NetworkStructData.ResourceData.class);
+                if (consumerData == null || !consumerData.getResourceTypes().contains(receivedTokenType))
+                    continue;
 
-                    if (history.contains(port)) continue;
-
-                    struct.send(token, port, flags);
-                    history.add(port);
-                    return PacketReceivedResult.PROCESSED;
+                var invTokenAmount = struct.resources().getOrDefault(receivedTokenType, 0L);
+                if (invTokenAmount != 0L) {
+                    token.put(struct.obtainToken(receivedTokenType, invTokenAmount));
                 }
 
-                history.clear();
+                struct.send(token, port, flags);
+
+                lastUsedPortIndex = checkIndex;
+
+                return PacketReceivedResult.PROCESSED;
             }
+
+            return PacketReceivedResult.SKIPPED;
+        }
+    }
+
+    private static class NopRouter implements Structure, PacketReceivedHandler {
+        public NopRouter(StructureControl struct) {
+        }
+
+        @Override
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, NetworkStructure source, long flags) {
             return PacketReceivedResult.SKIPPED;
         }
     }
@@ -137,6 +164,22 @@ public final class DefaultImpl {
     public static StructureCreators.Processor<?> circularResourceProcessor() {
         return (arg1, _) -> new CircularRouterImpl(arg1);
     }
+
+    @RegisterStructureCreator(name = "Nop router")
+    public static StructureCreators.SimpleStructure<?> nopRouter() {
+        return NopRouter::new;
+    }
+
+    @RegisterStructureCreator(name = "Nop jammer router")
+    public static StructureCreators.Jammer<?> nopJammerRouter() {
+        return (a1, _) -> new NopRouter(a1);
+    }
+
+    @RegisterStructureCreator(name = "Nop processor router")
+    public static StructureCreators.Processor<?> nopProcessorRouter() {
+        return (a1, _) -> new NopRouter(a1);
+    }
+
 
     @RegisterPacketHandler(name = "On demand router")
     public static PacketHandlerCreator onDemandPacketHandler() {
