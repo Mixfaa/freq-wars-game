@@ -14,6 +14,7 @@ import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.Collections;
 import java.util.Map;
@@ -74,5 +75,4 @@ public class CloudStorageSystem extends LogicEntitySystem {
     public boolean hasEnoughResources(StructurePrice price) {
         return structureSystem.hasEnoughResources(price, cloudStorageEntity);
     }
-
 }

@@ -123,6 +123,9 @@ public class Utils {
     }
 
     public static void checkToken(ResourceToken token) {
+        if (!(token instanceof ResourceTokenImpl))
+            throw new GameException("Token substitution detected");
+
         if (token.consumed())
             throw new GameException("Can`t use consumed token");
     }

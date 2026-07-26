@@ -174,8 +174,8 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     }
 
     public void release(ResourceToken token, Entity entity) {
-        if (token == null)
-            return;
+        Utils.checkToken(token);
+
         var inventory = StructureComponent.mapper.get(entity);
         var inventoryId = inventory.inventoryId;
 

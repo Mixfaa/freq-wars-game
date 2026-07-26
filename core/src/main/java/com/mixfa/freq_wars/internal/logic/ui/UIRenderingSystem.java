@@ -197,7 +197,7 @@ public class UIRenderingSystem extends EntitySystem {
     }
 
 
-    private final Vector3 tempVector = new Vector3();
+    private final Vector3 tempCoordinatesVector = new Vector3();
     private final Vector3 tempWorldMinVector = new Vector3();
     private final Vector3 tempWorldMaxVector = new Vector3();
 
@@ -212,10 +212,10 @@ public class UIRenderingSystem extends EntitySystem {
                 var x = Gdx.input.getX();
                 var y = Gdx.input.getY();
 
-                tempVector.set(x, y, 0);
-                var coords = camera.unproject(tempVector);
-                float mouseTileX = (int) (coords.x / GameConstants.TILE_WIDTH);
-                float mouseTileY = (int) (coords.y / GameConstants.TILE_HEIGHT);
+                tempCoordinatesVector.set(x, y, 0);
+                var coordinates = camera.unproject(tempCoordinatesVector);
+                float mouseTileX = (int) (coordinates.x / GameConstants.TILE_WIDTH);
+                float mouseTileY = (int) (coordinates.y / GameConstants.TILE_HEIGHT);
                 selectionX = mouseTileX;
                 selectionY = mouseTileY;
             }
