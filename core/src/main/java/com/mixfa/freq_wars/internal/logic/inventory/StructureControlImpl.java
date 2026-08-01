@@ -52,22 +52,13 @@ public class StructureControlImpl implements StructureControl {
         return NameComponent.mapper.get(entity()).name;
     }
 
-    public void send(
-            StructureControlImpl target,
-            NetworkPacket packet,
-            long flags
-    ) {
+    @Override
+    public void send(StructureControl networkStructure, NetworkPacket packet, long flags) {
+
+        var target = Utils.castNetworkNode(networkStructure);
+
         assert ports.contains(target);
         networkModel.send(this, target, packet, flags);
-    }
-
-    @Override
-    public void send(NetworkPacket packet, StructureControl networkStructure, long flags) {
-        this.send(
-                Utils.castNetworkNode(networkStructure),
-                packet,
-                flags
-        );
     }
 
     public void receive(
@@ -76,7 +67,6 @@ public class StructureControlImpl implements StructureControl {
             long flags
     ) {
         assert ports.contains(source);
-
 
         var allSkipped = true;
         for (var entry : onTokenReceived.entrySet()) {
@@ -96,7 +86,6 @@ public class StructureControlImpl implements StructureControl {
                 this.putToken(token);
         }
     }
-
 
     @Override
     public boolean isCloudStorage() {

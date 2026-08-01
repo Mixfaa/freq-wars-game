@@ -177,20 +177,6 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         inventory.resources.merge(token.resourceType(), token.amount(), Long::sum);
     }
 
-    public void sendPacket(Entity entity, NetworkPacket packet, StructureControlImpl receiverImpl, long flags) {
-        var inventory = StructureComponent.mapper.get(entity);
-        var inventoryImpl = inventory.structControl;
-
-        if (!inventoryImpl.ports().contains(receiverImpl))
-            return;
-
-        HealthComponent.checkWorking(entity);
-
-        Utils.checkPacket(packet, inventory);
-
-        inventory.structControl.send(receiverImpl, packet, flags);
-    }
-
     @Override
     public void entityAdded(Entity entity) {
 
@@ -221,7 +207,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         var transmitterStructCmp = StructureComponent.mapper.get(transmitter);
 
         HealthComponent.checkWorking(entity);
-        Utils.checkPacket(packet, structCmp);
+        Utils.checkPacket(packet, structCmp.inventoryId);
 
         structCmp.structControl.send(transmitterStructCmp.structControl, packet, flags);
         return true;

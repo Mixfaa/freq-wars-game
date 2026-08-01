@@ -31,8 +31,8 @@ public class ResourceProcessorComponent implements Component {
         this.conversionInputs.clear();
         this.conversionOutputs.clear();
 
-        resourceConvertion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultipler)));
-        resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultipler)));
+        resourceConvertion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultiplier)));
+        resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultiplier)));
     }
 
     public void setResourceConversion(ResourceConvertion resourceConvertion) {
@@ -41,8 +41,8 @@ public class ResourceProcessorComponent implements Component {
         this.conversionInputs.clear();
         this.conversionOutputs.clear();
 
-        resourceConvertion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultipler)));
-        resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultipler)));
+        resourceConvertion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultiplier)));
+        resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultiplier)));
     }
 
     public ResourceProcessorComponent(Entity entity, ResourceProcessingSystem system) {

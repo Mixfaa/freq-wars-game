@@ -49,7 +49,7 @@ public final class DefaultImpl {
                 if (invTokenAmount != 0L)
                     token.put(struct.obtainToken(receivedTokenType, invTokenAmount));
 
-                struct.send(token, port, flags);
+                struct.send(port, token, flags);
                 lastUsedPortIndex = checkIndex;
 
                 return PacketReceivedResult.PROCESSED;
@@ -76,7 +76,7 @@ public final class DefaultImpl {
                     if (invTokenAmount != 0L)
                         token.put(structureControl.obtainToken(receivedTokenType, invTokenAmount));
 
-                    structureControl.send(token, connection, flags);
+                    structureControl.send(connection, token, flags);
                     return PacketReceivedResult.PROCESSED;
                 }
             }
@@ -120,7 +120,7 @@ public final class DefaultImpl {
                 if (invTokenAmount != 0L)
                     token.put(struct.obtainToken(receivedTokenType, invTokenAmount));
 
-                struct.send(token, port, flags);
+                struct.send(port, token, flags);
                 lastUsedPortIndex = checkIndex;
 
                 return PacketReceivedResult.PROCESSED;

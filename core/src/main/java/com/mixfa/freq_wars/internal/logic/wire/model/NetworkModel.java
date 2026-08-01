@@ -17,8 +17,10 @@ import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.Getter;
 
 @Getter
@@ -47,7 +49,6 @@ public final class NetworkModel extends LogicEntitySystem {
             var requiredCooldown = 1.f / request.src.structureLevel().throughput;
 
             if (totalTime - lastTransferredTime > requiredCooldown) {
-
                 if (request.packet instanceof ResourceToken token)
                     TokenTable.getInstance().setInventoryId(token.id(), StructureComponent.mapper.get(request.dst.entity).inventoryId);
 
@@ -64,6 +65,13 @@ public final class NetworkModel extends LogicEntitySystem {
     }
 
     public void send(StructureControlImpl src, StructureControlImpl dst, NetworkPacket packet, long flags) {
+        if (!src.ports().contains(dst))
+            return;
+
+        HealthComponent.checkWorking(src.entity);
+
+        Utils.checkPacket(packet, src.id());
+
         var request = transferRequestPool.obtain().setup(src, dst, packet, flags);
         transferRequestQueue.add(request);
     }

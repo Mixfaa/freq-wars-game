@@ -293,11 +293,11 @@ public class Utils {
         throw new GameException("Cannot cast network node");
     }
 
-    public static void checkPacket(NetworkPacket packet, StructureComponent inventory) {
+    public static void checkPacket(NetworkPacket packet, int inventoryId) {
         if (packet instanceof ResourceTokenImpl token) {
             token.checkConsumed();
 
-            if (token.inventoryId() != inventory.inventoryId)
+            if (token.inventoryId() != inventoryId)
                 throw new GameException("Token does not belong to this inventory");
         }
     }
