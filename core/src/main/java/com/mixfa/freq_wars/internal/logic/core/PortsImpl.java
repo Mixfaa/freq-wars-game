@@ -88,22 +88,19 @@ public class PortsImpl implements Ports<StructureControlImpl> {
     @Override
     public Iterator<StructureControlImpl> iterator() {
         return new Iterator<>() {
-
             private int index = 0;
 
             @Override
             public boolean hasNext() {
-                while (index < ports.length && ports[index] == null) {
+                while (index < ports.length && ports[index] == null)
                     index++;
-                }
                 return index < ports.length;
             }
 
             @Override
             public StructureControlImpl next() {
-                if (!hasNext()) {
+                if (!hasNext())
                     throw new java.util.NoSuchElementException();
-                }
                 return ports[index++];
             }
         };

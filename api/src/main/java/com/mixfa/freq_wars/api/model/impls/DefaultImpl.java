@@ -27,7 +27,6 @@ public final class DefaultImpl {
 
         private int lastUsedPortIndex = -1;
 
-
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl struct, NetworkPacket packet, StructureControl source, long flags) {
             if (!(packet instanceof ResourceToken token))

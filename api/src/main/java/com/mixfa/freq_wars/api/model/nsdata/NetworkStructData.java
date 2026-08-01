@@ -19,7 +19,6 @@ public interface NetworkStructData {
     @RequiredArgsConstructor
     enum DataType {
         NUMBER(NumberData::new),
-        OBJECT(ObjectData::new),
         BOOLEAN(BooleanData::new),
         ENUM(EnumData::new),
         LIST(ListData::new),
@@ -52,16 +51,6 @@ public interface NetworkStructData {
         }
     }
 
-    @Getter
-    @Setter
-    @ToString
-    class ObjectData extends NetworkStructDataImpl implements NetworkStructData {
-        private Object value;
-
-        public ObjectData(String name) {
-            super(name);
-        }
-    }
 
     @Getter
     @Setter
@@ -138,7 +127,6 @@ public interface NetworkStructData {
             super(name);
         }
     }
-
 
     @Getter
     @ToString

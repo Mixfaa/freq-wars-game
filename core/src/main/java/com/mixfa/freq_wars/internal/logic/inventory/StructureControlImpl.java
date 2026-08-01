@@ -11,6 +11,7 @@ import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -35,9 +36,7 @@ public class StructureControlImpl implements StructureControl {
     private final int x;
     private final int y;
 
-    public StructureControlImpl(Entity entity,
-                                NetworkModel networkModel,
-                                StructureSystem structureSystem) {
+    public StructureControlImpl(Entity entity, NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
         this.structureSystem = structureSystem;
         this.networkModel = networkModel;
@@ -49,12 +48,11 @@ public class StructureControlImpl implements StructureControl {
 
     @Override
     public String name() {
-        return NameComponent.mapper.get(entity()).name;
+        return NameComponent.mapper.get(entity).name;
     }
 
     @Override
     public void send(StructureControl networkStructure, NetworkPacket packet, long flags) {
-
         var target = Utils.castNetworkNode(networkStructure);
 
         assert ports.contains(target);
@@ -81,10 +79,8 @@ public class StructureControlImpl implements StructureControl {
             }
         }
 
-        if (allSkipped) {
-            if (packet instanceof ResourceToken token)
-                this.putToken(token);
-        }
+        if (allSkipped && packet instanceof ResourceToken token)
+            this.putToken(token);
     }
 
     @Override
@@ -122,7 +118,6 @@ public class StructureControlImpl implements StructureControl {
         return data;
     }
 
-
     @Override
     public int id() {
         return StructureComponent.mapper.get(entity).inventoryId;
@@ -152,7 +147,6 @@ public class StructureControlImpl implements StructureControl {
     public void putToken(ResourceToken t) {
         structureSystem.release(t, entity);
     }
-
 
     @Override
     public boolean trySendToTransmitter(NetworkPacket packet, long flags) {
