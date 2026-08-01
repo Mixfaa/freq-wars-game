@@ -11,33 +11,25 @@ import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.carrotsearch.hppc.IntStack;
 import com.carrotsearch.hppc.ObjectFloatHashMap;
+import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 
+import com.mixfa.freq_wars.internal.logic.core.TokenTable;
+import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import lombok.Getter;
 
 @Getter
 public final class NetworkModel extends LogicEntitySystem {
-    private final List<NetworkNodeImpl> nodes = new ArrayList<>();
-    private final List<NetworkNodeImpl> table = Collections.unmodifiableList(nodes);
+    private final List<StructureControlImpl> nodes = new ArrayList<>();
+    private final List<StructureControlImpl> table = Collections.unmodifiableList(nodes);
     private final Pool<TransferRequest> transferRequestPool = new DefaultPool<>(TransferRequest::new);
     private final Queue<TransferRequest> transferRequestQueue = new ArrayDeque<>();
     private final Queue<TransferRequest> untransferedRequestQueue = new ArrayDeque<>();
 
-    private static final class IdSeq {
-        private static int idSequence = 1;
-        private static final IntStack freeIds = new IntStack();
-
-        public static void freeId(int id) {
-            freeIds.push(id);
-        }
-
-        public static int nextId() {
-            return freeIds.isEmpty() ? idSequence++ : freeIds.pop();
-        }
-    }
-
-    private final ObjectFloatHashMap<NetworkNodeImpl> nodeLastSendTime = new ObjectFloatHashMap<>();
+    private final ObjectFloatHashMap<StructureControlImpl> nodeLastSendTime = new ObjectFloatHashMap<>();
     private float totalTime = 0;
 
     @Override
@@ -55,6 +47,10 @@ public final class NetworkModel extends LogicEntitySystem {
             var requiredCooldown = 1.f / request.src.structureLevel().throughput;
 
             if (totalTime - lastTransferredTime > requiredCooldown) {
+
+                if (request.packet instanceof ResourceToken token)
+                    TokenTable.getInstance().setInventoryId(token.id(), StructureComponent.mapper.get(request.dst.entity).inventoryId);
+
                 request.dst.receive(request.src, request.packet, request.flags);
                 transferRequestPool.free(request);
 
@@ -67,30 +63,27 @@ public final class NetworkModel extends LogicEntitySystem {
         untransferedRequestQueue.clear();
     }
 
-    public void send(NetworkNodeImpl src, NetworkNodeImpl dst, NetworkPacket packet, long flags) {
+    public void send(StructureControlImpl src, StructureControlImpl dst, NetworkPacket packet, long flags) {
         var request = transferRequestPool.obtain().setup(src, dst, packet, flags);
         transferRequestQueue.add(request);
     }
 
-    public NetworkNodeImpl addNode(Entity ent, NetworkPacketListener networkPacketListener) {
-        var node = new NetworkNodeImpl(ent, IdSeq.nextId(), networkPacketListener, this);
-        nodes.add(node);
-        return node;
+    public StructureControlImpl addNode(StructureControlImpl structureControl) {
+        nodes.add(structureControl);
+        return structureControl;
     }
 
-    public void removeNode(NetworkNodeImpl node) {
+    public void removeNode(StructureControlImpl node) {
         for (var nd : nodes)
             nd.ports().disconnect(node);
-
-        IdSeq.freeId(node.id());
         nodes.remove(node);
     }
 
-    public void connectNodes(NetworkNodeImpl node1, NetworkNodeImpl node2) {
+    public void connectNodes(StructureControlImpl node1, StructureControlImpl node2) {
         node1.ports().connect(node2);
     }
 
-    public void disconnectNodes(NetworkNodeImpl node1, NetworkNodeImpl node2) {
+    public void disconnectNodes(StructureControlImpl node1, StructureControlImpl node2) {
         node1.ports().disconnect(node2);
     }
 }

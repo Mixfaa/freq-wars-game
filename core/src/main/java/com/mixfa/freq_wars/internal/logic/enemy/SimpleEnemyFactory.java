@@ -6,6 +6,7 @@ import com.mixfa.freq_wars.api.model.EnemyType;
 import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import com.mixfa.freq_wars.api.model.Timer;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
+import com.mixfa.freq_wars.internal.logic.core.function.DamageScaleFunction;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -17,18 +18,7 @@ import com.mixfa.freq_wars.internal.utils.Utils;
 import java.util.HashMap;
 import java.util.Map;
 
-import static com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent.linearDamageFunction;
-
 public class SimpleEnemyFactory implements EnemyFactory {
-
-    public static FrequencyFunction makeDamageFreqFunc(float speed, float min, float max) {
-        return (x) -> (float) (((max - min) / 2.f) * Math.sin(x * speed) + ((min + max) / 2.f));
-    }
-
-    private static FrequencyFunction makeHealthFreqFunc(float freq) {
-        return (_) -> freq;
-    }
-
     private record ComponentPrototypes(
             MovableComponent movableComponent,
             HealthComponent healthComponent,
@@ -55,11 +45,11 @@ public class SimpleEnemyFactory implements EnemyFactory {
 
     private HealthComponent createHealth(EnemyType type) {
         return switch (type) {
-            case DRONE_1 -> new HealthComponent(100f, 100f, makeHealthFreqFunc(0.4f));
-            case DRONE_2 -> new HealthComponent(100f, 100f, makeHealthFreqFunc(0.6f));
-            case DRONE_3 -> new HealthComponent(100f, 100f, makeHealthFreqFunc(0.8f));
-            case FOOD_BOT -> new HealthComponent(500f, 500f, makeHealthFreqFunc(0.25f));
-            case ROBOT -> new HealthComponent(500f, 500f, makeHealthFreqFunc(0.65f));
+            case DRONE_1 -> new HealthComponent(100f, 100f, new FrequencyFunction.StaticFreqFunction(0.4f));
+            case DRONE_2 -> new HealthComponent(100f, 100f, new FrequencyFunction.StaticFreqFunction(0.6f));
+            case DRONE_3 -> new HealthComponent(100f, 100f, new FrequencyFunction.StaticFreqFunction(0.8f));
+            case FOOD_BOT -> new HealthComponent(500f, 500f, new FrequencyFunction.StaticFreqFunction(0.25f));
+            case ROBOT -> new HealthComponent(500f, 500f, new FrequencyFunction.StaticFreqFunction(0.65f));
         };
     }
 
@@ -68,32 +58,32 @@ public class SimpleEnemyFactory implements EnemyFactory {
             case DRONE_1 -> new DamageComponent(
                     100,
                     3 * 32,
-                    linearDamageFunction,
-                    makeDamageFreqFunc(1, 0, 0.333333f)
+                    DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
+                    new FrequencyFunction.EnemyDamageFreqFunction(1, 0, 0.333333f)
             );
             case DRONE_2 -> new DamageComponent(
                     100,
                     3 * 32,
-                    linearDamageFunction,
-                    makeDamageFreqFunc(1, 0.333333f, 0.666666f)
+                    DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
+                    new FrequencyFunction.EnemyDamageFreqFunction(1, 0.333333f, 0.666666f)
             );
             case DRONE_3 -> new DamageComponent(
                     100,
                     3 * 32,
-                    linearDamageFunction,
-                    makeDamageFreqFunc(1, 0.666666f, 1)
+                    DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
+                    new FrequencyFunction.EnemyDamageFreqFunction(1, 0.666666f, 1)
             );
             case FOOD_BOT -> new DamageComponent(
                     500,
                     3 * 32,
-                    linearDamageFunction,
-                    makeDamageFreqFunc(1, 0, 0.5f)
+                    DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
+                    new FrequencyFunction.EnemyDamageFreqFunction(1, 0, 0.5f)
             );
             case ROBOT -> new DamageComponent(
                     500,
                     3 * 32,
-                    linearDamageFunction,
-                    makeDamageFreqFunc(1, 0.5f, 1)
+                    DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
+                    new FrequencyFunction.EnemyDamageFreqFunction(1, 0.5f, 1)
             );
         };
     }

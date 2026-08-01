@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.Timer;
@@ -99,7 +100,7 @@ public class Main extends ApplicationAdapter {
         var mapSystem = new MapSystem(shapeRenderer, camera);
         var structureUpdateSystem = new StructureUpdateSystem(mapSystem);
         var inventorySystem = new StructureSystem(networkModel, mapSystem, structureUpdateSystem);
-        var cloudStorageSystem = new CloudStorageSystem(inventorySystem, atlasManager);
+        var cloudStorageSystem = new CloudStorageSystem(inventorySystem, atlasManager, networkModel);
         var heatMapService = new HeatMapService(mapSystem);
         var healthSystem = new HealthSystem(mapSystem);
 

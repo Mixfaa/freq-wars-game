@@ -3,9 +3,9 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
+import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import com.mixfa.freq_wars.internal.utils.PinIdGenerator;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
@@ -29,24 +29,24 @@ public class NetworkEditMenu implements RenderableMenu {
     private static final int NODE_FLAG_POSITIONED = (1 << 0);
     private static final int NODE_FLAG_DATA_EXPANDED = (1 << 1);
 
-    public static NetworkNodeImpl getNodeByEmptyPid(Iterable<NetworkNodeImpl> nodes, long emtyPinId) {
+    public static StructureControlImpl getNodeByEmptyPid(Iterable<StructureControlImpl> nodes, long emtyPinId) {
         var nodeId = PinIdGenerator.extractNodeIdFromEmptyPin(emtyPinId);
-        for (NetworkNodeImpl node : nodes) {
+        for (StructureControlImpl node : nodes) {
             if (node.id() == nodeId)
                 return node;
         }
         return null;
     }
 
-    public static NetworkNodeImpl getNodeById(Iterable<NetworkNodeImpl> nodes, long id) {
-        for (NetworkNodeImpl node : nodes)
+    public static StructureControlImpl getNodeById(Iterable<StructureControlImpl> nodes, long id) {
+        for (StructureControlImpl node : nodes)
             if (node.id() == id)
                 return node;
 
         return null;
     }
 
-    private static String getNodeType(NetworkNodeImpl node) {
+    private static String getNodeType(StructureControlImpl node) {
         var type = StructureComponent.mapper.get(node.entity()).type;
 
         return switch (type) {
@@ -61,7 +61,7 @@ public class NetworkEditMenu implements RenderableMenu {
     }
 
     // abgr
-    public static int getNodeColor(NetworkNodeImpl node) {
+    public static int getNodeColor(StructureControlImpl node) {
         var type = StructureComponent.mapper.get(node.entity()).type;
         return switch (type) {
             case CLOUD_STORAGE -> 0xFF00FF00;
@@ -123,7 +123,7 @@ public class NetworkEditMenu implements RenderableMenu {
                     ImGui.text("No connections");
                     NodeEditor.endPin();
                 } else {
-                    for (NetworkNodeImpl connection : node.ports()) {
+                    for (var connection : node.ports()) {
                         var attrid = PinIdGenerator.makeAttributeId(node.id(), connection.id());
 
                         NodeEditor.beginPin(attrid, NodeEditorPinKind.Input);
@@ -142,10 +142,10 @@ public class NetworkEditMenu implements RenderableMenu {
             NodeEditor.endNode();
         }
 
-        for (NetworkNodeImpl node : nodes) {
+        for (var node : nodes) {
             var nodeId = node.id();
 
-            for (NetworkNodeImpl connection : node.ports()) {
+            for (var connection : node.ports()) {
                 var connectionNodeId = connection.id();
 
                 if (nodeId < connectionNodeId) {
@@ -202,7 +202,7 @@ public class NetworkEditMenu implements RenderableMenu {
             NodeEditor.navigateToContent();
         }
         var doubleClickedNodeId = NodeEditor.getDoubleClickedNode();
-        NetworkNodeImpl node = getNodeById(nodes, doubleClickedNodeId);
+        StructureControlImpl node = getNodeById(nodes, doubleClickedNodeId);
         if (node != null)
             node.flags(Flags.setFlag(node.flags(), NODE_FLAG_DATA_EXPANDED));
 

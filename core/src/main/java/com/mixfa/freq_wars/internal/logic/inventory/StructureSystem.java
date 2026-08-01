@@ -3,7 +3,6 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 import com.badlogic.ashley.core.*;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.api.model.StructurePrice;
@@ -16,8 +15,6 @@ import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkPacketListener;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.Collections;
@@ -27,14 +24,8 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     private final NetworkModel networkModel;
     private final MapSystem mapSystem;
     private static final Family family = Family.all(StructureComponent.class).get();
-    private final NetworkPacketListener networkPacketListener = (source, receiver, packet, flags) -> {
-        if (packet instanceof ResourceToken token)
-            TokenTable.getInstance().setInventoryId(token.id(), StructureComponent.mapper.get(receiver.entity()).inventoryId);
-        this.sendUnsafe(receiver.entity(), packet, source, flags);
-    };
 
     public StructureSystem(NetworkModel networkModel, MapSystem mapSystem, StructureUpdateSystem structureUpdate) {
-
         this.networkModel = networkModel;
         this.mapSystem = mapSystem;
 
@@ -52,8 +43,8 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         engine.addEntityListener(family, this);
     }
 
-    public NetworkNodeImpl addToNetwork(Entity entity) {
-        return networkModel.addNode(entity, networkPacketListener);
+    public StructureControlImpl addToNetwork(StructureControlImpl structureControl) {
+        return networkModel.addNode(structureControl);
     }
 
     public void upgradeStructure(Entity ent) {
@@ -64,7 +55,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     public StructureComponent createComponent(Entity ent, StructureControlImpl inventory,
                                               StructureType type) {
         assert inventory.entity == ent;
-        return new StructureComponent(type, ent, inventory, this);
+        return new StructureComponent(type, inventory, this);
     }
 
     public Map<ResourceType, Long> resourcesOf(Entity entity) {
@@ -72,7 +63,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         return Collections.unmodifiableMap(inventory.resources);
     }
 
-    private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, NetworkStructure source, long flags) {
+    private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, StructureControlImpl source, long flags) {
         var allSkipped = true;
         for (var entry : inventoryComponent.structControl.onTokenReceived.entrySet()) {
             var isEnabled = entry.getValue();
@@ -101,7 +92,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         sendUnsafe(entity, token, null, 0);
     }
 
-    public void sendUnsafe(Entity target, NetworkPacket packet, NetworkStructure source, long flags) {
+    public void sendUnsafe(Entity target, NetworkPacket packet, StructureControlImpl source, long flags) {
         var inventory = StructureComponent.mapper.get(target);
         onResourceReceived(inventory, packet, source, flags);
     }
@@ -186,18 +177,18 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         inventory.resources.merge(token.resourceType(), token.amount(), Long::sum);
     }
 
-    public void sendPacket(Entity entity, NetworkPacket packet, NetworkNodeImpl receiverImpl, long flags) {
+    public void sendPacket(Entity entity, NetworkPacket packet, StructureControlImpl receiverImpl, long flags) {
         var inventory = StructureComponent.mapper.get(entity);
         var inventoryImpl = inventory.structControl;
 
-        if (!inventoryImpl.getStructure().ports().contains(receiverImpl))
+        if (!inventoryImpl.ports().contains(receiverImpl))
             return;
 
         HealthComponent.checkWorking(entity);
 
         Utils.checkPacket(packet, inventory);
 
-        inventory.networkNode.send(receiverImpl, packet, flags);
+        inventory.structControl.send(receiverImpl, packet, flags);
     }
 
     @Override
@@ -208,7 +199,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     @Override
     public void entityRemoved(Entity entity) {
         var structCmp = StructureComponent.mapper.get(entity);
-        networkModel.removeNode(structCmp.networkNode);
+        networkModel.removeNode(structCmp.structControl);
     }
 
     private static boolean isTransmitter(Entity entity) {
@@ -232,7 +223,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         HealthComponent.checkWorking(entity);
         Utils.checkPacket(packet, structCmp);
 
-        structCmp.networkNode.send(transmitterStructCmp.networkNode, packet, flags);
+        structCmp.structControl.send(transmitterStructCmp.structControl, packet, flags);
         return true;
     }
 }

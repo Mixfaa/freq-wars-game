@@ -21,36 +21,38 @@ public final class DefaultImpl {
 
         public CircularRouterImpl(StructureControl structControl) {
             structControl.subscribeReceive(this);
-            this.enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs " + structControl.getStructure().name());
-            structControl.getStructure().data().add(enabledOutputs);
+            this.enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs " + structControl.name());
+            structControl.data().add(enabledOutputs);
         }
 
-        private final Set<NetworkStructure> history = new HashSet<>();
+        private int lastUsedPortIndex = -1;
 
 
         @Override
-        public PacketReceivedResult onPacketReceived(StructureControl struct, NetworkPacket packet, NetworkStructure source, long flags) {
+        public PacketReceivedResult onPacketReceived(StructureControl struct, NetworkPacket packet, StructureControl source, long flags) {
             if (!(packet instanceof ResourceToken token))
                 return PacketReceivedResult.SKIPPED;
-            var ports = struct.getStructure().ports();
 
-            for (int i = 0; i < 2; i++) { // try one more time if not sent
-                for (NetworkStructure port : ports) {
-                    if (history.contains(port)) continue;
+            var portsList = struct.ports();
+            if (portsList.isEmpty()) return PacketReceivedResult.SKIPPED;
 
-                    if (enabledOutputs.isDisabled(port))
-                        continue;
+            var receivedTokenType = token.resourceType();
+            int totalPorts = portsList.size();
+            for (int i = 1; i <= totalPorts; i++) {
+                int checkIndex = (lastUsedPortIndex + i) % totalPorts;
+                StructureControl port = portsList.get(checkIndex);
 
-                    var receivedTokenType = token.resourceType();
-                    var invTokenAmount = struct.resources().getOrDefault(receivedTokenType, 0L);
-                    if (invTokenAmount != 0L)
-                        token.put(struct.obtainToken(receivedTokenType, invTokenAmount));
-                    struct.send(token, port, flags);
-                    history.add(port);
-                    return PacketReceivedResult.PROCESSED;
-                }
+                if (enabledOutputs.isDisabled(port))
+                    continue;
 
-                history.clear();
+                var invTokenAmount = struct.resources().getOrDefault(receivedTokenType, 0L);
+                if (invTokenAmount != 0L)
+                    token.put(struct.obtainToken(receivedTokenType, invTokenAmount));
+
+                struct.send(token, port, flags);
+                lastUsedPortIndex = checkIndex;
+
+                return PacketReceivedResult.PROCESSED;
             }
 
             return PacketReceivedResult.SKIPPED;
@@ -63,11 +65,11 @@ public final class DefaultImpl {
         }
 
         @Override
-        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, NetworkStructure source, long flags) {
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
             if (!(packet instanceof ResourceToken token))
                 return PacketReceivedResult.SKIPPED;
-            var connections = structureControl.getStructure().ports();
-            for (NetworkStructure connection : connections) {
+            var connections = structureControl.ports();
+            for (var connection : connections) {
                 if (connection.isCloudStorage()) {
                     var receivedTokenType = token.resourceType();
                     var invTokenAmount = structureControl.resources().getOrDefault(receivedTokenType, 0L);
@@ -89,23 +91,23 @@ public final class DefaultImpl {
 
         public OnDemandRouter(StructureControl struct) {
             struct.subscribeReceive(this);
-            this.enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs " + struct.getStructure().name());
-            struct.getStructure().data().add(enabledOutputs);
+            this.enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs " + struct.name());
+            struct.data().add(enabledOutputs);
         }
 
         @Override
-        public PacketReceivedResult onPacketReceived(StructureControl struct, NetworkPacket packet, NetworkStructure source, long flags) {
+        public PacketReceivedResult onPacketReceived(StructureControl struct, NetworkPacket packet, StructureControl source, long flags) {
             if (!(packet instanceof ResourceToken token))
                 return PacketReceivedResult.SKIPPED;
 
-            var portsList = struct.getStructure().ports();
+            var portsList = struct.ports();
             if (portsList.isEmpty()) return PacketReceivedResult.SKIPPED;
 
             var receivedTokenType = token.resourceType();
             int totalPorts = portsList.size();
             for (int i = 1; i <= totalPorts; i++) {
                 int checkIndex = (lastUsedPortIndex + i) % totalPorts;
-                NetworkStructure port = portsList.get(checkIndex);
+                var port = portsList.get(checkIndex);
 
                 if (enabledOutputs.isDisabled(port))
                     continue;
@@ -115,12 +117,10 @@ public final class DefaultImpl {
                     continue;
 
                 var invTokenAmount = struct.resources().getOrDefault(receivedTokenType, 0L);
-                if (invTokenAmount != 0L) {
+                if (invTokenAmount != 0L)
                     token.put(struct.obtainToken(receivedTokenType, invTokenAmount));
-                }
 
                 struct.send(token, port, flags);
-
                 lastUsedPortIndex = checkIndex;
 
                 return PacketReceivedResult.PROCESSED;
@@ -135,7 +135,7 @@ public final class DefaultImpl {
         }
 
         @Override
-        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, NetworkStructure source, long flags) {
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
             return PacketReceivedResult.SKIPPED;
         }
     }

@@ -33,7 +33,7 @@ public class TokenTable {
     private final MemorySegment segment = arena.allocate(elementLayout, TOTAL_ELEMENTS);
 
     private long idCounter = 0;
-    private int inventoryIdCounter = 0;
+    private int inventoryIdCounter = 1;
 
     private final LongStack consumedTokensIds = new LongStack();
 

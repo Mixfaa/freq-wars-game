@@ -6,6 +6,7 @@ import com.mixfa.freq_wars.api.model.annotation.RegisterPacketHandler;
 import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
 import org.apache.commons.lang3.StringUtils;
 import org.reflections.Reflections;
+import org.reflections.util.ConfigurationBuilder;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -45,7 +46,11 @@ public final class StructureImplOptions {
     }
 
     private static void initializeDefaultImpls() {
-        var reflections = new Reflections("com.mixfa.freq_wars.api.model.impls", org.reflections.scanners.Scanners.MethodsAnnotated);
+        var reflections = new Reflections(
+                new ConfigurationBuilder()
+                    .forPackages("com.mixfa.freq_wars.api.model.impls")
+                        .addScanners(org.reflections.scanners.Scanners.MethodsAnnotated)
+        );
         {
             var structCreators = reflections.getMethodsAnnotatedWith(RegisterStructureCreator.class);
 

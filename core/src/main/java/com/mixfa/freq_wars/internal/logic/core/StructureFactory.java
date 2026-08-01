@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.core;
 import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
+import com.mixfa.freq_wars.internal.logic.core.function.DamageScaleFunction;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.damage.component.JammerControlUnitImpl;
@@ -23,12 +24,10 @@ import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorCo
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.Map;
-
-import static com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent.defaultFrequencyFunction;
-import static com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent.linearDamageFunction;
 
 public final class StructureFactory {
     private StructureFactory() {
@@ -40,9 +39,9 @@ public final class StructureFactory {
     private static MapSystem mapSystem;
     private static DamageSystem damageSystem;
     private static AtlasManagerSystem atlasManagerSystem;
+    private static NetworkModel networkModel;
 
-    private static Engine eng;
-
+    private static Engine engine;
 
     public static void initialize(Engine eng) {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
@@ -51,8 +50,9 @@ public final class StructureFactory {
         structureSystem = eng.getSystem(StructureSystem.class);
         damageSystem = eng.getSystem(DamageSystem.class);
         atlasManagerSystem = eng.getSystem(AtlasManagerSystem.class);
+        networkModel = eng.getSystem(NetworkModel.class);
 
-        StructureFactory.eng = eng;
+        StructureFactory.engine = eng;
     }
 
     public static void checkBeforeDeployment(int x, int y, StructurePrice price) {
@@ -68,8 +68,8 @@ public final class StructureFactory {
         var dmgCmp = new DamageComponent(
                 500,
                 10 * 32,
-                linearDamageFunction,
-                defaultFrequencyFunction
+                DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
+                FrequencyFunction.SinFreqFunction.getInstance()
         );
 
         var ent = EntityFactory.createPlayerEntity();
@@ -82,7 +82,7 @@ public final class StructureFactory {
         ent.add(new RadiusComponent(() -> dmgCmp.maxRadius));
 
         var jammerController = new JammerControlUnitImpl(ent, dmgCmp, damageSystem);
-        var inventory = new StructureControlImpl(ent, structureSystem);
+        var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
         var inventoryCmp = structureSystem.createComponent(
                 ent,
                 inventory,
@@ -91,7 +91,7 @@ public final class StructureFactory {
         ent.add(inventoryCmp);
         var impl = creator.create(inventory, jammerController);
 
-        eng.addEntity(ent);
+        engine.addEntity(ent);
 
         return impl;
     }
@@ -111,13 +111,13 @@ public final class StructureFactory {
         ent.add(healingCmp);
         ent.add(new RadiusComponent(() -> healingCmp.radius));
         ent.add(NameComponent.fakeHealerName());
-        var inventory = new StructureControlImpl(ent, structureSystem);
+        var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
         ent.add(structureSystem.createComponent(ent, inventory, StructureType.DEFENCE));
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.HEALER));
 
         var impl = creator.create(inventory);
 
-        eng.addEntity(ent);
+        engine.addEntity(ent);
 
         return impl;
     }
@@ -139,11 +139,11 @@ public final class StructureFactory {
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.MINER));
         entity.add(NameComponent.fakeExtractorName());
         entity.add(new MinerComponent(oreDeposit));
-        var inventory = new StructureControlImpl(entity, structureSystem);
+        var inventory = new StructureControlImpl(entity, networkModel, structureSystem);
         entity.add(structureSystem.createComponent(entity, inventory, StructureType.MINER));
         var impl = creator.create(inventory);
 
-        eng.addEntity(entity);
+        engine.addEntity(entity);
 
         return impl;
     }
@@ -159,7 +159,7 @@ public final class StructureFactory {
         entity.add(HealthComponent.forProcessor());
         var nameCmp = entity.addAndReturn(NameComponent.fakeProcessorName());
 
-        var inventory = new StructureControlImpl(entity, structureSystem);
+        var inventory = new StructureControlImpl(entity, networkModel, structureSystem);
         var resourceProcessorComp = entity.addAndReturn(new ResourceProcessorComponent(entity, resourceProcessingSystem));
 
         var structCmp = entity.addAndReturn(structureSystem.createComponent(entity, inventory, StructureType.PROCESSOR));
@@ -167,9 +167,9 @@ public final class StructureFactory {
 
         var impl = creator.create(inventory, resourceProcessorComp.resourceProcessingUnit);
 
-        structCmp.structControl.getStructure().data().add(new NetworkStructData.WorkloadData("Workload of: " + nameCmp.name, resourceProcessorComp.resourceProcessingUnit));
+        structCmp.structControl.data().add(new NetworkStructData.WorkloadData("Workload of: " + nameCmp.name, resourceProcessorComp.resourceProcessingUnit));
 
-        eng.addEntity(entity);
+        engine.addEntity(entity);
 
         return impl;
     }
@@ -184,12 +184,12 @@ public final class StructureFactory {
         ent.add(NameComponent.fakeTransmitterName());
         ent.add(RadiusComponent.inTiles(TransmitterComponent.RADIUS_TILES));
 
-        var inv = new StructureControlImpl(ent, structureSystem);
+        var inv = new StructureControlImpl(ent, networkModel, structureSystem);
         ent.add(structureSystem.createComponent(ent, inv, StructureType.TRANSMITTER));
         ent.add(new TransmitterComponent());
 
         var impl = creator.create(inv);
-        eng.addEntity(ent);
+        engine.addEntity(ent);
 
         return impl;
     }
@@ -206,13 +206,13 @@ public final class StructureFactory {
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.STRUCTURE));
         ent.add(HealthComponent.forStructure());
         ent.add(NameComponent.fakeStructureName());
-        var inventory = new StructureControlImpl(ent, structureSystem);
+        var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
 
         ent.add(structureSystem.createComponent(ent, inventory, StructureType.OTHER));
 
         var impl = creator.create(inventory);
 
-        eng.addEntity(ent);
+        engine.addEntity(ent);
         return impl;
     }
 }

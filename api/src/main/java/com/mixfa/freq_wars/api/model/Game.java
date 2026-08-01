@@ -1,14 +1,14 @@
 package com.mixfa.freq_wars.api.model;
 
-import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.api.model.control.OnTickListener;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 
 import java.util.List;
 
 public interface Game {
     void putToCloudStorage(ResourceToken ot);
 
-    List<? extends NetworkStructure> getTable();
+    List<? extends StructureControl> getTable();
 
     <T extends Structure> T deployProcessor(int x, int y, StructureCreators.Processor<T> processorCreator);
 

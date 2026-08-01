@@ -12,8 +12,8 @@ public final class FrequencyFunctions {
     @Getter
     private static final FrequencyFunction miner = (x) -> (float) Math.sin(x / 4);
     @Getter
-    private static final FrequencyFunction processor = (x) -> (float) Math.floor(x / 2);
+    private static final FrequencyFunction processor = (x) -> (float) Math.sin(x / 2);
     @Getter
-    private static final FrequencyFunction structure = (x) -> (float) Math.floor(x);
+    private static final FrequencyFunction structure = (x) -> (float) Math.sin(x);
 
 }

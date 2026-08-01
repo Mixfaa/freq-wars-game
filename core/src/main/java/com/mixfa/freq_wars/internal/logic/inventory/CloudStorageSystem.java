@@ -14,6 +14,7 @@ import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.Collections;
@@ -23,6 +24,7 @@ public class CloudStorageSystem extends LogicEntitySystem {
     private final Entity cloudStorageEntity;
     private final StructureSystem structureSystem;
 
+    private final NetworkModel networkModel;
     private final int cloudStoreInventoryId;
 
     private static final class CloudStorageStructureImpl implements Structure {
@@ -36,12 +38,13 @@ public class CloudStorageSystem extends LogicEntitySystem {
         }
     }
 
-    public CloudStorageSystem(StructureSystem structureSystem, AtlasManagerSystem atlasManagerSystem) {
+    public CloudStorageSystem(StructureSystem structureSystem, AtlasManagerSystem atlasManagerSystem, NetworkModel networkModel) {
         this.structureSystem = structureSystem;
+        this.networkModel = networkModel;
         this.cloudStorageEntity = EntityFactory.createPlayerEntity(Flags.CLOUD_STORAGE);
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));
-        var inventory = new StructureControlImpl(cloudStorageEntity, structureSystem);
+        var inventory = new StructureControlImpl(cloudStorageEntity,  networkModel,structureSystem);
         var inventoryComp = structureSystem.createComponent(cloudStorageEntity, inventory, StructureType.CLOUD_STORAGE);
         cloudStorageEntity.add(inventoryComp);
 

@@ -17,17 +17,17 @@ import com.badlogic.gdx.math.Vector2;
 import com.github.javafaker.Faker;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.api.model.GameConstants;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.enemy.DefaultEnemyLogic;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemyLogic;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
+import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 
@@ -206,7 +206,7 @@ public class Utils {
         return sb.toString();
     }
 
-    public static String makeConnectionName(NetworkStructure node1, NetworkStructure node2) {
+    public static String makeConnectionName(StructureControlImpl node1, StructureControlImpl node2) {
         sb.delete(0, sb.length());
         sb.append(node1.name());
         sb.append(" - ");
@@ -287,8 +287,8 @@ public class Utils {
         }
     }
 
-    public static NetworkNodeImpl castNetworkNode(NetworkStructure node) {
-        if (node instanceof NetworkNodeImpl impl)
+    public static StructureControlImpl castNetworkNode(StructureControl node) {
+        if (node instanceof StructureControlImpl impl)
             return impl;
         throw new GameException("Cannot cast network node");
     }

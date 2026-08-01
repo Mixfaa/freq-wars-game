@@ -17,22 +17,9 @@ public class DamageComponent implements Component {
         return delta * damageFunc.damage(maxDamage, maxRadius, distance);
     }
 
-    public static final FrequencyFunction defaultFrequencyFunction = x -> (float) Math.sin(x);
-    public static final DamageScaleFunction linearDamageFunction = (maxDamage, maxRadius, distanceToEntity) -> {
-        if (distanceToEntity >= maxRadius || distanceToEntity <= 0f)
-            return 0f;
-
-        return maxDamage * (1.0f - (distanceToEntity / maxRadius));
-    };
-
     public static final ComponentMapper<DamageComponent> mapper = ComponentMapper.getFor(DamageComponent.class);
 
     public DamageComponent copy() {
-        return new DamageComponent(
-                maxDamage,
-                maxRadius,
-                damageFunc,
-                damageFreqFunc
-        );
+        return new DamageComponent(maxDamage, maxRadius, damageFunc, damageFreqFunc);
     }
 }

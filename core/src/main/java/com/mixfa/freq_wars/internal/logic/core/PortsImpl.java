@@ -2,21 +2,22 @@ package com.mixfa.freq_wars.internal.logic.core;
 
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.Ports;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
+import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Iterator;
 
 @RequiredArgsConstructor
-public class PortsImpl implements Ports<NetworkNodeImpl> {
-    private final NetworkNodeImpl thisNode;
-    private final NetworkNodeImpl[] ports = new NetworkNodeImpl[10];
+public class PortsImpl implements Ports<StructureControlImpl> {
+    private final StructureControlImpl thisNode;
+    private final StructureControlImpl[] ports = new StructureControlImpl[10];
 
     @Override
     public int size() {
         int size = 0;
-        for (NetworkNodeImpl port : ports)
+        for (StructureControlImpl port : ports)
             if (port != null)
                 ++size;
         return size;
@@ -33,7 +34,7 @@ public class PortsImpl implements Ports<NetworkNodeImpl> {
         return size() < ports.length;
     }
 
-    private static void addPort(NetworkNodeImpl[] ports, NetworkNodeImpl node) {
+    private static void addPort(StructureControlImpl[] ports, StructureControlImpl node) {
         for (int i = 0; i < ports.length; i++) {
             var p = ports[i];
             if (p == null) {
@@ -43,7 +44,7 @@ public class PortsImpl implements Ports<NetworkNodeImpl> {
         }
     }
 
-    private static void removeNode(NetworkNodeImpl[] ports, NetworkNodeImpl node) {
+    private static void removeNode(StructureControlImpl[] ports, StructureControlImpl node) {
         if (node == null) return;
 
         for (int i = 0; i < ports.length; i++) {
@@ -55,7 +56,7 @@ public class PortsImpl implements Ports<NetworkNodeImpl> {
 
 
     @Override
-    public void connect(NetworkNodeImpl node) {
+    public void connect(StructureControlImpl node) {
         if (!hasFreePorts() || !node.ports().hasFreePorts())
             throw new GameException("No free ports");
 
@@ -64,14 +65,14 @@ public class PortsImpl implements Ports<NetworkNodeImpl> {
     }
 
     @Override
-    public void disconnect(NetworkNodeImpl node) {
+    public void disconnect(StructureControlImpl node) {
         removeNode(ports, node);
         removeNode(node.ports().ports, thisNode);
     }
 
     @Override
-    public boolean contains(NetworkNodeImpl node) {
-        for (NetworkNodeImpl port : ports) {
+    public boolean contains(StructureControlImpl node) {
+        for (var port : ports) {
             if (port == node)
                 return true;
         }
@@ -79,13 +80,13 @@ public class PortsImpl implements Ports<NetworkNodeImpl> {
     }
 
     @Override
-    public NetworkNodeImpl get(int index) {
+    public StructureControlImpl get(int index) {
         return ports[index];
     }
 
     @NotNull
     @Override
-    public Iterator<NetworkNodeImpl> iterator() {
+    public Iterator<StructureControlImpl> iterator() {
         return new Iterator<>() {
 
             private int index = 0;
@@ -99,7 +100,7 @@ public class PortsImpl implements Ports<NetworkNodeImpl> {
             }
 
             @Override
-            public NetworkNodeImpl next() {
+            public StructureControlImpl next() {
                 if (!hasNext()) {
                     throw new java.util.NoSuchElementException();
                 }

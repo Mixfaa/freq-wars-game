@@ -323,7 +323,7 @@ public class UIRenderingSystem extends EntitySystem {
                         ImGui.text(structCmp.type.name());
                         ImGui.text("Healthy: ");
                         ImGui.sameLine();
-                        ImGui.text(String.valueOf(structCmp.networkNode.isHealthy()));
+                        ImGui.text(String.valueOf(structCmp.structControl.isHealthy()));
 
                         ImGui.text("Structure inventory:");
                         Utils.renderImGuiResourceTable("Structure resources", structCmp.resources.entrySet());

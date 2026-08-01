@@ -1,10 +1,8 @@
 package com.mixfa.freq_wars.api.model.nsdata;
 
-import com.mixfa.freq_wars.api.model.Game;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.control.NetworkStructure;
 import com.mixfa.freq_wars.api.model.control.OnTickListener;
 import com.mixfa.freq_wars.api.model.control.ResourceProcessingUnit;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
@@ -126,13 +124,13 @@ public interface NetworkStructData {
     class ConnectionSelectData extends NetworkStructDataImpl implements NetworkStructData {
         @Setter
         private boolean isInverted = true;
-        private final Set<NetworkStructure> selectedConnections = Collections.newSetFromMap(new WeakHashMap<>());
+        private final Set<StructureControl> selectedConnections = Collections.newSetFromMap(new WeakHashMap<>());
 
-        public boolean isDisabled(NetworkStructure structure) {
+        public boolean isDisabled(StructureControl structure) {
             return !isEnabled(structure);
         }
 
-        public boolean isEnabled(NetworkStructure structure) {
+        public boolean isEnabled(StructureControl structure) {
             return isInverted != selectedConnections.contains(structure);
         }
 

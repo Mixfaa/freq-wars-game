@@ -7,7 +7,6 @@ import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkNodeImpl;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiChildFlags;
@@ -18,9 +17,6 @@ import imgui.type.ImString;
 
 import java.util.*;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
-import java.util.stream.Gatherer;
-import java.util.stream.Gatherers;
 
 public class NSDataManager implements RenderableMenu {
     private final StructureComponent structCmp;
@@ -98,8 +94,8 @@ public class NSDataManager implements RenderableMenu {
     public boolean render() {
         while (!dataToRemove.isEmpty()) {
             var data = dataToRemove.poll();
-            if (!structCmp.networkNode.data().remove(data)) {
-                for (NetworkStructData entry : structCmp.networkNode.data()) {
+            if (!structCmp.structControl.data().remove(data)) {
+                for (NetworkStructData entry : structCmp.structControl.data()) {
                     if (!(entry instanceof NetworkStructData.ListData listData))
                         continue;
 
@@ -117,12 +113,12 @@ public class NSDataManager implements RenderableMenu {
 
         ImGui.beginChild("Network struct data table", 300, 0, ImGuiChildFlags.ResizeX | ImGuiChildFlags.Borders | ImGuiChildFlags.NavFlattened);
 
-        var dataList = structCmp.networkNode.data();
+        var dataList = structCmp.structControl.data();
         if (dataList.isEmpty())
             ImGui.text("No data objects yet");
 
         if (ImGui.button("Add") || Gdx.input.isKeyJustPressed(Input.Keys.N)) {
-            onNewData = nsData -> structCmp.networkNode.data().add(nsData);
+            onNewData = nsData -> structCmp.structControl.data().add(nsData);
             showCreateMenu = true;
         }
 
@@ -211,7 +207,7 @@ public class NSDataManager implements RenderableMenu {
                         connectionSelectData.setInverted(!isInverted);
 
                     ImGui.text(Utils.makeEnabledNodesString(isInverted));
-                    for (NetworkNodeImpl port : structCmp.networkNode.ports()) {
+                    for (var port : structCmp.structControl.ports()) {
                         var contains = connectionSelectData.getSelectedConnections().contains(port);
                         if (ImGui.checkbox(port.name(), contains)) {
                             if (contains)
