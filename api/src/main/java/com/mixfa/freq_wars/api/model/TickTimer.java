@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class TickTimer {
-    private final TickDuration duration;
+    private final int tickDuration;
     private long ticks = 0;
     @Getter
     private boolean isActive = false;
@@ -15,7 +15,7 @@ public class TickTimer {
 
         ++ticks;
 
-        if (ticks >= duration.ticks()) {
+        if (ticks >= tickDuration) {
             reset();
             return true;
         }

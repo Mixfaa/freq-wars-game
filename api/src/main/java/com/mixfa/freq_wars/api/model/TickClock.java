@@ -4,12 +4,12 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class TickClock {
-    private final TickDuration tickDuration;
+    private final int tickDuration;
     private int ticks = 0;
 
     public boolean update() {
         ++ticks;
-        if (ticks >= tickDuration.ticks()) {
+        if (ticks >= tickDuration) {
             ticks = 0;
             return true;
         }
@@ -18,14 +18,14 @@ public class TickClock {
     }
 
     public static TickClock of(int ticks) {
-        return new TickClock(new TickDuration(ticks));
+        return new TickClock(ticks);
     }
 
     public static TickClock ofSeconds(float seconds) {
-        return new TickClock(new TickDuration((int) (seconds * GameConstants.TICKS_PER_SECOND)));
+        return new TickClock(((int) (seconds * GameConstants.TICKS_PER_SECOND)));
     }
 
-    public static final TickDuration duration2sec = new TickDuration(120);
+    public static final int duration2sec = 120;
 
     public static TickClock default2secTimer() {
         return new TickClock(duration2sec);
