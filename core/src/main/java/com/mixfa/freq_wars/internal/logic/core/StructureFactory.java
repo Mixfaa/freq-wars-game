@@ -72,7 +72,7 @@ public final class StructureFactory {
                 FrequencyFunction.SinFreqFunction.getInstance()
         );
 
-        var ent = EntityFactory.createPlayerEntity();
+        var ent = EntityFactory.createPlayerStructure();
         ent.add(ResourceConsumerComponent.withDefaultTimer(ent, Map.of(ResourceType.METADATA, 10L), structureSystem));
         ent.add(NameComponent.fakeJammerName());
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.JAMMER));
@@ -98,7 +98,7 @@ public final class StructureFactory {
 
     public static <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> creator) {
         checkBeforeDeployment(x, y, StructurePrice.HEALER);
-        var ent = EntityFactory.createPlayerEntity();
+        var ent = EntityFactory.createPlayerStructure();
 
         ent.add(
                 ResourceConsumerComponent.withDefaultTimer(ent,
@@ -133,7 +133,7 @@ public final class StructureFactory {
         if (!(tile instanceof WorldMapTile.OreDeposit oreDeposit))
             throw new GameException("Cannot deploy miner on tile without ore");
 
-        var entity = EntityFactory.createPlayerEntity();
+        var entity = EntityFactory.createPlayerStructure();
         entity.add(PositionComponent.tile(x, y, PositionType.STATIC));
         entity.add(HealthComponent.forMiner());
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.MINER));
@@ -154,7 +154,7 @@ public final class StructureFactory {
         if (!mapSystem.getStatus(x, y).fullyClean())
             throw new GameException("Cannot deploy resource processor on non-cleaned cell");
 
-        var entity = EntityFactory.createPlayerEntity();
+        var entity = EntityFactory.createPlayerStructure();
         entity.add(PositionComponent.tile(x, y, PositionType.STATIC));
         entity.add(HealthComponent.forProcessor());
         var nameCmp = entity.addAndReturn(NameComponent.fakeProcessorName());
@@ -177,7 +177,7 @@ public final class StructureFactory {
     public static <T extends Structure> T deployTransmitter(int x, int y, StructureCreators.SimpleStructure<T> creator) {
         mapSystem.checkTileForDeployment(x, y);
 
-        var ent = EntityFactory.createPlayerEntity();
+        var ent = EntityFactory.createPlayerStructure();
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
         ent.add(HealthComponent.forStructure());
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.TRANSMITTER));
@@ -201,7 +201,7 @@ public final class StructureFactory {
 
         cloudStorageSystem.tryPayFor(StructurePrice.STRUCTURE);
 
-        var ent = EntityFactory.createPlayerEntity();
+        var ent = EntityFactory.createPlayerStructure();
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.STRUCTURE));
         ent.add(HealthComponent.forStructure());

@@ -16,7 +16,6 @@ import java.util.EnumMap;
 
 public class StructureComponent implements Component {
     public final StructureType type;
-    public int inventoryId;
     public final StructureControlImpl structControl;
     public EnumMap<ResourceType, Long> resources = new EnumMap<>(ResourceType.class);
     public NetworkStructureLevel level = NetworkStructureLevel.LEVEL_1;
@@ -27,7 +26,6 @@ public class StructureComponent implements Component {
             StructureSystem structureSystem
     ) {
         this.type = type;
-        this.inventoryId = TokenTable.getInstance().makeInventoryId();
         this.structControl = structControl;
 
         structureSystem.addToNetwork(structControl);

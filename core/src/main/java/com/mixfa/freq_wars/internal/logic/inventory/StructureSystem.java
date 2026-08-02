@@ -84,11 +84,11 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     }
 
     public void putUnsafe(ResourceType type, long amount, Entity entity) {
-        var inventoryCmp = StructureComponent.mapper.get(entity);
-        if (inventoryCmp == null)
+        if (!StructureComponent.mapper.has(entity))
             throw new GameException("Inventory not found for entity: " + entity);
 
-        var token = TokenTable.getInstance().createToken(type, inventoryCmp.inventoryId, amount);
+        var inventoryId = Flags.extractId(entity.flags);
+        var token = TokenTable.getInstance().createToken(type, inventoryId, amount);
         sendUnsafe(entity, token, null, 0);
     }
 
@@ -153,7 +153,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     public ResourceToken obtain(ResourceType type, long amount, Entity entity) {
         var inventory = StructureComponent.mapper.get(entity);
         var resources = inventory.resources;
-        var inventoryId = inventory.inventoryId;
+        var inventoryId = Flags.extractId(entity.flags);
 
         var currentAmount = resources.getOrDefault(type, 0L);
         if (currentAmount < amount)
@@ -167,7 +167,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         Utils.checkToken(token);
 
         var inventory = StructureComponent.mapper.get(entity);
-        var inventoryId = inventory.inventoryId;
+        var inventoryId = Flags.extractId(entity.flags);
 
         if (token.inventoryId() != inventoryId)
             throw new GameException("Token does not belong to this inventory");
@@ -189,7 +189,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     }
 
     private static boolean isTransmitter(Entity entity) {
-        return Flags.hasFlag(entity.flags, Flags.PLAYER_ENTIY) && TransmitterComponent.mapper.has(entity) && StructureComponent.mapper.has(entity);
+        return Flags.hasFlag(entity.flags, Flags.PLAYER_ENTITY) && TransmitterComponent.mapper.has(entity) && StructureComponent.mapper.has(entity);
     }
 
     public boolean trySendToTransmitter(Entity entity, NetworkPacket packet, long flags) {
@@ -207,7 +207,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         var transmitterStructCmp = StructureComponent.mapper.get(transmitter);
 
         HealthComponent.checkWorking(entity);
-        Utils.checkPacket(packet, structCmp.inventoryId);
+        Utils.checkPacket(packet, Flags.extractId(entity.flags));
 
         structCmp.structControl.send(transmitterStructCmp.structControl, packet, flags);
         return true;

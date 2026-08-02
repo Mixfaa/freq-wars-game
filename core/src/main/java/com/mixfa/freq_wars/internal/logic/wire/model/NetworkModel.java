@@ -14,6 +14,7 @@ import com.carrotsearch.hppc.ObjectFloatHashMap;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
@@ -50,7 +51,7 @@ public final class NetworkModel extends LogicEntitySystem {
 
             if (totalTime - lastTransferredTime > requiredCooldown) {
                 if (request.packet instanceof ResourceToken token)
-                    TokenTable.getInstance().setInventoryId(token.id(), StructureComponent.mapper.get(request.dst.entity).inventoryId);
+                    TokenTable.getInstance().setInventoryId(token.id(), Flags.extractId(request.dst.entity.flags));
 
                 request.dst.receive(request.src, request.packet, request.flags);
                 transferRequestPool.free(request);

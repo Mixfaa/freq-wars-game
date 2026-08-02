@@ -7,7 +7,6 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.Timer;
@@ -30,6 +29,7 @@ import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.EntityRenderingSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.RadiusRenderer;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
+import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.ui.UIRenderingSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
@@ -104,9 +104,10 @@ public class Main extends ApplicationAdapter {
         var heatMapService = new HeatMapService(mapSystem);
         var healthSystem = new HealthSystem(mapSystem);
 
+        var serializationSystem = new SerializationSystem(codeExecSystem);
         var miningSystem = new MiningSystem(inventorySystem, structureUpdateSystem);
         var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem);
-        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, networkModel);
+        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, networkModel);
 
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
@@ -139,9 +140,11 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(uiRenderingSystem);
         engine.addSystem(new QolSystem());
         engine.addSystem(structureUpdateSystem);
+        engine.addSystem(serializationSystem);
         gameImpl = new GameImpl(engine);
         GameCtx.initialize(gameImpl, webSocketLogger);
         StructureFactory.initialize(engine);
+        EntityLookup.instance.init(engine);
 
         codeExecSystem.initVariables();
     }

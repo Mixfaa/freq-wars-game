@@ -20,7 +20,6 @@ public interface NetworkStructData {
     enum DataType {
         NUMBER(NumberData::new),
         BOOLEAN(BooleanData::new),
-        ENUM(EnumData::new),
         LIST(ListData::new),
         STRING(StringData::new),
         CONNECTIONS(ConnectionSelectData::new);
@@ -61,6 +60,7 @@ public interface NetworkStructData {
         public BooleanData(String name) {
             super(name);
         }
+
     }
 
     @Getter
@@ -69,18 +69,6 @@ public interface NetworkStructData {
         private final List<NetworkStructData> value = new ArrayList<>();
 
         public ListData(String name) {
-            super(name);
-        }
-    }
-
-    @Getter
-    @Setter
-    @ToString
-    class EnumData extends NetworkStructDataImpl implements NetworkStructData {
-        private Object value;
-        private Object[] values;
-
-        public EnumData(String name) {
             super(name);
         }
     }

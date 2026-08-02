@@ -24,9 +24,6 @@ public class CloudStorageSystem extends LogicEntitySystem {
     private final Entity cloudStorageEntity;
     private final StructureSystem structureSystem;
 
-    private final NetworkModel networkModel;
-    private final int cloudStoreInventoryId;
-
     private static final class CloudStorageStructureImpl implements Structure {
         public CloudStorageStructureImpl(StructureControl structureControl) {
             structureControl.subscribeReceive((inv, packet, source, flags) -> {
@@ -40,7 +37,6 @@ public class CloudStorageSystem extends LogicEntitySystem {
 
     public CloudStorageSystem(StructureSystem structureSystem, AtlasManagerSystem atlasManagerSystem, NetworkModel networkModel) {
         this.structureSystem = structureSystem;
-        this.networkModel = networkModel;
         this.cloudStorageEntity = EntityFactory.createPlayerEntity(Flags.CLOUD_STORAGE);
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));
@@ -52,7 +48,6 @@ public class CloudStorageSystem extends LogicEntitySystem {
 
         cloudStorageEntity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.EVIL_CORE));
 
-        this.cloudStoreInventoryId = inventoryComp.inventoryId;
         for (ResourceType value : ResourceType.values())
             structureSystem.putUnsafe(value, 500, cloudStorageEntity);
     }

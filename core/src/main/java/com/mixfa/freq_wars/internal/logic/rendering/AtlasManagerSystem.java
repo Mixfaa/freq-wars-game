@@ -28,7 +28,8 @@ public class AtlasManagerSystem extends EntitySystem {
         TRANSMITTER("transmitter"),
         HEALER("healer"),
         EVIL_CORE("evil"),
-        JAMMER("jammer"),;
+        JAMMER("jammer"),
+        ;
 
         private final String textureName;
     }
@@ -46,7 +47,7 @@ public class AtlasManagerSystem extends EntitySystem {
     public TextureComponent getComponentFor(Texture texture) {
         return textureCache.computeIfAbsent(
                 texture,
-                (text) -> new TextureComponent(findRegion(text.getTextureName()))
+                (text) -> new TextureComponent(findRegion(text.getTextureName()), texture)
         );
     }
 

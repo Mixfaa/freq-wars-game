@@ -30,9 +30,6 @@ public class NSDataManager implements RenderableMenu {
     private final ImString selectedDataNameField = new ImString();
     private final ImDouble selectedDataNumberField = new ImDouble();
     private final ImString selectedDataStringField = new ImString();
-    private final ImInt selectedDataEnumOption = new ImInt();
-    private final ImString selectedDataEnumClassField = new ImString();
-    private String[] selectedDataEnumValues = null;
     private final Queue<NetworkStructData> dataToRemove = new ArrayDeque<>();
 
     public NSDataManager(int x, int y, SystemsContainer sc) {
@@ -43,9 +40,7 @@ public class NSDataManager implements RenderableMenu {
 
     private void resetSelected(NetworkStructData data) {
         selectedData = data;
-        selectedDataEnumClassField.set("");
         selectedDataNameField.set(data == null ? "" : data.name());
-        selectedDataEnumValues = null;
     }
 
     private void resetAddDataMenu() {
@@ -147,52 +142,10 @@ public class NSDataManager implements RenderableMenu {
                     if (ImGui.inputDouble("value", selectedDataNumberField))
                         numberData.setValue(selectedDataNumberField.get());
                 }
-                case NetworkStructData.ObjectData objectData -> {
-                    ImGui.text("Object value:");
-                    ImGui.sameLine();
-                    ImGui.text(objectData.name());
-                }
                 case NetworkStructData.StringData stringData -> {
                     selectedDataStringField.set(stringData.getValue());
                     if (ImGui.inputText("value", selectedDataStringField))
                         stringData.setValue(selectedDataStringField.get());
-                }
-                case NetworkStructData.EnumData enumData -> {
-                    var value = enumData.getValue();
-                    var values = enumData.getValues();
-
-                    if (values != null) {
-                        if (selectedDataEnumValues == null)
-                            selectedDataEnumValues = Arrays.stream(enumData.getValues()).map(String::valueOf).toArray(String[]::new);
-
-
-                        for (int i = 0; i < values.length; i++)
-                            if (value == values[i])
-                                selectedDataEnumOption.set(i);
-
-                        if (ImGui.combo("value", selectedDataEnumOption, selectedDataEnumValues)) {
-                            enumData.setValue(enumData.getValues()[selectedDataEnumOption.get()]);
-                        }
-                    }
-                    if (ImGui.collapsingHeader("set availiable values")) {
-                        ImGui.inputText("Enter Enum class", selectedDataEnumClassField);
-
-                        if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || ImGui.button("try load")) {
-                            var enumName = selectedDataEnumClassField.get();
-                            System.out.println(enumName);
-                            try {
-                                Class<?> clazz = Class.forName(enumName);
-
-                                if (clazz.isEnum()) {
-                                    Object[] constants = clazz.getEnumConstants();
-                                    enumData.setValues(constants);
-                                }
-                            } catch (ClassNotFoundException e) {
-                                e.printStackTrace();
-                            }
-                        }
-                    }
-
                 }
                 case NetworkStructData.ResourceData resourceConsumerData -> {
                     ImGui.text("Consuming resources:");
@@ -209,15 +162,12 @@ public class NSDataManager implements RenderableMenu {
                     ImGui.text(Utils.makeEnabledNodesString(isInverted));
                     for (var port : structCmp.structControl.ports()) {
                         var contains = connectionSelectData.getSelectedConnections().contains(port);
-                        if (ImGui.checkbox(port.name(), contains)) {
+                        if (ImGui.checkbox(port.name(), contains))
                             if (contains)
                                 connectionSelectData.getSelectedConnections().remove(port);
                             else
                                 connectionSelectData.getSelectedConnections().add(port);
-                        }
-
                     }
-
                 }
                 default -> ImGui.text("Undefined");
             }

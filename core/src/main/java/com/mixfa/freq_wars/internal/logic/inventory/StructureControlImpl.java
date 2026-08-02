@@ -6,6 +6,7 @@ import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.PortsImpl;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
@@ -15,6 +16,7 @@ import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceCon
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -22,14 +24,14 @@ import lombok.experimental.Accessors;
 import java.util.*;
 
 @Accessors(fluent = true)
+@Setter
 public class StructureControlImpl implements StructureControl {
     public final Entity entity;
     private final StructureSystem structureSystem;
     public final Map<PacketReceivedHandler, Boolean> onTokenReceived = new HashMap<>();
 
-    private final PortsImpl ports = new PortsImpl(this);
+    private final PortsImpl ports;
     private final List<NetworkStructData> data = new ArrayList<>();
-    @Setter
     @Getter
     private int flags = 0;
     private final NetworkModel networkModel;
@@ -44,6 +46,8 @@ public class StructureControlImpl implements StructureControl {
         var posCmp = PositionComponent.mapper.get(entity);
         this.x = posCmp.tilePosX();
         this.y = posCmp.tilePosY();
+
+        this.ports = new PortsImpl(Flags.extractId(entity.flags));
     }
 
     @Override
@@ -90,18 +94,18 @@ public class StructureControlImpl implements StructureControl {
 
     @Override
     public boolean isHealthy() {
-        var healthCmp = HealthComponent.mapper.get(entity());
+        var healthCmp = HealthComponent.mapper.get(entity);
         return healthCmp == null || healthCmp.isWorking();
     }
 
     @Override
     public StructureType structureType() {
-        return StructureComponent.mapper.get(entity()).type;
+        return StructureComponent.mapper.get(entity).type;
     }
 
     @Override
     public NetworkStructureLevel structureLevel() {
-        return StructureComponent.mapper.get(entity()).level;
+        return StructureComponent.mapper.get(entity).level;
     }
 
     @Override
@@ -120,7 +124,7 @@ public class StructureControlImpl implements StructureControl {
 
     @Override
     public int id() {
-        return StructureComponent.mapper.get(entity).inventoryId;
+        return Flags.extractId(entity.flags);
     }
 
     @Override

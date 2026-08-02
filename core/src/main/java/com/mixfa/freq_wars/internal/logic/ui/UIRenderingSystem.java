@@ -6,9 +6,10 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector3;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
@@ -18,6 +19,7 @@ import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
+import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
@@ -35,7 +37,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 public class UIRenderingSystem extends EntitySystem {
     private final ImGuiImplGlfw imGuiGlfw;
@@ -84,7 +85,11 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(10, "NSData manager", (x, y) -> this.renderableMenu = new NSDataManager(x, y, sc)),
                 new ContextMenuOption(11, "Packet handler menu", (x, y) -> this.renderableMenu = new PacketHandlerMenu(x, y, sc)),
                 new ContextMenuOption(12, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc)),
-                new ContextMenuOption(13, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc))
+                new ContextMenuOption(13, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc)),
+                new ContextMenuOption(14, "save", (x, y) -> {
+                    sc.serializationSystem().save();
+                    sc.serializationSystem().restore();
+                })
         ));
         private final ImString optionText = new ImString();
 
@@ -179,6 +184,7 @@ public class UIRenderingSystem extends EntitySystem {
             StructureSystem structureSystem,
             MapSystem mapSystem,
             GroupSystem groupSystem,
+            SerializationSystem serializationSystem,
             NetworkModel networkModel
     ) {
         super(1000);
@@ -192,6 +198,7 @@ public class UIRenderingSystem extends EntitySystem {
                 mapSystem,
                 groupSystem,
                 networkModel,
+                serializationSystem,
                 errorDisplay
         );
     }

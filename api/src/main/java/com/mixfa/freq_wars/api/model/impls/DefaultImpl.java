@@ -9,9 +9,6 @@ import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
 import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
-import java.util.HashSet;
-import java.util.Set;
-
 public final class DefaultImpl {
     private DefaultImpl() {
     }
@@ -56,6 +53,7 @@ public final class DefaultImpl {
 
             return PacketReceivedResult.SKIPPED;
         }
+
     }
 
     private static class CloudStorageRouter implements Structure, PacketReceivedHandler {

@@ -1,0 +1,22 @@
+package com.mixfa.freq_wars.internal.logic.serialization.serializer;
+
+import com.esotericsoftware.kryo.Kryo;
+import com.esotericsoftware.kryo.Serializer;
+import com.esotericsoftware.kryo.io.Input;
+import com.esotericsoftware.kryo.io.Output;
+import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
+import com.mixfa.freq_wars.internal.logic.rendering.component.TextureComponent;
+import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
+
+public class TextureSerializer extends Serializer<TextureComponent> {
+    @Override
+    public void write(Kryo kryo, Output output, TextureComponent object) {
+        output.writeInt(object.texture.ordinal());
+    }
+
+    @Override
+    public TextureComponent read(Kryo kryo, Input input, Class<? extends TextureComponent> type) {
+        var texture = AtlasManagerSystem.Texture.values()[input.readInt()];
+        return SerializationSupport.instance.atlasManagerSystem().getComponentFor(texture);
+    }
+}
