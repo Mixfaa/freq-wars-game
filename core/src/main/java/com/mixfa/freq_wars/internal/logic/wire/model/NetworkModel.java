@@ -1,12 +1,12 @@
 package com.mixfa.freq_wars.internal.logic.wire.model;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Queue;
+import java.util.*;
 
+import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
+import com.badlogic.ashley.core.EntityListener;
+import com.badlogic.ashley.core.Family;
+import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.carrotsearch.hppc.IntStack;
@@ -25,15 +25,22 @@ import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.Getter;
 
 @Getter
-public final class NetworkModel extends LogicEntitySystem {
-    private final List<StructureControlImpl> nodes = new ArrayList<>();
-    private final List<StructureControlImpl> table = Collections.unmodifiableList(nodes);
+public final class NetworkModel extends LogicEntitySystem implements EntityListener {
     private final Pool<TransferRequest> transferRequestPool = new DefaultPool<>(TransferRequest::new);
     private final Queue<TransferRequest> transferRequestQueue = new ArrayDeque<>();
     private final Queue<TransferRequest> untransferedRequestQueue = new ArrayDeque<>();
 
+    private final Set<StructureControlImpl> structureControls = Collections.newSetFromMap(new WeakHashMap<>());
     private final ObjectFloatHashMap<StructureControlImpl> nodeLastSendTime = new ObjectFloatHashMap<>();
     private float totalTime = 0;
+
+    private static final Family structureComponentFamily = Family.all(StructureComponent.class).get();
+
+
+    @Override
+    public void addedToEngine(Engine engine) {
+        engine.addEntityListener(structureComponentFamily, this);
+    }
 
     @Override
     public void processLogic(float deltaTime) {
@@ -77,15 +84,16 @@ public final class NetworkModel extends LogicEntitySystem {
         transferRequestQueue.add(request);
     }
 
-    public StructureControlImpl addNode(StructureControlImpl structureControl) {
-        nodes.add(structureControl);
-        return structureControl;
+
+    public Set<StructureControlImpl> getNodes() {
+        return structureControls;
     }
 
     public void removeNode(StructureControlImpl node) {
-        for (var nd : nodes)
-            nd.ports().disconnect(node);
-        nodes.remove(node);
+        for (var ent : getEngine().getEntitiesFor(structureComponentFamily)) {
+            var nd = StructureComponent.mapper.get(ent);
+            nd.ports.disconnect(node);
+        }
     }
 
     public void connectNodes(StructureControlImpl node1, StructureControlImpl node2) {
@@ -96,5 +104,17 @@ public final class NetworkModel extends LogicEntitySystem {
     public void disconnectNodes(StructureControlImpl node1, StructureControlImpl node2) {
         node1.ports().disconnect(node2);
         node2.ports().disconnect(node1);
+    }
+
+    @Override
+    public void entityAdded(Entity entity) {
+        var control = StructureComponent.mapper.get(entity).structControl;
+        structureControls.add(control);
+    }
+
+    @Override
+    public void entityRemoved(Entity entity) {
+        var control = StructureComponent.mapper.get(entity).structControl;
+        structureControls.remove(control);
     }
 }

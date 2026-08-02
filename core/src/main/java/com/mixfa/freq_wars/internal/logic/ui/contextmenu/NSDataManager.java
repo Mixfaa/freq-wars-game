@@ -161,12 +161,12 @@ public class NSDataManager implements RenderableMenu {
 
                     ImGui.text(Utils.makeEnabledNodesString(isInverted));
                     for (var port : structCmp.structControl.ports()) {
-                        var contains = connectionSelectData.getSelectedConnections().contains(port);
+                        var contains = connectionSelectData.getSelectedConnections().contains(port.id());
                         if (ImGui.checkbox(port.name(), contains))
                             if (contains)
-                                connectionSelectData.getSelectedConnections().remove(port);
+                                connectionSelectData.getSelectedConnections().remove(port.id());
                             else
-                                connectionSelectData.getSelectedConnections().add(port);
+                                connectionSelectData.getSelectedConnections().add(port.id());
                     }
                 }
                 default -> ImGui.text("Undefined");

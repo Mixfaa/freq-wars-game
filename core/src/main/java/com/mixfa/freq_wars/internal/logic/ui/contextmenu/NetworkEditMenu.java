@@ -138,7 +138,6 @@ public class NetworkEditMenu implements RenderableMenu {
                     }
                 }
             }
-
             NodeEditor.endNode();
         }
 

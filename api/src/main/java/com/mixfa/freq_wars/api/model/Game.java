@@ -8,8 +8,6 @@ import java.util.List;
 public interface Game {
     void putToCloudStorage(ResourceToken ot);
 
-    List<? extends StructureControl> getTable();
-
     <T extends Structure> T deployProcessor(int x, int y, StructureCreators.Processor<T> processorCreator);
 
     <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> minerCreator);

@@ -43,9 +43,6 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         engine.addEntityListener(family, this);
     }
 
-    public StructureControlImpl addToNetwork(StructureControlImpl structureControl) {
-        return networkModel.addNode(structureControl);
-    }
 
     public void upgradeStructure(Entity ent) {
         var structCmp = StructureComponent.mapper.get(ent);
@@ -55,7 +52,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     public StructureComponent createComponent(Entity ent, StructureControlImpl inventory,
                                               StructureType type) {
         assert inventory.entity == ent;
-        return new StructureComponent(type, inventory, this);
+        return new StructureComponent(type, inventory);
     }
 
     public Map<ResourceType, Long> resourcesOf(Entity entity) {

@@ -43,7 +43,7 @@ public class PortsImpl implements Ports<StructureControlImpl> {
     private static void addPort(Entity[] ports, Entity node) {
         for (int i = 0; i < ports.length; i++) {
             var p = ports[i];
-            if (p == null) {
+            if (p == null || p == node) {
                 ports[i] = node;
                 return;
             }
@@ -63,7 +63,7 @@ public class PortsImpl implements Ports<StructureControlImpl> {
 
     @Override
     public void connect(StructureControlImpl node) {
-        if (!hasFreePorts() || !node.ports().hasFreePorts())
+        if (!hasFreePorts())
             throw new GameException("No free ports");
 
         addPort(ports, node.entity);

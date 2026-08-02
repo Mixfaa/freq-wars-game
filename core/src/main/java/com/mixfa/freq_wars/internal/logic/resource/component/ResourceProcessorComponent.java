@@ -46,7 +46,7 @@ public class ResourceProcessorComponent implements Component {
     }
 
     public ResourceProcessorComponent(Entity entity, ResourceProcessingSystem system) {
-        this.resourceProcessingUnit = new ResourceProcessingUnitImpl(entity, this, system);
+        this.resourceProcessingUnit = new ResourceProcessingUnitImpl(this);
     }
 
     public static final ComponentMapper<ResourceProcessorComponent> mapper = ComponentMapper.getFor(ResourceProcessorComponent.class);

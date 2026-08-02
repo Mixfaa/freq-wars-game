@@ -34,8 +34,7 @@ public class StructureComponent implements Component {
             List<NetworkStructData> data,
             Map<ResourceType, Long> resources,
             Map<PacketReceivedHandler, Boolean> onTokenReceived,
-            NetworkStructureLevel level,
-            StructureSystem structureSystem
+            NetworkStructureLevel level
     ) {
         this.type = type;
         this.structControl = structControl;
@@ -44,22 +43,18 @@ public class StructureComponent implements Component {
         this.data = data;
         this.resources = resources;
         this.level = level;
-
-        structureSystem.addToNetwork(structControl);
     }
 
     public StructureComponent(
             StructureType type,
-            StructureControlImpl structControl,
-            StructureSystem structureSystem
+            StructureControlImpl structControl
     ) {
         this(type, structControl,
                 new PortsImpl(),
                 new ArrayList<>(),
                 new HashMap<>(),
                 new HashMap<>(),
-                NetworkStructureLevel.LEVEL_1,
-                structureSystem);
+                NetworkStructureLevel.LEVEL_1);
     }
 
     public static final ComponentMapper<StructureComponent> mapper = ComponentMapper.getFor(StructureComponent.class);

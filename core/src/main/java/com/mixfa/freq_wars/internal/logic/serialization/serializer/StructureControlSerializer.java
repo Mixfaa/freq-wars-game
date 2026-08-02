@@ -11,6 +11,7 @@ import com.mixfa.freq_wars.internal.logic.core.PortsImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
 import java.util.Date;
@@ -31,6 +32,12 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         var serializationSupport = SerializationSupport.instance;
 
         var ent = serializationSupport.findById(input.readInt());
+        assert ent != null;
+
+        var structureCmp = StructureComponent.mapper.get(ent);
+        if (structureCmp != null)
+            return structureCmp.structControl;
+
         var networkModel = serializationSupport.getSystem(NetworkModel.class);
         var structSystem = serializationSupport.getSystem(StructureSystem.class);
 

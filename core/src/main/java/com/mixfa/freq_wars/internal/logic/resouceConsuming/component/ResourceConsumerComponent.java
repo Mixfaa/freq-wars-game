@@ -8,11 +8,12 @@ import com.mixfa.freq_wars.api.model.TickClock;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 
 public class ResourceConsumerComponent implements Component {
     public final Entity entity;
-    public final EnumMap<ResourceType, Long> resources = new EnumMap<>(ResourceType.class);
+    public final Map<ResourceType, Long> resources = new HashMap<>();
     public TickClock clock;
     public boolean isSuspended = false;
     public final StructureSystem structureSystem;

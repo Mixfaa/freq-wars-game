@@ -17,6 +17,7 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -67,8 +68,7 @@ public class StructureComponentSerializer extends Serializer<StructureComponent>
                 (List<NetworkStructData>) data,
                 (Map<ResourceType, Long>) resources,
                 (Map<PacketReceivedHandler, Boolean>) onTokenReceived,
-                level,
-                serializationSupport.getSystem(StructureSystem.class)
+                level
         );
 
     }

@@ -8,6 +8,5 @@ public class TransmitterComponent implements Component {
 
     public TransmitterComponent() {}
 
-    public static final ComponentMapper<TransmitterComponent> mapper = ComponentMapper
-            .getFor(TransmitterComponent.class);
+    public static final ComponentMapper<TransmitterComponent> mapper = ComponentMapper.getFor(TransmitterComponent.class);
 }

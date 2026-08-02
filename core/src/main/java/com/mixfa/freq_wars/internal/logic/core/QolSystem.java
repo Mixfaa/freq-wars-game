@@ -8,6 +8,9 @@ import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class QolSystem extends LogicEntitySystem implements EntityListener {
     public QolSystem() {
 
@@ -23,7 +26,7 @@ public class QolSystem extends LogicEntitySystem implements EntityListener {
         var structCmp = StructureComponent.mapper.get(entity);
         var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(entity);
 
-        structCmp.structControl.data().add(new NetworkStructData.ResourceData("Resource Consumer data", resourceConsumerCmp.resources.keySet()));
+        structCmp.structControl.data().add(new NetworkStructData.ResourceData("Resource Consumer data", new HashSet<>(resourceConsumerCmp.resources.keySet())));
     }
 
     @Override

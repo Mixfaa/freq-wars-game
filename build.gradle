@@ -75,6 +75,7 @@ subprojects {
 
 project(":api") {
     dependencies {
+        implementation("com.carrotsearch:hppc:0.10.0")
         implementation("org.apache.commons:commons-collections4:4.5.0")
         implementation("org.apache.commons:commons-lang3:3.20.0")
         compileOnly("org.projectlombok:lombok:1.18.46")
@@ -89,6 +90,7 @@ project(":core") {
     dependencies {
         implementation project(":api")
 
+        implementation("de.javakaffee:kryo-serializers:0.45")
 
         implementation("org.reflections:reflections:0.10.2")
         implementation("com.github.javafaker:javafaker:1.0.2")

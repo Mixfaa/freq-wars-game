@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.api.model.nsdata;
 
+import com.carrotsearch.hppc.IntHashSet;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceType;
@@ -49,7 +50,6 @@ public interface NetworkStructData {
             super(name);
         }
     }
-
 
     @Getter
     @Setter
@@ -101,14 +101,14 @@ public interface NetworkStructData {
     class ConnectionSelectData extends NetworkStructDataImpl implements NetworkStructData {
         @Setter
         private boolean isInverted = true;
-        private final Set<StructureControl> selectedConnections = Collections.newSetFromMap(new WeakHashMap<>());
+        private final IntHashSet selectedConnections = new IntHashSet();
 
         public boolean isDisabled(StructureControl structure) {
             return !isEnabled(structure);
         }
 
         public boolean isEnabled(StructureControl structure) {
-            return isInverted != selectedConnections.contains(structure);
+            return isInverted != selectedConnections.contains(structure.id());
         }
 
         public ConnectionSelectData(String name) {

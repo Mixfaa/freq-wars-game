@@ -16,7 +16,6 @@ import java.util.*;
 public class GameImpl implements Game {
     private final CloudStorageSystem cloudStorageSystem;
     private final MapSystem mapSystem;
-    private final NetworkModel networkModel;
     private final StructureUpdateSystem structureUpdate;
 
     private final Set<OnTickListener> onTickListeners = Collections.newSetFromMap(new WeakHashMap<>());
@@ -24,18 +23,12 @@ public class GameImpl implements Game {
     public GameImpl(Engine eng) {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
         mapSystem = eng.getSystem(MapSystem.class);
-        networkModel = eng.getSystem(NetworkModel.class);
         structureUpdate = eng.getSystem(StructureUpdateSystem.class);
     }
 
     @Override
     public void putToCloudStorage(ResourceToken ot) {
         cloudStorageSystem.putToStorage(ot);
-    }
-
-    @Override
-    public List<? extends StructureControl> getTable() {
-        return networkModel.getTable();
     }
 
     @Override

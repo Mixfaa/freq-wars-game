@@ -90,9 +90,9 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(13, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc)),
                 new ContextMenuOption(14, "save", (x, y) -> {
                     sc.serializationSystem().save();
-                    sc.serializationSystem().restore();
                 }),
                 new ContextMenuOption(14, "restore1", (x, y) -> {
+                    sc.serializationSystem().restore();
                     sc.serializationSystem().restore2();
                 }),
                 new ContextMenuOption(14, "restore2", (x, y) -> {

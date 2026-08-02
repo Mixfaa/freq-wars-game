@@ -32,14 +32,6 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
 
     }
 
-    public void setConversion(Entity entity, ResourceConvertion conversion) {
-        ResourceProcessorComponent.mapper.get(entity).setResourceConversion(conversion);
-    }
-
-    public ResourceConvertion getConversion(Entity entity) {
-        return ResourceProcessorComponent.mapper.get(entity).resourceConvertion();
-    }
-
     public void upgradeProcessor(Entity entity) {
         var resourceProcessorComp = ResourceProcessorComponent.mapper.get(entity);
         var nextLevel = resourceProcessorComp.level().nextLevel();

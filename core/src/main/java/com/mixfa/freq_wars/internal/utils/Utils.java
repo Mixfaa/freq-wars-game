@@ -3,17 +3,18 @@ package com.mixfa.freq_wars.internal.utils;
 
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
+import java.lang.reflect.InvocationHandler;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
-import java.util.Random;
-import java.util.Set;
+import java.util.*;
 
 import javax.lang.model.element.ElementKind;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector2;
+import com.esotericsoftware.kryo.Kryo;
+import com.esotericsoftware.kryo.serializers.ImmutableCollectionsSerializers;
 import com.github.javafaker.Faker;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
@@ -28,6 +29,8 @@ import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import de.javakaffee.kryoserializers.*;
+import de.javakaffee.kryoserializers.guava.*;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 
@@ -300,5 +303,23 @@ public class Utils {
             if (token.inventoryId() != inventoryId)
                 throw new GameException("Token does not belong to this inventory");
         }
+    }
+
+    public static void registerKryoSerializers(Kryo kryo) {
+        ImmutableCollectionsSerializers.registerSerializers(kryo);
+        UnmodifiableCollectionsSerializer.registerSerializers(kryo);
+        SynchronizedCollectionsSerializer.registerSerializers( kryo );
+
+//        kryo.register( Arrays.asList( "" ).getClass(), new ArraysAsListSerializer() );
+//        kryo.register( Collections.EMPTY_LIST.getClass(), new CollectionsEmptyListSerializer() );
+//        kryo.register( Collections.EMPTY_MAP.getClass(), new CollectionsEmptyMapSerializer() );
+//        kryo.register( Collections.EMPTY_SET.getClass(), new CollectionsEmptySetSerializer() );
+//        kryo.register( Collections.singletonList( "" ).getClass(), new CollectionsSingletonListSerializer() );
+//        kryo.register( Collections.singleton( "" ).getClass(), new CollectionsSingletonSetSerializer() );
+//        kryo.register( Collections.singletonMap( "", "" ).getClass(), new CollectionsSingletonMapSerializer() );
+//        kryo.register( GregorianCalendar.class, new GregorianCalendarSerializer() );
+//        kryo.register( InvocationHandler.class, new JdkProxySerializer() );
+//        UnmodifiableCollectionsSerializer.registerSerializers( kryo );
+
     }
 }

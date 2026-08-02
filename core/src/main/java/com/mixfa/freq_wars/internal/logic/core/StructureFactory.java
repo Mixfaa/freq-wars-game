@@ -16,7 +16,6 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.radius.RadiusComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
@@ -79,7 +78,6 @@ public final class StructureFactory {
         ent.add(HealthComponent.forStructure());
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
         ent.add(dmgCmp);
-        ent.add(new RadiusComponent(() -> dmgCmp.maxRadius));
 
         var jammerController = new JammerControlUnitImpl(ent, dmgCmp, damageSystem);
         var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
@@ -109,7 +107,6 @@ public final class StructureFactory {
         ent.add(HealthComponent.forStructure());
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
         ent.add(healingCmp);
-        ent.add(new RadiusComponent(() -> healingCmp.radius));
         ent.add(NameComponent.fakeHealerName());
         var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
         ent.add(structureSystem.createComponent(ent, inventory, StructureType.DEFENCE));
@@ -182,7 +179,6 @@ public final class StructureFactory {
         ent.add(HealthComponent.forStructure());
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.TRANSMITTER));
         ent.add(NameComponent.fakeTransmitterName());
-        ent.add(RadiusComponent.inTiles(TransmitterComponent.RADIUS_TILES));
 
         var inv = new StructureControlImpl(ent, networkModel, structureSystem);
         ent.add(structureSystem.createComponent(ent, inv, StructureType.TRANSMITTER));
