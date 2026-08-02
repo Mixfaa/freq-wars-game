@@ -144,7 +144,6 @@ public class Main extends ApplicationAdapter {
         gameImpl = new GameImpl(engine);
         GameCtx.initialize(gameImpl, webSocketLogger);
         StructureFactory.initialize(engine);
-        EntityLookup.instance.init(engine);
 
         codeExecSystem.initVariables();
     }

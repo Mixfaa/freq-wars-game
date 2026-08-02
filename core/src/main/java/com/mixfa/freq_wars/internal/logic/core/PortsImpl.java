@@ -4,30 +4,25 @@ import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.Ports;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
-import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Arrays;
 import java.util.Iterator;
 
 @RequiredArgsConstructor
 public class PortsImpl implements Ports<StructureControlImpl> {
-    private final int thisNodeId;
-    private final int[] ports = new int[10];
-
-    {
-        Arrays.fill(ports, -1);
-    }
+    private final StructureControlImpl thisNode;
+    private final StructureControlImpl[] ports = new StructureControlImpl[10];
 
     @Override
     public int size() {
         int size = 0;
-        for (var port : ports)
-            if (port != -1)
+        for (StructureControlImpl port : ports)
+            if (port != null)
                 ++size;
         return size;
     }
+
 
     @Override
     public boolean isEmpty() {
@@ -39,23 +34,23 @@ public class PortsImpl implements Ports<StructureControlImpl> {
         return size() < ports.length;
     }
 
-    private static void addPort(int[] ports, int nodeId) {
+    private static void addPort(StructureControlImpl[] ports, StructureControlImpl node) {
         for (int i = 0; i < ports.length; i++) {
             var p = ports[i];
-            if (p == -1) {
-                ports[i] = nodeId;
+            if (p == null) {
+                ports[i] = node;
                 return;
             }
         }
     }
 
-    private static void removeNode(int[] ports, int nodeId) {
-        if (nodeId == -1) return;
+    private static void removeNode(StructureControlImpl[] ports, StructureControlImpl node) {
+        if (node == null) return;
 
         for (int i = 0; i < ports.length; i++) {
             var p = ports[i];
-            if (p == nodeId)
-                ports[i] = -1;
+            if (p == node)
+                ports[i] = null;
         }
     }
 
@@ -65,20 +60,20 @@ public class PortsImpl implements Ports<StructureControlImpl> {
         if (!hasFreePorts() || !node.ports().hasFreePorts())
             throw new GameException("No free ports");
 
-        addPort(ports, node.id());
-        addPort(node.ports().ports, thisNodeId);
+        addPort(ports, node);
+        addPort(node.ports().ports, thisNode);
     }
 
     @Override
     public void disconnect(StructureControlImpl node) {
-        removeNode(ports, node.id());
-        removeNode(node.ports().ports, thisNodeId);
+        removeNode(ports, node);
+        removeNode(node.ports().ports, thisNode);
     }
 
     @Override
     public boolean contains(StructureControlImpl node) {
         for (var port : ports) {
-            if (port == node.id())
+            if (port == node)
                 return true;
         }
         return false;
@@ -86,31 +81,30 @@ public class PortsImpl implements Ports<StructureControlImpl> {
 
     @Override
     public StructureControlImpl get(int index) {
-        return StructureComponent.mapper.get(
-                EntityLookup.instance.get(ports[index])
-        ).structControl;
+        return ports[index];
     }
 
     @NotNull
     @Override
     public Iterator<StructureControlImpl> iterator() {
         return new Iterator<>() {
+
             private int index = 0;
 
             @Override
             public boolean hasNext() {
-                while (index < ports.length && ports[index] != -1)
+                while (index < ports.length && ports[index] == null) {
                     index++;
+                }
                 return index < ports.length;
             }
 
             @Override
             public StructureControlImpl next() {
-                if (!hasNext())
+                if (!hasNext()) {
                     throw new java.util.NoSuchElementException();
-                return StructureComponent.mapper.get(
-                        EntityLookup.instance.get(ports[index++])
-                ).structControl;
+                }
+                return ports[index++];
             }
         };
     }

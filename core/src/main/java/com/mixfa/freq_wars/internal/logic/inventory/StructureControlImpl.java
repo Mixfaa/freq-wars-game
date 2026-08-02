@@ -47,7 +47,7 @@ public class StructureControlImpl implements StructureControl {
         this.x = posCmp.tilePosX();
         this.y = posCmp.tilePosY();
 
-        this.ports = new PortsImpl(Flags.extractId(entity.flags));
+        this.ports = new PortsImpl(this);
     }
 
     @Override
