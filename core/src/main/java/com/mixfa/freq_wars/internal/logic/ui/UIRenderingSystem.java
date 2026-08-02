@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector3;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.mixfa.freq_wars.api.model.Game;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
@@ -91,12 +92,14 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(14, "save", (x, y) -> {
                     sc.serializationSystem().save();
                 }),
-                new ContextMenuOption(14, "restore1", (x, y) -> {
+                new ContextMenuOption(14, "restore", (x, y) -> {
+                    GameCtx.instance().addTask(() -> {
+                        sc.serializationSystem().restore();
+                        sc.serializationSystem().restore2();
+
+                        GameCtx.instance().addTask(() -> sc.serializationSystem().restore3());
+                    });
                     sc.serializationSystem().restore();
-                    sc.serializationSystem().restore2();
-                }),
-                new ContextMenuOption(14, "restore2", (x, y) -> {
-                    sc.serializationSystem().restore3();
                 })
         ));
         private final ImString optionText = new ImString();

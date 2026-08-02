@@ -31,5 +31,8 @@ public interface Game {
     void removeStructure(int x, int y);
 
     void registerWeakOnTickListener(OnTickListener listener);
+
     void unregisterWeakOnTickListener(OnTickListener listener);
+
+    void addTask(Runnable task);
 }

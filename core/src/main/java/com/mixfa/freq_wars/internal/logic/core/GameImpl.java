@@ -18,6 +18,8 @@ public class GameImpl implements Game {
     private final MapSystem mapSystem;
     private final StructureUpdateSystem structureUpdate;
 
+    private final Queue<Runnable> tasks = new LinkedList<>();
+
     private final Set<OnTickListener> onTickListeners = Collections.newSetFromMap(new WeakHashMap<>());
 
     public GameImpl(Engine eng) {
@@ -123,7 +125,16 @@ public class GameImpl implements Game {
         onTickListeners.remove(listener);
     }
 
+    @Override
+    public void addTask(Runnable task) {
+        tasks.add(task);
+    }
+
     public void onTick(float deltaTime) {
+        while (!tasks.isEmpty()) {
+            tasks.poll().run();
+        }
+
         for (OnTickListener listener : onTickListeners) {
             try {
                 listener.onTick(deltaTime);

@@ -4,5 +4,3 @@ TODO:
 добавить больше дефолтных имплементаций
 
 maybe modules like gzip, encrypter, duplicator
-
-сделать сохранение игры

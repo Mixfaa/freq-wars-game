@@ -177,6 +177,10 @@ public final class DefaultImpl {
         return (a1, _) -> new NopRouter(a1);
     }
 
+    @RegisterStructureCreator(name = "On demand processor")
+    public static StructureCreators.Processor<?> onDemandProcessor() {
+        return (a1, _) -> new OnDemandRouter(a1);
+    }
 
     @RegisterPacketHandler(name = "On demand router")
     public static PacketHandlerCreator onDemandPacketHandler() {

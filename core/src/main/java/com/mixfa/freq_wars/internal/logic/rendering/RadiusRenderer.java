@@ -6,16 +6,19 @@ import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.mixfa.freq_wars.api.model.GameConstants;
+import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealingComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 
 public class RadiusRenderer extends IteratingSystem {
     private final OrthographicCamera camera;
     private final ShapeRenderer shapeRenderer;
 
     public RadiusRenderer(OrthographicCamera camera, ShapeRenderer shapeRenderer) {
-        super(Family.all(PositionComponent.class).one(DamageComponent.class, HealingComponent.class).get(), 2);
+        super(Family.all(PositionComponent.class).one(DamageComponent.class, HealingComponent.class, TransmitterComponent.class).get(), 2);
         this.camera = camera;
         this.shapeRenderer = shapeRenderer;
     }
@@ -33,13 +36,16 @@ public class RadiusRenderer extends IteratingSystem {
         var pos = PositionComponent.mapper.get(entity);
         var damage = DamageComponent.mapper.get(entity);
         var healing = HealingComponent.mapper.get(entity);
-
+        var transmitter = TransmitterComponent.mapper.get(entity);
         if (damage != null) {
             shapeRenderer.setColor(Color.RED);
             shapeRenderer.circle(pos.x, pos.y, damage.maxRadius);
         } else if (healing != null) {
             shapeRenderer.setColor(Color.GREEN);
             shapeRenderer.circle(pos.x, pos.y, healing.radius);
+        } else if (transmitter != null) {
+            shapeRenderer.setColor(Color.BROWN);
+            shapeRenderer.circle(pos.x, pos.y, TransmitterComponent.RADIUS_TILES * GameConstants.TILE_HEIGHT);
         }
     }
 }

@@ -21,7 +21,6 @@ public class StructureCreateMenu implements RenderableMenu {
     private final List<StructureImplOptions.DefaultImplOption> availiableImpls;
     private int implIndex = 0;
 
-
     public StructureCreateMenu(SystemsContainer sc, int x, int y, StructureImplOptions.Type type) {
         this.sc = sc;
         this.x = x;
