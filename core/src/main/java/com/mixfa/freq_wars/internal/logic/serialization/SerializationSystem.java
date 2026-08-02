@@ -10,6 +10,7 @@ import com.esotericsoftware.kryo.util.DefaultInstantiatorStrategy;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
+import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
@@ -41,7 +42,6 @@ public class SerializationSystem extends EntitySystem {
         var structControlSerializer = new StructureControlSerializer();
         addDefaultSerializer(StructureControlImpl.class, structControlSerializer);
         addDefaultSerializer(StructureControl.class, structControlSerializer);
-
         addDefaultSerializer(ResourceConsumerComponent.class, new ResourceConsumerCompSerializer());
         setInstantiatorStrategy(new DefaultInstantiatorStrategy(new StdInstantiatorStrategy()));
         register(PositionComponent.class);
@@ -72,6 +72,7 @@ public class SerializationSystem extends EntitySystem {
 
         try {
             try (var output = new Output(new FileOutputStream("save.px"))) {
+                output.writeInt(EntityFactory.idSequence);
                 output.writeInt(entities.size());
                 for (Entity entity : entities)
                     output.writeInt(entity.flags);
@@ -96,16 +97,16 @@ public class SerializationSystem extends EntitySystem {
     public void restore2() {
         try {
             try (var input = new Input(new FileInputStream("save.px"))) {
+                var idSeq = input.readInt();
+                EntityFactory.recover(idSeq);
                 var size = input.readInt();
                 for (int i = 0; i < size; i++) {
                     var flags = input.readInt();
                     var entity = new Entity();
                     entity.flags = flags;
-
                     getEngine().addEntity(entity);
                 }
             }
-
         } catch (Exception ex) {
             ex.printStackTrace();
         }
@@ -114,6 +115,7 @@ public class SerializationSystem extends EntitySystem {
     public void restore3() {
         try {
             try (var input = new Input(new FileInputStream("save.px"))) {
+                input.readInt();
                 var size = input.readInt();
                 for (int i = 0; i < size; i++)
                     input.readInt();

@@ -35,4 +35,10 @@ public interface Game {
     void unregisterWeakOnTickListener(OnTickListener listener);
 
     void addTask(Runnable task);
+
+    void registerCreator(String name, StructureCreators.Processor<?> processorCreator);
+
+    void registerCreator(String name, StructureCreators.SimpleStructure<?> structureCreator);
+
+    void registerCreator(String name, StructureCreators.Jammer<?> jammerCreator);
 }

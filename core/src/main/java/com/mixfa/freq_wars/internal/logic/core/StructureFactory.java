@@ -103,10 +103,9 @@ public final class StructureFactory {
                         Map.of(ResourceType.EXECUTABLE_CODE, 10L),
                         structureSystem)
         );
-        var healingCmp = new HealingComponent(10, 32 * 10);
         ent.add(HealthComponent.forStructure());
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
-        ent.add(healingCmp);
+        ent.add(new HealingComponent(10, 32 * 10));
         ent.add(NameComponent.fakeHealerName());
         var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
         ent.add(structureSystem.createComponent(ent, inventory, StructureType.DEFENCE));

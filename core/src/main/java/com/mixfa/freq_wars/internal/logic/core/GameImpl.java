@@ -6,6 +6,7 @@ import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.OnTickListener;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
+import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
@@ -128,6 +129,21 @@ public class GameImpl implements Game {
     @Override
     public void addTask(Runnable task) {
         tasks.add(task);
+    }
+
+    @Override
+    public void registerCreator(String name, StructureCreators.Processor<?> processorCreator) {
+        StructureImplOptions.registerCreator(name, processorCreator);
+    }
+
+    @Override
+    public void registerCreator(String name, StructureCreators.SimpleStructure<?> structureCreator) {
+        StructureImplOptions.registerCreator(name, structureCreator);
+    }
+
+    @Override
+    public void registerCreator(String name, StructureCreators.Jammer<?> jammerCreator) {
+        StructureImplOptions.registerCreator(name, jammerCreator);
     }
 
     public void onTick(float deltaTime) {

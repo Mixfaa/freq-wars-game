@@ -26,7 +26,6 @@ public class TickClock {
     }
 
     public static final int duration2sec = 120;
-
     public static TickClock default2secTimer() {
         return new TickClock(duration2sec);
     }

@@ -1,14 +1,20 @@
 package com.mixfa.freq_wars.internal.logic.core;
 
 import com.badlogic.ashley.core.Entity;
+import com.badlogic.ashley.core.EntityListener;
 import com.carrotsearch.hppc.IntStack;
 
 public final class EntityFactory {
     private static final IntStack freeIds = new IntStack();
-    private static int idSequence = 1;
+    public static int idSequence = 1;
 
     private static int nextId() {
         return freeIds.isEmpty() ? ++idSequence : freeIds.pop();
+    }
+
+    public static void recover(int idSequence) {
+        freeIds.clear();
+        EntityFactory.idSequence = idSequence;
     }
 
     public static Entity createEntity(int entityFlags) {

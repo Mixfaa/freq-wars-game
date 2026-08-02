@@ -17,7 +17,6 @@ public class WorldGenerator {
     private WorldGenerator() {
     }
 
-
     public static void generateWorld(MapSystem worldSystem, int seed) {
         generateWorld(worldSystem.getEngine(), GameConstants.WORLD_HEIGHT, GameConstants.WORLD_WIDTH, 5, seed);
     }

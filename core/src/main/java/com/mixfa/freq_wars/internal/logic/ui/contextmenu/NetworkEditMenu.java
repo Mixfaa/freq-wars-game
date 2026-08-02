@@ -203,7 +203,7 @@ public class NetworkEditMenu implements RenderableMenu {
         var doubleClickedNodeId = NodeEditor.getDoubleClickedNode();
         StructureControlImpl node = getNodeById(nodes, doubleClickedNodeId);
         if (node != null)
-            node.flags(Flags.setFlag(node.flags(), NODE_FLAG_DATA_EXPANDED));
+            node.flags(Flags.toggleFlag(node.flags(), NODE_FLAG_DATA_EXPANDED));
 
 
         NodeEditor.end();
