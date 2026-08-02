@@ -16,6 +16,7 @@ public class EntitySerializer extends Serializer<Entity> {
     public void write(Kryo kryo, Output output, Entity entity) {
         output.writeInt(entity.flags);
 
+        output.writeInt(entity.getComponents().size());
         for (Component component : entity.getComponents()) {
             log.warn("Serializing component: {} {}", component, component.getClass());
             kryo.writeClassAndObject(output, component);
@@ -27,10 +28,11 @@ public class EntitySerializer extends Serializer<Entity> {
         var entity = SerializationSupport.instance.findById(Flags.extractId(input.readInt()));
         assert entity != null;
 
-        var comp = kryo.readClassAndObject(input);
-        while (comp != null) {
+        var size = input.readInt();
+        for (int i = 0; i < size; i++) {
+            var comp = kryo.readClassAndObject(input);
             entity.add((Component) comp);
-            comp = kryo.readClassAndObject(input);
+            System.out.println("Component added: " + comp + " " + comp.getClass());
         }
 
         return entity;

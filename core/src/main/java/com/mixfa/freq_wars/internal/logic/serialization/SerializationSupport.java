@@ -3,8 +3,11 @@ package com.mixfa.freq_wars.internal.logic.serialization;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
+import com.carrotsearch.hppc.IntArrayList;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
+
+import java.util.List;
 
 public final class SerializationSupport {
     private SerializationSupport() {

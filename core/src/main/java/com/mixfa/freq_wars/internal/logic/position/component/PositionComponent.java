@@ -4,6 +4,8 @@ import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.utils.Utils;
+import lombok.NoArgsConstructor;
+
 
 public class PositionComponent implements Component {
     public float x;

@@ -24,9 +24,6 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         output.writeInt(object.flags());
         output.writeInt(object.x());
         output.writeInt(object.y());
-        kryo.writeClassAndObject(output, object.onTokenReceived);
-        kryo.writeClassAndObject(output, object.ports());
-        kryo.writeClassAndObject(output, object.data());
     }
 
     @Override
@@ -37,18 +34,10 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         var networkModel = serializationSupport.getSystem(NetworkModel.class);
         var structSystem = serializationSupport.getSystem(StructureSystem.class);
 
-
         var flags = input.readInt();
         var x = input.readInt();
         var y = input.readInt();
-        var handlers = (Map<? extends PacketReceivedHandler, Boolean>) kryo.readClassAndObject(input);
-        var ports = (PortsImpl) kryo.readClassAndObject(input);
-        var data = (List<NetworkStructData>) kryo.readClassAndObject(input);
 
-
-
-
-
-        return null;
+        return new StructureControlImpl(ent, flags, x, y, networkModel, structSystem);
     }
 }

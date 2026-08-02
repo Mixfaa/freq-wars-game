@@ -6,15 +6,20 @@ import com.badlogic.ashley.core.EntitySystem;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
+import com.esotericsoftware.kryo.util.DefaultInstantiatorStrategy;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
+import com.mixfa.freq_wars.internal.logic.position.PositionType;
+import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.component.TextureComponent;
-import com.mixfa.freq_wars.internal.logic.serialization.serializer.EntitySerializer;
-import com.mixfa.freq_wars.internal.logic.serialization.serializer.StructureComponentSerializer;
-import com.mixfa.freq_wars.internal.logic.serialization.serializer.StructureControlSerializer;
-import com.mixfa.freq_wars.internal.logic.serialization.serializer.TextureSerializer;
+import com.mixfa.freq_wars.internal.logic.serialization.serializer.*;
+import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import org.objenesis.strategy.StdInstantiatorStrategy;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
@@ -25,14 +30,23 @@ public class SerializationSystem extends EntitySystem {
         setReferences(true);
         addDefaultSerializer(Entity.class, new EntitySerializer());
         addDefaultSerializer(TextureComponent.class, new TextureSerializer());
-//        addDefaultSerializer(StructureComponent.class, new StructureComponentSerializer());
+        addDefaultSerializer(StructureComponent.class, new StructureComponentSerializer());
         addDefaultSerializer(StructureControlImpl.class, new StructureControlSerializer());
+        setInstantiatorStrategy(new DefaultInstantiatorStrategy(new StdInstantiatorStrategy()));
+        register(PositionComponent.class);
+        register(HealthComponent.class);
+        register(MinerComponent.class);
+        setAutoReset(false);
     }};
 
     private final ByteArrayOutputStream entitiesStream = new ByteArrayOutputStream();
     private final ByteArrayOutputStream componentsStream = new ByteArrayOutputStream();
 
-    public SerializationSystem(CodeExecutionSystem codeExecutionSystem) {
+
+    private final MapSystem mapSystem;
+
+    public SerializationSystem(CodeExecutionSystem codeExecutionSystem, MapSystem mapSystem) {
+        this.mapSystem = mapSystem;
         var classLoader = (ClassLoader) codeExecutionSystem.getObjectFromCode("ClassLoader", "new Object(){}.getClass().getClassLoader()");
         kryo.setClassLoader(classLoader);
     }
@@ -47,18 +61,20 @@ public class SerializationSystem extends EntitySystem {
                 .filter(Flags::isSerializable)
                 .toList();
 
+        entitiesStream.reset();
+        componentsStream.reset();
+
         try {
             try (var output = new Output(entitiesStream)) {
                 output.writeInt(entities.size());
                 for (Entity entity : entities)
                     output.writeInt(entity.flags);
             }
-
             try (var output2 = new Output(componentsStream)) {
+                output2.writeInt(entities.size());
                 for (Entity entity : entities)
                     kryo.writeClassAndObject(output2, entity);
             }
-
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -69,9 +85,10 @@ public class SerializationSystem extends EntitySystem {
             if (!Flags.isSerializable(entity)) continue;
             getEngine().removeEntity(entity);
         }
+    }
 
+    public void restore2() {
         try {
-
             try (var input = new Input(entitiesStream.toByteArray())) {
                 var size = input.readInt();
                 for (int i = 0; i < size; i++) {
@@ -83,10 +100,30 @@ public class SerializationSystem extends EntitySystem {
                 }
             }
 
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
+    }
+
+    public void restore3() {
+        try {
             try (var input = new Input(componentsStream.toByteArray())) {
-                var ent = kryo.readClassAndObject(input);
-                while (ent != null) {
-                    ent = kryo.readClassAndObject(input);
+                var size = input.readInt();
+                for (int i = 0; i < size; i++) {
+                    kryo.readClassAndObject(input);
+                }
+            }
+
+            var wm = mapSystem.getWorldMap();
+            for (Entity entity : getEngine().getEntities()) {
+                if (!Flags.isSerializable(entity)) continue;
+
+                var positionCmp = PositionComponent.mapper.get(entity);
+                if (positionCmp == null || positionCmp.positionType != PositionType.STATIC) continue;
+
+                var tile = wm[positionCmp.tilePosX()][positionCmp.tilePosY()];
+                if (tile instanceof WorldMapTile.EntityContainerControl containerControl) {
+                    containerControl.set(entity);
                 }
             }
         } catch (Exception ex) {

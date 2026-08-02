@@ -1,9 +1,12 @@
 package com.mixfa.freq_wars.internal.logic.core;
 
+import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.Ports;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 
@@ -11,18 +14,21 @@ import java.util.Iterator;
 
 @RequiredArgsConstructor
 public class PortsImpl implements Ports<StructureControlImpl> {
-    private final StructureControlImpl thisNode;
-    private final StructureControlImpl[] ports = new StructureControlImpl[10];
+    @Getter
+    private final Entity[] ports = new Entity[10];
+
+    public PortsImpl(Entity[] ports) {
+        System.arraycopy(ports, 0, this.ports, 0, this.ports.length);
+    }
 
     @Override
     public int size() {
         int size = 0;
-        for (StructureControlImpl port : ports)
+        for (var port : ports)
             if (port != null)
                 ++size;
         return size;
     }
-
 
     @Override
     public boolean isEmpty() {
@@ -34,7 +40,7 @@ public class PortsImpl implements Ports<StructureControlImpl> {
         return size() < ports.length;
     }
 
-    private static void addPort(StructureControlImpl[] ports, StructureControlImpl node) {
+    private static void addPort(Entity[] ports, Entity node) {
         for (int i = 0; i < ports.length; i++) {
             var p = ports[i];
             if (p == null) {
@@ -44,7 +50,7 @@ public class PortsImpl implements Ports<StructureControlImpl> {
         }
     }
 
-    private static void removeNode(StructureControlImpl[] ports, StructureControlImpl node) {
+    private static void removeNode(Entity[] ports, Entity node) {
         if (node == null) return;
 
         for (int i = 0; i < ports.length; i++) {
@@ -60,20 +66,18 @@ public class PortsImpl implements Ports<StructureControlImpl> {
         if (!hasFreePorts() || !node.ports().hasFreePorts())
             throw new GameException("No free ports");
 
-        addPort(ports, node);
-        addPort(node.ports().ports, thisNode);
+        addPort(ports, node.entity);
     }
 
     @Override
     public void disconnect(StructureControlImpl node) {
-        removeNode(ports, node);
-        removeNode(node.ports().ports, thisNode);
+        removeNode(ports, node.entity);
     }
 
     @Override
     public boolean contains(StructureControlImpl node) {
         for (var port : ports) {
-            if (port == node)
+            if (port == node.entity)
                 return true;
         }
         return false;
@@ -81,7 +85,7 @@ public class PortsImpl implements Ports<StructureControlImpl> {
 
     @Override
     public StructureControlImpl get(int index) {
-        return ports[index];
+        return StructureComponent.mapper.get(ports[index]).structControl;
     }
 
     @NotNull
@@ -104,7 +108,7 @@ public class PortsImpl implements Ports<StructureControlImpl> {
                 if (!hasNext()) {
                     throw new java.util.NoSuchElementException();
                 }
-                return ports[index++];
+                return StructureComponent.mapper.get(ports[index++]).structControl;
             }
         };
     }

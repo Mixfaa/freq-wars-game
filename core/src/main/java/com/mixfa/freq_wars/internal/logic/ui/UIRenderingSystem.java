@@ -1,6 +1,8 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 
+import com.badlogic.ashley.core.Component;
+import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -89,6 +91,12 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(14, "save", (x, y) -> {
                     sc.serializationSystem().save();
                     sc.serializationSystem().restore();
+                }),
+                new ContextMenuOption(14, "restore1", (x, y) -> {
+                    sc.serializationSystem().restore2();
+                }),
+                new ContextMenuOption(14, "restore2", (x, y) -> {
+                    sc.serializationSystem().restore3();
                 })
         ));
         private final ImString optionText = new ImString();

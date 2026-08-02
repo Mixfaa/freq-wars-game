@@ -104,7 +104,7 @@ public class Main extends ApplicationAdapter {
         var heatMapService = new HeatMapService(mapSystem);
         var healthSystem = new HealthSystem(mapSystem);
 
-        var serializationSystem = new SerializationSystem(codeExecSystem);
+        var serializationSystem = new SerializationSystem(codeExecSystem, mapSystem);
         var miningSystem = new MiningSystem(inventorySystem, structureUpdateSystem);
         var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem);
         var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, networkModel);

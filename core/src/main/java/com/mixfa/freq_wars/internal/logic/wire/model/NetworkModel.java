@@ -90,9 +90,11 @@ public final class NetworkModel extends LogicEntitySystem {
 
     public void connectNodes(StructureControlImpl node1, StructureControlImpl node2) {
         node1.ports().connect(node2);
+        node2.ports().connect(node1);
     }
 
     public void disconnectNodes(StructureControlImpl node1, StructureControlImpl node2) {
         node1.ports().disconnect(node2);
+        node2.ports().disconnect(node1);
     }
 }

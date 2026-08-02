@@ -10,10 +10,10 @@ public final class FrequencyFunctions {
     }
 
     @Getter
-    private static final FrequencyFunction miner = (x) -> (float) Math.sin(x / 4);
+    private static final FrequencyFunction miner = FrequencyFunction.SinFreqFunction.getInstance();
     @Getter
-    private static final FrequencyFunction processor = (x) -> (float) Math.sin(x / 2);
+    private static final FrequencyFunction processor = FrequencyFunction.SinFreqFunction.getInstance();
     @Getter
-    private static final FrequencyFunction structure = (x) -> (float) Math.sin(x);
+    private static final FrequencyFunction structure = FrequencyFunction.SinFreqFunction.getInstance();
 
 }

@@ -2,7 +2,7 @@ package com.mixfa.freq_wars.api.model;
 
 import lombok.Getter;
 
-public interface FrequencyFunction {
+public sealed interface FrequencyFunction {
     float frequency(float x);
 
     final class SinFreqFunction implements FrequencyFunction {

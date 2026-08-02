@@ -65,7 +65,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
     private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, StructureControlImpl source, long flags) {
         var allSkipped = true;
-        for (var entry : inventoryComponent.structControl.onTokenReceived.entrySet()) {
+        for (var entry : inventoryComponent.onTokenReceived.entrySet()) {
             var isEnabled = entry.getValue();
             if (!isEnabled) continue;
 

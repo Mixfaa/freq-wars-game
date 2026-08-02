@@ -25,18 +25,15 @@ import java.util.*;
 
 @Accessors(fluent = true)
 @Setter
+@AllArgsConstructor
 public class StructureControlImpl implements StructureControl {
     public final Entity entity;
-    private final StructureSystem structureSystem;
-    public final Map<PacketReceivedHandler, Boolean> onTokenReceived = new HashMap<>();
-
-    private final PortsImpl ports;
-    private final List<NetworkStructData> data = new ArrayList<>();
     @Getter
     private int flags = 0;
-    private final NetworkModel networkModel;
     private final int x;
     private final int y;
+    private final NetworkModel networkModel;
+    private final StructureSystem structureSystem;
 
     public StructureControlImpl(Entity entity, NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
@@ -46,8 +43,6 @@ public class StructureControlImpl implements StructureControl {
         var posCmp = PositionComponent.mapper.get(entity);
         this.x = posCmp.tilePosX();
         this.y = posCmp.tilePosY();
-
-        this.ports = new PortsImpl(this);
     }
 
     @Override
@@ -56,10 +51,24 @@ public class StructureControlImpl implements StructureControl {
     }
 
     @Override
+    public PortsImpl ports() {
+        return StructureComponent.mapper.get(entity).ports;
+    }
+
+    @Override
+    public List<NetworkStructData> data() {
+        return StructureComponent.mapper.get(entity).data;
+    }
+
+    private Map<PacketReceivedHandler, Boolean> onTokenReceived() {
+        return StructureComponent.mapper.get(entity).onTokenReceived;
+    }
+
+    @Override
     public void send(StructureControl networkStructure, NetworkPacket packet, long flags) {
         var target = Utils.castNetworkNode(networkStructure);
 
-        assert ports.contains(target);
+        assert ports().contains(target);
         networkModel.send(this, target, packet, flags);
     }
 
@@ -68,10 +77,10 @@ public class StructureControlImpl implements StructureControl {
             NetworkPacket packet,
             long flags
     ) {
-        assert ports.contains(source);
+        assert ports().contains(source);
 
         var allSkipped = true;
-        for (var entry : onTokenReceived.entrySet()) {
+        for (var entry : onTokenReceived().entrySet()) {
             var isEnabled = entry.getValue();
             if (!isEnabled) continue;
 
@@ -108,19 +117,13 @@ public class StructureControlImpl implements StructureControl {
         return StructureComponent.mapper.get(entity).level;
     }
 
-    @Override
-    public PortsImpl ports() {
-        return ports;
-    }
+
 
     public Entity entity() {
         return entity;
     }
 
-    @Override
-    public List<NetworkStructData> data() {
-        return data;
-    }
+
 
     @Override
     public int id() {
@@ -159,11 +162,11 @@ public class StructureControlImpl implements StructureControl {
 
     @Override
     public void subscribeReceive(PacketReceivedHandler listener) {
-        onTokenReceived.put(listener, true);
+        onTokenReceived().put(listener, true);
     }
 
     @Override
     public void unsubscribeReceive(PacketReceivedHandler listener) {
-        onTokenReceived.remove(listener);
+        onTokenReceived().remove(listener);
     }
 }
