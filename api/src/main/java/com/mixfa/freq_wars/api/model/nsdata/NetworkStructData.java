@@ -22,6 +22,7 @@ public interface NetworkStructData {
         NUMBER(NumberData::new),
         BOOLEAN(BooleanData::new),
         LIST(ListData::new),
+        RESOURCE(NetworkStructData.ResourceData::new),
         STRING(StringData::new),
         CONNECTIONS(ConnectionSelectData::new);
 
@@ -89,6 +90,10 @@ public interface NetworkStructData {
     @ToString
     class ResourceData extends NetworkStructDataImpl implements NetworkStructData {
         private Set<ResourceType> resourceTypes;
+
+        public ResourceData(String name) {
+            this(name, new HashSet<>());
+        }
 
         public ResourceData(String name, Set<ResourceType> resourceTypes) {
             super(name);

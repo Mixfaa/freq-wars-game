@@ -11,12 +11,13 @@ public enum ResourceType {
     CRYPTO_HASH,
     SEALED_IDENTITIES,
 
-    // can be created from basic resources
-    TRASH_DATA,
+
     METADATA,
     COMPILED_SCRIPT,
     MALWARE,
     DECRYPTED_MINDS;
+
+    public static final ResourceType[] VALUES = values();
 
     public Map<ResourceType, Long> makeCost(long cost) {
         return Map.of(this, cost);

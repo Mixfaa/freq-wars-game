@@ -7,7 +7,6 @@ import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.TickClock;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -25,11 +24,11 @@ public class ResourceConsumerComponent implements Component {
         this.structureSystem = structureSystem;
     }
 
-    public static ResourceConsumerComponent withDefaultTimer(Entity ent, Map<ResourceType, Long> resources, StructureSystem structureSystem) {
+    public static ResourceConsumerComponent withDefault2SecTimer(Entity ent, Map<ResourceType, Long> resources, StructureSystem structureSystem) {
         return new ResourceConsumerComponent(
                 ent,
                 resources,
-                TickClock.ofSeconds(5),
+                TickClock.default2secTimer(),
                 structureSystem
         );
     }

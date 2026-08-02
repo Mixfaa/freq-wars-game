@@ -1,25 +1,19 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 
-import com.badlogic.ashley.core.Component;
-import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector3;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.mixfa.freq_wars.api.model.Game;
-import com.mixfa.freq_wars.api.model.GameCtx;
-import com.mixfa.freq_wars.api.model.GameException;
+import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
-import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
@@ -40,6 +34,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 public class UIRenderingSystem extends EntitySystem {
     private final ImGuiImplGlfw imGuiGlfw;
@@ -303,7 +298,9 @@ public class UIRenderingSystem extends EntitySystem {
                 Utils.makePositionString(selectX, selectY)
         );
         ImGui.separatorText("Cloud storage resources");
-        cloudStorageSystem.getStorage().forEach((type, amount) -> ImGui.text(Utils.makeResourseString(type, amount)));
+        ImGui.text("Total backpressure: ");
+        ImGui.sameLine();
+        ImGui.text(String.valueOf(sc.networkModel().totalBackpressure()));
 
         if (Utils.isInWorldBounds(selectX, selectY)) {
             var tile = sc.mapSystem().getWorldMap()[selectX][selectY];
@@ -334,6 +331,10 @@ public class UIRenderingSystem extends EntitySystem {
                         ImGui.text(nameCmp.name);
                     }
 
+                    ImGui.text("Backpressure: ");
+                    ImGui.sameLine();
+                    ImGui.text(String.valueOf(sc.networkModel().backpressure(entity)));
+
                     var structCmp = StructureComponent.mapper.get(entity);
                     if (structCmp != null) {
                         ImGui.text("Structure type:");
@@ -347,6 +348,15 @@ public class UIRenderingSystem extends EntitySystem {
                         Utils.renderImGuiResourceTable("Structure resources", structCmp.resources.entrySet());
                     }
 
+                    var minerCmp = MinerComponent.mapper.get(entity);
+                    if (minerCmp != null) {
+                        ImGui.separatorText("Miner:");
+                        Utils.renderImGuiResourceTableAndPerSecond(
+                                "Ore Producing",
+                                Map.of(minerCmp.oreType, (long) (minerCmp.level.extractionRate * minerCmp.amountSpeedMultiplier)).entrySet(),
+                                minerCmp.timer.tickDuration());
+                    }
+
                     var resourceProcessorCmp = ResourceProcessorComponent.mapper.get(entity);
                     if (resourceProcessorCmp != null) {
                         ImGui.separatorText("Resource processor:");
@@ -358,13 +368,15 @@ public class UIRenderingSystem extends EntitySystem {
                         ImGui.text("Is active: ");
                         ImGui.sameLine();
                         ImGui.text(String.valueOf(resourceProcessorCmp.timer.isActive()));
+
+                        Utils.renderImGuiResourceTableAndPerSecond("Consuming", resourceProcessorCmp.conversionInputs.entrySet(), resourceProcessorCmp.timer.tickDuration());
+                        Utils.renderImGuiResourceTableAndPerSecond("Producing", resourceProcessorCmp.conversionOutputs.entrySet(), resourceProcessorCmp.timer.tickDuration());
                     }
 
                     var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(entity);
                     if (resourceConsumerCmp != null) {
                         ImGui.separatorText("Resource consumer:");
-                        ImGui.text("Consuming: ");
-                        Utils.renderImGuiResourceTable("Consuming resources", resourceConsumerCmp.resources.entrySet());
+                        Utils.renderImGuiResourceTableAndPerSecond("Consuming resources", resourceConsumerCmp.resources.entrySet(), resourceConsumerCmp.clock.tickDuration());
                     }
 
                     var healthCmp = HealthComponent.mapper.get(entity);

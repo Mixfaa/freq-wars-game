@@ -6,14 +6,11 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
-import com.carrotsearch.hppc.IntStack;
 import com.carrotsearch.hppc.ObjectFloatHashMap;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 
@@ -36,6 +33,19 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
 
     private static final Family structureComponentFamily = Family.all(StructureComponent.class).get();
 
+    public int totalBackpressure() {
+        return transferRequestQueue.size();
+    }
+
+    public int backpressure(Entity entity) {
+        int backpressure = 0;
+        for (TransferRequest transferRequest : transferRequestQueue) {
+
+            if (transferRequest.src.entity == entity)
+                ++backpressure;
+        }
+        return backpressure;
+    }
 
     @Override
     public void addedToEngine(Engine engine) {
@@ -83,7 +93,6 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
         var request = transferRequestPool.obtain().setup(src, dst, packet, flags);
         transferRequestQueue.add(request);
     }
-
 
     public Set<StructureControlImpl> getNodes() {
         return structureControls;

@@ -5,6 +5,10 @@ public final class Utils {
     }
 
     public static <T> T next(T[] values, int ordinal) {
-        return values[(ordinal + 1) % values.length];
+        ++ordinal;
+        if (ordinal < values.length)
+            return values[ordinal];
+
+        return values[values.length - 1];
     }
 }

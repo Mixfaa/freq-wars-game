@@ -72,7 +72,7 @@ public final class StructureFactory {
         );
 
         var ent = EntityFactory.createPlayerStructure();
-        ent.add(ResourceConsumerComponent.withDefaultTimer(ent, Map.of(ResourceType.METADATA, 10L), structureSystem));
+        ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent, Map.of(ResourceType.METADATA, 5L), structureSystem));
         ent.add(NameComponent.fakeJammerName());
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.JAMMER));
         ent.add(HealthComponent.forStructure());
@@ -99,8 +99,8 @@ public final class StructureFactory {
         var ent = EntityFactory.createPlayerStructure();
 
         ent.add(
-                ResourceConsumerComponent.withDefaultTimer(ent,
-                        Map.of(ResourceType.EXECUTABLE_CODE, 10L),
+                ResourceConsumerComponent.withDefault2SecTimer(ent,
+                        Map.of(ResourceType.EXECUTABLE_CODE, 5L),
                         structureSystem)
         );
         ent.add(HealthComponent.forStructure());

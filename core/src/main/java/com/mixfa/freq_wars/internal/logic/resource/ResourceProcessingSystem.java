@@ -72,25 +72,6 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
                 structureSystem.putUnsafe(type, amount, entity);
             }
         }
-        /*
-        var resourceProcComp = ResourceProcessorComponent.mapper.get(entity);
-        if (resourceProcComp.timer.update())
-            return;
 
-        if (resourceProcComp.resourceConvertion() == null)
-            return;
-        var healthComp = HealthComponent.mapper.get(entity);
-        if (!healthComp.isWorking())
-            return;
-
-        if (!structureSystem.tryTakeMulti(resourceProcComp.conversionInputs, entity))
-            return;
-
-        for (Map.Entry<ResourceType, Long> entry : resourceProcComp.conversionOutputs.entrySet()) {
-            var type = entry.getKey();
-            var amount = entry.getValue();
-            structureSystem.putUnsafe(type, amount, entity);
-        }
-         */
     }
 }

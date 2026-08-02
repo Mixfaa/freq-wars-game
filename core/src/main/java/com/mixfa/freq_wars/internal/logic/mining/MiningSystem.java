@@ -51,7 +51,7 @@ public class MiningSystem extends LogicIteratingSystem {
         if (!healthComp.isWorking())
             return;
 
-        var oreAmount = (long) (minerComp.level.extractionRate * minerComp.amountSpeedMultiplier);
+        var oreAmount = (long) ((minerComp.level.extractionRate * minerComp.amountSpeedMultiplier));
         structureSystem.putUnsafe(minerComp.oreType, oreAmount, entity);
     }
 }

@@ -147,12 +147,18 @@ public class NSDataManager implements RenderableMenu {
                     if (ImGui.inputText("value", selectedDataStringField))
                         stringData.setValue(selectedDataStringField.get());
                 }
-                case NetworkStructData.ResourceData resourceConsumerData -> {
+                case NetworkStructData.ResourceData resourcedata -> {
                     ImGui.text("Consuming resources:");
 
-                    for (ResourceType resourceType : resourceConsumerData.getResourceTypes())
-                        ImGui.bulletText(resourceType.name());
-
+                    for (ResourceType value : ResourceType.VALUES) {
+                        if (ImGui.checkbox(value.name(), resourcedata.getResourceTypes().contains(value)))
+                        {
+                            if (resourcedata.getResourceTypes().contains(value))
+                                resourcedata.getResourceTypes().remove(value);
+                            else
+                                resourcedata.getResourceTypes().add(value);
+                        }
+                    }
                 }
                 case NetworkStructData.ConnectionSelectData connectionSelectData -> {
                     var isInverted = connectionSelectData.isInverted();

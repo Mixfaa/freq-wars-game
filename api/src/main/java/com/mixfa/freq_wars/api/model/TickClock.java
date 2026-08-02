@@ -1,8 +1,12 @@
 package com.mixfa.freq_wars.api.model;
 
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
 
 @RequiredArgsConstructor
+@Getter
+@Accessors(fluent = true)
 public class TickClock {
     private final int tickDuration;
     private int ticks = 0;

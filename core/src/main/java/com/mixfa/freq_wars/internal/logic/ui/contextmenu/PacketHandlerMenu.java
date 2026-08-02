@@ -51,17 +51,20 @@ public class PacketHandlerMenu implements RenderableMenu {
         }
 
         ImGui.text("Packet handlers:");
-        for (var entry : structCmp.onTokenReceived.entrySet()) {
+        var iter = structCmp.onTokenReceived.entrySet().iterator();
+        while (iter.hasNext()) {
+            var entry = iter.next();
+
             var handler = entry.getKey();
             var isEnabled = entry.getValue();
             if (ImGui.checkbox(Utils.makeImGuiId(entry.getKey().getClass().descriptorString(), handler.hashCode()), isEnabled)) {
                 structCmp.onTokenReceived.put(handler, !isEnabled);
             }
             ImGui.sameLine();
-            if (ImGui.button(Utils.makeImGuiId("remove", entry.hashCode()))) {
-                structCmp.onTokenReceived.remove(handler);
-            }
+            if (ImGui.button(Utils.makeImGuiId("remove", entry.hashCode())))
+                iter.remove();
         }
+
 
         ImGui.end();
 

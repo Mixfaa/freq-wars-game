@@ -2,13 +2,22 @@ package com.mixfa.freq_wars.api.model;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.Accessors;
 
-@RequiredArgsConstructor
+
+@Getter
+@Setter
+@Accessors(fluent = true)
 public class TickTimer {
-    private final int tickDuration;
+    private int tickDuration;
     private long ticks = 0;
     @Getter
     private boolean isActive = false;
+
+    public TickTimer(int tickDuration) {
+        this.tickDuration = tickDuration;
+    }
 
     public boolean update() {
         if (!isActive) return false;

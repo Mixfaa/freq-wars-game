@@ -33,6 +33,7 @@ import de.javakaffee.kryoserializers.*;
 import de.javakaffee.kryoserializers.guava.*;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
+import imgui.flag.ImGuiTableFlags;
 
 public class Utils {
     private Utils() {
@@ -65,6 +66,27 @@ public class Utils {
         var fullOfResource = rcc.tryConsumeResources();
 
         return working && fullOfResource;
+    }
+
+    public static void renderImGuiResourceTableAndPerSecond(String name, Set<Map.Entry<ResourceType, Long>> entrySet, int tickDuration) {
+        ImGui.separatorText(name);
+        ImGui.beginTable(name, 3);
+        ImGui.tableSetupColumn("Resource");
+        ImGui.tableSetupColumn("Amount");
+        ImGui.tableSetupColumn("Per second:");
+        ImGui.tableHeadersRow();
+
+        for (Map.Entry<ResourceType, Long> entry : entrySet) {
+            ImGui.tableNextRow();
+            ImGui.tableSetColumnIndex(0);
+            ImGui.text(entry.getKey().name());
+            ImGui.tableSetColumnIndex(1);
+            ImGui.text(String.valueOf(entry.getValue()));
+            ImGui.tableSetColumnIndex(2);
+            ImGui.text(String.valueOf(((float)(entry.getValue()) / ((float) tickDuration / GameConstants.TICKS_PER_SECOND))));
+        }
+
+        ImGui.endTable();
     }
 
     public static void renderImGuiResourceTable(String name, Set<Map.Entry<ResourceType, Long>> entrySet) {

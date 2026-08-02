@@ -41,6 +41,9 @@ public class ResourceProcessorComponent implements Component {
         this.conversionInputs.clear();
         this.conversionOutputs.clear();
 
+        timer.tickDuration(resourceConvertion.tickDuration());
+        timer.reset();
+
         resourceConvertion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultiplier)));
         resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultiplier)));
     }
