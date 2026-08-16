@@ -1,15 +1,6 @@
 package com.mixfa.freq_wars.internal.utils;
 
 
-import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
-
-import java.lang.reflect.InvocationHandler;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.*;
-
-import javax.lang.model.element.ElementKind;
-
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector2;
@@ -18,22 +9,25 @@ import com.esotericsoftware.kryo.serializers.ImmutableCollectionsSerializers;
 import com.github.javafaker.Faker;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.enemy.DefaultEnemyLogic;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemyLogic;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
-
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
-import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import de.javakaffee.kryoserializers.*;
-import de.javakaffee.kryoserializers.guava.*;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
-import imgui.flag.ImGuiTableFlags;
+
+import javax.lang.model.element.ElementKind;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 public class Utils {
     private Utils() {
@@ -83,7 +77,7 @@ public class Utils {
             ImGui.tableSetColumnIndex(1);
             ImGui.text(String.valueOf(entry.getValue()));
             ImGui.tableSetColumnIndex(2);
-            ImGui.text(String.valueOf(((float)(entry.getValue()) / ((float) tickDuration / GameConstants.TICKS_PER_SECOND))));
+            ImGui.text(String.valueOf(((float) (entry.getValue()) / ((float) tickDuration / GameConstants.TICKS_PER_SECOND))));
         }
 
         ImGui.endTable();
@@ -329,8 +323,8 @@ public class Utils {
 
     public static void registerKryoSerializers(Kryo kryo) {
         ImmutableCollectionsSerializers.registerSerializers(kryo);
-        UnmodifiableCollectionsSerializer.registerSerializers(kryo);
-        SynchronizedCollectionsSerializer.registerSerializers( kryo );
+//        UnmodifiableCollectionsSerializer.registerSerializers(kryo);
+//        SynchronizedCollectionsSerializer.registerSerializers( kryo );
 
 //        kryo.register( Arrays.asList( "" ).getClass(), new ArraysAsListSerializer() );
 //        kryo.register( Collections.EMPTY_LIST.getClass(), new CollectionsEmptyListSerializer() );
