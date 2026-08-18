@@ -5,7 +5,7 @@ import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.EnemyType;
 import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import com.mixfa.freq_wars.api.model.Timer;
-import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
+import com.mixfa.freq_wars.internal.logic.core.StaticEntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.function.DamageScaleFunction;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
@@ -90,7 +90,7 @@ public class SimpleEnemyFactory implements EnemyFactory {
 
     @Override
     public Entity createEnemyEntity(EnemyType type, float posX, float posY, AtlasManagerSystem atlasManagerSystem) {
-        var ent = EntityFactory.createEnemyEntity();
+        var ent = StaticEntityFactory.instance().createEnemyEntity();
         ent.add(PositionComponent.entity(posX, posY));
         ent.add(atlasManagerSystem.getComponentFor(Utils.getEnemyTexture(type)));
         ent.add(new EnemyComponent(

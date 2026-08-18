@@ -10,7 +10,8 @@ import com.esotericsoftware.kryo.util.DefaultInstantiatorStrategy;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
-import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
+import com.mixfa.freq_wars.internal.logic.core.SeqIdGenerator;
+import com.mixfa.freq_wars.internal.logic.core.StaticEntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
@@ -26,7 +27,6 @@ import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import org.objenesis.strategy.StdInstantiatorStrategy;
 
-import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.Arrays;
@@ -72,7 +72,7 @@ public class SerializationSystem extends EntitySystem {
 
         try {
             try (var output = new Output(new FileOutputStream("save.px"))) {
-                output.writeInt(EntityFactory.idSequence);
+                output.writeInt(SeqIdGenerator.entityIdGenerator().idSequence);
                 output.writeInt(entities.size());
                 for (Entity entity : entities)
                     output.writeInt(entity.flags);
@@ -98,7 +98,7 @@ public class SerializationSystem extends EntitySystem {
         try {
             try (var input = new Input(new FileInputStream("save.px"))) {
                 var idSeq = input.readInt();
-                EntityFactory.recover(idSeq);
+                SeqIdGenerator.entityIdGenerator().recover(idSeq);
                 var size = input.readInt();
                 for (int i = 0; i < size; i++) {
                     var flags = input.readInt();

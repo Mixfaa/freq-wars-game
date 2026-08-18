@@ -14,6 +14,7 @@ public enum StructurePrice {
     STRUCTURE(ResourceType.HARDWARE_SCRAP.makeCost(20)),
     HEALER(ResourceType.HARDWARE_SCRAP.makeCost(30)),
     JAMMER(ResourceType.HARDWARE_SCRAP.makeCost(50)),
+    RADAR(ResourceType.HARDWARE_SCRAP.makeCost(200)),
     STRUCTURE_UPDATE(Map.of(
             ResourceType.EXECUTABLE_CODE, 50L,
             ResourceType.HARDWARE_SCRAP, 100L

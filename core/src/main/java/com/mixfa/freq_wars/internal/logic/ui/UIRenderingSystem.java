@@ -24,6 +24,8 @@ import com.mixfa.freq_wars.internal.logic.ui.contextmenu.*;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
+import imgui.extension.texteditor.TextEditor;
+import imgui.extension.texteditor.TextEditorLanguage;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.gl3.ImGuiImplGl3;
 import imgui.glfw.ImGuiImplGlfw;
@@ -290,6 +292,9 @@ public class UIRenderingSystem extends EntitySystem {
 
         errorDisplay.update(deltaTime);
         ImGui.begin("###poswindow", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
+
+        TextEditor te = new  TextEditor();
+        te.setLanguage(TextEditorLanguage.Cpp());
 
         var selectX = (int) selectionX;
         var selectY = (int) selectionY;

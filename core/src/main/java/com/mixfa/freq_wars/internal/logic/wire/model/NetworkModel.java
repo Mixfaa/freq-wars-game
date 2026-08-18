@@ -87,7 +87,6 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
             return;
 
         HealthComponent.checkWorking(src.entity);
-
         Utils.checkPacket(packet, src.id());
 
         var request = transferRequestPool.obtain().setup(src, dst, packet, flags);

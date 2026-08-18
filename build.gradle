@@ -90,7 +90,8 @@ project(":core") {
     dependencies {
         implementation project(":api")
 
-//        implementation("de.javakaffee:kryo-serializers:0.45")
+implementation("net.bytebuddy:byte-buddy:1.18.12")
+implementation("net.bytebuddy:byte-buddy-agent:1.18.12")
 
         implementation("org.reflections:reflections:0.10.2")
         implementation("com.github.javafaker:javafaker:1.0.2")

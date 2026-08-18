@@ -34,7 +34,7 @@ public class CodeExecutionSystem extends LogicEntitySystem {
 
         String classpath = System.getProperty("java.class.path");
         String javaVersion = System.getProperty("java.specification.version");
-        var provider = new LocalExecutionControlProvider();
+        var provider = new HotSwapExecutionControl.Provider();
         this.jShell = JShell.builder()
                 .executionEngine(provider, provider.defaultParameters())
                 .remoteVMOptions("--class-path", classpath, "--enable-preview")

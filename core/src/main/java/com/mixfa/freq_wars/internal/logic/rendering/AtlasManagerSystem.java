@@ -29,6 +29,7 @@ public class AtlasManagerSystem extends EntitySystem {
         HEALER("healer"),
         EVIL_CORE("evil"),
         JAMMER("jammer"),
+        RADAR("radar")
         ;
 
         private final String textureName;

@@ -25,6 +25,7 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
 import com.mixfa.freq_wars.internal.logic.mining.MiningSystem;
 import com.mixfa.freq_wars.internal.logic.moving.MovingSystem;
+import com.mixfa.freq_wars.internal.logic.radar.RadarSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.EntityRenderingSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.RadiusRenderer;
@@ -117,6 +118,7 @@ public class Main extends ApplicationAdapter {
         var cameraControl = new CameraControl(camera, uiRenderingSystem);
         Gdx.input.setInputProcessor(cameraControl);
 
+        engine.addSystem(new RadarSystem(networkModel));
         engine.addSystem(networkModel);
         engine.addSystem(groupSystem);
         engine.addSystem(mapSystem);

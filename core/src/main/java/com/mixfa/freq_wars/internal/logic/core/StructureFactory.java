@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.core;
 import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
+import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
 import com.mixfa.freq_wars.internal.logic.core.function.DamageScaleFunction;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
@@ -16,6 +17,7 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.radar.component.RadarComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
@@ -42,6 +44,14 @@ public final class StructureFactory {
 
     private static Engine engine;
 
+    private static final EntityFactory structEntityFactory = StaticEntityFactory.modified(
+            ent -> {
+                ent.flags = Flags.setFlag(ent.flags, Flags.PLAYER_ENTITY | Flags.SERIALIZABLE);
+                ent.add(new ControlUnitComponent());
+            }
+    );
+
+
     public static void initialize(Engine eng) {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
         resourceProcessingSystem = eng.getSystem(ResourceProcessingSystem.class);
@@ -62,6 +72,33 @@ public final class StructureFactory {
             cloudStorageSystem.tryPayFor(price);
     }
 
+    public static <T extends Structure> T deployRadar(int x, int y, StructureCreators.Radar<T> creator) {
+        checkBeforeDeployment(x, y, StructurePrice.RADAR);
+
+        var ent = structEntityFactory.createEntity();
+        ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
+        ent.add(HealthComponent.forStructure());
+        ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.RADAR));
+        ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent,
+                Map.of(
+                        ResourceType.EXECUTABLE_CODE,
+                        10L,
+                        ResourceType.METADATA,
+                        5L
+                ), structureSystem));
+        ent.add(NameComponent.fakeRadarName());
+        var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
+
+        ent.add(structureSystem.createComponent(ent, inventory, StructureType.DEFENCE));
+
+        var radarCmp = ent.addAndReturn(new RadarComponent(ent));
+        var impl = creator.create(inventory, radarCmp.controlUnit);
+
+        engine.addEntity(ent);
+
+        return impl;
+    }
+
     public static <T extends Structure> T deployJammer(int x, int y, StructureCreators.Jammer<T> creator) {
         checkBeforeDeployment(x, y, StructurePrice.JAMMER);
         var dmgCmp = new DamageComponent(
@@ -71,7 +108,7 @@ public final class StructureFactory {
                 FrequencyFunction.SinFreqFunction.getInstance()
         );
 
-        var ent = EntityFactory.createPlayerStructure();
+        var ent = structEntityFactory.createEntity();
         ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent, Map.of(ResourceType.METADATA, 5L), structureSystem));
         ent.add(NameComponent.fakeJammerName());
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.JAMMER));
@@ -96,7 +133,7 @@ public final class StructureFactory {
 
     public static <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> creator) {
         checkBeforeDeployment(x, y, StructurePrice.HEALER);
-        var ent = EntityFactory.createPlayerStructure();
+        var ent = structEntityFactory.createEntity();
 
         ent.add(
                 ResourceConsumerComponent.withDefault2SecTimer(ent,
@@ -129,7 +166,7 @@ public final class StructureFactory {
         if (!(tile instanceof WorldMapTile.OreDeposit oreDeposit))
             throw new GameException("Cannot deploy miner on tile without ore");
 
-        var entity = EntityFactory.createPlayerStructure();
+        var entity = structEntityFactory.createEntity();
         entity.add(PositionComponent.tile(x, y, PositionType.STATIC));
         entity.add(HealthComponent.forMiner());
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.MINER));
@@ -150,13 +187,13 @@ public final class StructureFactory {
         if (!mapSystem.getStatus(x, y).fullyClean())
             throw new GameException("Cannot deploy resource processor on non-cleaned cell");
 
-        var entity = EntityFactory.createPlayerStructure();
+        var entity = structEntityFactory.createEntity();
         entity.add(PositionComponent.tile(x, y, PositionType.STATIC));
         entity.add(HealthComponent.forProcessor());
         var nameCmp = entity.addAndReturn(NameComponent.fakeProcessorName());
 
         var inventory = new StructureControlImpl(entity, networkModel, structureSystem);
-        var resourceProcessorComp = entity.addAndReturn(new ResourceProcessorComponent(entity, resourceProcessingSystem));
+        var resourceProcessorComp = entity.addAndReturn(new ResourceProcessorComponent(entity));
 
         var structCmp = entity.addAndReturn(structureSystem.createComponent(entity, inventory, StructureType.PROCESSOR));
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.PROCESSOR));
@@ -173,7 +210,7 @@ public final class StructureFactory {
     public static <T extends Structure> T deployTransmitter(int x, int y, StructureCreators.SimpleStructure<T> creator) {
         mapSystem.checkTileForDeployment(x, y);
 
-        var ent = EntityFactory.createPlayerStructure();
+        var ent = structEntityFactory.createEntity();
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
         ent.add(HealthComponent.forStructure());
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.TRANSMITTER));
@@ -196,7 +233,7 @@ public final class StructureFactory {
 
         cloudStorageSystem.tryPayFor(StructurePrice.STRUCTURE);
 
-        var ent = EntityFactory.createPlayerStructure();
+        var ent = structEntityFactory.createEntity();
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.STRUCTURE));
         ent.add(HealthComponent.forStructure());
@@ -210,4 +247,6 @@ public final class StructureFactory {
         engine.addEntity(ent);
         return impl;
     }
+
+
 }

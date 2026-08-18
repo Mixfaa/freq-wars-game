@@ -5,7 +5,7 @@ import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
-import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
+import com.mixfa.freq_wars.internal.logic.core.StaticEntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.api.model.StructurePrice;
@@ -15,7 +15,6 @@ import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
-import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.Collections;
 import java.util.Map;
@@ -37,7 +36,7 @@ public class CloudStorageSystem extends LogicEntitySystem {
 
     public CloudStorageSystem(StructureSystem structureSystem, AtlasManagerSystem atlasManagerSystem, NetworkModel networkModel) {
         this.structureSystem = structureSystem;
-        this.cloudStorageEntity = EntityFactory.createPlayerEntity(Flags.CLOUD_STORAGE);
+        this.cloudStorageEntity = StaticEntityFactory.instance().createPlayerEntity(Flags.CLOUD_STORAGE);
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));
         var inventory = new StructureControlImpl(cloudStorageEntity,  networkModel,structureSystem);

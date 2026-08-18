@@ -14,6 +14,26 @@ public class NameComponent implements Component {
         return new NameComponent(name);
     }
 
+    public static NameComponent fakeRadarName() {
+        String[] types = {
+                "Radar", "Scanner", "Detector", "Watcher",
+                "Array", "Tracker", "Sensor", "Surveyor", "Beacon"
+        };
+        String type = types[faker.number().numberBetween(0, types.length)];
+
+        String prefix;
+        if (faker.bool().bool()) {
+            prefix = faker.hacker().abbreviation().toUpperCase();
+        } else {
+            String[] radarPrefixes = {"SIGHT", "HAWK", "EAGLE", "PULSE", "OMNI", "AURA", "VECTOR", "AEGIS"};
+            prefix = radarPrefixes[faker.number().numberBetween(0, radarPrefixes.length)];
+        }
+
+        // Радиус обнаружения, например: 50 km, 120 km ... 500 km
+        int rangeKm = faker.number().numberBetween(5, 50) * 10;
+
+        return new NameComponent(String.format("%s-%s [%d km]", prefix, type, rangeKm));
+    }
     public static NameComponent fakeJammerName() {
         String[] types = {
                 "Jammer", "Scrambler", "Suppressor", "Nullifier",

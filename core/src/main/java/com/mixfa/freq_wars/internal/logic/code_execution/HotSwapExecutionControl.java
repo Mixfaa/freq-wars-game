@@ -1,0 +1,55 @@
+package com.mixfa.freq_wars.internal.logic.code_execution;
+
+import jdk.jshell.execution.LocalExecutionControl;
+import jdk.jshell.spi.ExecutionControl;
+import jdk.jshell.spi.ExecutionControlProvider;
+import jdk.jshell.spi.ExecutionEnv;
+import net.bytebuddy.agent.ByteBuddyAgent;
+
+import java.lang.instrument.ClassDefinition;
+import java.lang.instrument.Instrumentation;
+import java.util.Map;
+
+public class HotSwapExecutionControl extends LocalExecutionControl {
+    private static Instrumentation instrumentation;
+
+    static {
+        try {
+            instrumentation = ByteBuddyAgent.install();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void redefine(ClassBytecodes[] cbcs) throws ClassInstallException, NotImplementedException, EngineTerminationException {
+        if (instrumentation == null) {
+            System.err.println("Instrumentation is null!");
+            super.redefine(cbcs);
+            return;
+        }
+        try {
+            ClassDefinition[] definitions = new ClassDefinition[cbcs.length];
+            for (int i = 0; i < cbcs.length; i++) {
+                Class<?> clazz = findClass(cbcs[i].name());
+                definitions[i] = new ClassDefinition(clazz, cbcs[i].bytecodes());
+            }
+            instrumentation.redefineClasses(definitions);
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new ClassInstallException("HotSwap failed: " + e.getMessage(), new boolean[cbcs.length]);
+        }
+    }
+
+    public static class Provider implements ExecutionControlProvider {
+        @Override
+        public String name() {
+            return "hotswap";
+        }
+
+        @Override
+        public ExecutionControl generate(ExecutionEnv env, Map<String, String> parameters) throws Throwable {
+            return new HotSwapExecutionControl();
+        }
+    }
+}

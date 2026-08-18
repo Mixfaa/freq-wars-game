@@ -24,6 +24,8 @@ public interface Game {
 
     <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> structureCreator);
 
+    <T extends Structure> T deployRadar(int x, int y, StructureCreators.Radar<T> structureCreator);
+
     void upgradeStructure(int x, int y);
 
     void upgradeStructure(int x, int y, StructurePrice preferableUpdate);

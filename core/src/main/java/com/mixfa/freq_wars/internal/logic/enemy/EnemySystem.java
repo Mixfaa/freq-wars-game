@@ -97,5 +97,4 @@ public class EnemySystem extends LogicIteratingSystem {
                 movableComp.setTargetHeatMap(heatMapService.heatMap(List.of(poi)));
         }
     }
-
 }
