@@ -9,7 +9,7 @@ import imgui.ImGui;
 import imgui.type.ImDouble;
 import imgui.type.ImString;
 
-public final class NetworkEditMenuPopupRenderer {
+public final class NetworkDataEditMenuRenderer {
     private static final ImDouble selectedDataNumberField = new ImDouble();
     private static final ImString selectedDataStringField = new ImString();
 
@@ -61,6 +61,11 @@ public final class NetworkEditMenuPopupRenderer {
                                 else
                                     connectionSelectData.getSelectedConnections().add(port.id());
                         }
+                    }
+                    case NetworkStructData.WorkloadData workloadData -> {
+                        ImGui.text("Load: ");
+                        ImGui.sameLine();
+                        ImGui.text(String.valueOf(workloadData.load()));
                     }
                     default -> ImGui.text("Undefined");
                 }

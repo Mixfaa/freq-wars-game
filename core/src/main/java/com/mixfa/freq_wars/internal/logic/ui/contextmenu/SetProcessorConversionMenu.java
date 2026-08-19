@@ -48,7 +48,7 @@ public class SetProcessorConversionMenu implements RenderableMenu {
         var module = ResourceProcessorComponent.mapper.get(entity).processingModule;
         for (int i = 0; i < conversions.length; i++) {
             var supports = conversions[i].requiredModule() == module;
-            ImGui.textColored(supports ? 0xFF00FF00 : 0xFF0000FFxx, supports ? "[+]" : "[-]");
+            ImGui.textColored(supports ? 0xFF00FF00 : 0xFF0000FF, supports ? "[+]" : "[-]");
             ImGui.sameLine();
             ImGui.selectable(conversions[i].name(), selectedConversion == i);
         }

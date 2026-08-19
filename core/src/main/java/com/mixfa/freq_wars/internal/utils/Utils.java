@@ -61,12 +61,17 @@ public class Utils {
         return working && fullOfResource;
     }
 
+
     public static void renderImGuiResourceTableAndPerSecond(String name, Set<Map.Entry<ResourceType, Long>> entrySet, int tickDuration) {
-        ImGui.separatorText(name);
-        ImGui.beginTable(name, 3);
+        renderImGuiResourceTableAndPerSecond(name, entrySet, tickDuration, 0);
+    }
+
+    public static void renderImGuiResourceTableAndPerSecond(String name, Set<Map.Entry<ResourceType, Long>> entrySet, int tickDuration, int tableFlags) {
+        ImGui.text(name);
+        ImGui.beginTable(name, 3, tableFlags, 250.f, 0f);
         ImGui.tableSetupColumn("Resource");
         ImGui.tableSetupColumn("Amount");
-        ImGui.tableSetupColumn("Per second:");
+        ImGui.tableSetupColumn("Per sec");
         ImGui.tableHeadersRow();
 
         for (Map.Entry<ResourceType, Long> entry : entrySet) {

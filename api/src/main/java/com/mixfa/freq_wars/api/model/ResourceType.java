@@ -24,7 +24,19 @@ public enum ResourceType {
     MALWARE,
     DECRYPTED_MINDS;
 
+
+    public ResourceType infected() {
+        return switch (this) {
+            case RAW_TRAFFIC -> INFECTED_RAW_TRAFFIC;
+            case EXECUTABLE_CODE -> INFECTED_EXECUTABLE_CODE;
+            case CRYPTO_HASH -> INFECTED_CRYPTO_HASH;
+            case SEALED_IDENTITIES -> INFECTED_SEALED_IDENTITIES;
+            default -> this;
+        };
+    }
+
     public static final ResourceType[] VALUES = values();
+
     public Map<ResourceType, Long> makeCost(long cost) {
         return Map.of(this, cost);
     }

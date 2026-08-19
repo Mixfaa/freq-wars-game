@@ -28,7 +28,7 @@ public class ErrorDisplay {
         baos.reset();
 
         timer = new Timer(
-                Duration.ofSeconds(3L * StringUtils.countMatches(message, '\n') + 1)
+                Duration.ofSeconds(4L)
         );
     }
 

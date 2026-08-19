@@ -3,8 +3,11 @@ package com.mixfa.freq_wars.internal.logic.ui;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.mining.MinerSystem;
+import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
 public record SystemsContainer(
@@ -14,6 +17,9 @@ public record SystemsContainer(
         GroupSystem groupSystem,
         NetworkModel networkModel,
         SerializationSystem serializationSystem,
+        ResourceProcessingSystem resourceProcessingSystem,
+        MinerSystem minerSystem,
+        StructureUpdateSystem structureUpdateSystem,
         ErrorDisplay errorDisplay
 ) {
 }

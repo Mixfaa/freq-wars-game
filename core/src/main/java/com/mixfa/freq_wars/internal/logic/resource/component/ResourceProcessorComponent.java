@@ -36,7 +36,7 @@ public class ResourceProcessorComponent implements Component {
     }
 
     public void setResourceConversion(ResourceConvertion resourceConvertion) {
-        if (resourceConvertion.requiredModule() != processingModule)
+        if (resourceConvertion != null && resourceConvertion.requiredModule() != processingModule)
             throw new GameException("Required module not installed");
 
         this.resourceConvertion = resourceConvertion;
@@ -44,11 +44,13 @@ public class ResourceProcessorComponent implements Component {
         this.conversionInputs.clear();
         this.conversionOutputs.clear();
 
-        timer.tickDuration(resourceConvertion.tickDuration());
-        timer.reset();
+        if (resourceConvertion != null) {
+            timer.tickDuration(resourceConvertion.tickDuration());
+            timer.reset();
 
-        resourceConvertion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultiplier)));
-        resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultiplier)));
+            resourceConvertion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultiplier)));
+            resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultiplier)));
+        }
     }
 
     public ResourceProcessorComponent(Entity entity) {

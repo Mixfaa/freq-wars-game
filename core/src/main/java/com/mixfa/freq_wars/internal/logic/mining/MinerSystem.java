@@ -3,15 +3,16 @@ package com.mixfa.freq_wars.internal.logic.mining;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.api.model.StructurePrice;
-import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
-import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
+import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
+import com.mixfa.freq_wars.internal.utils.Utils;
 
 public class MinerSystem extends LogicIteratingSystem {
     private final StructureSystem structureSystem;
@@ -30,7 +31,7 @@ public class MinerSystem extends LogicIteratingSystem {
         );
     }
 
-    public void upgradeMiner(Entity entity) {
+    private void upgradeMiner(Entity entity) {
         var minerComp = MinerComponent.mapper.get(entity);
 
         var nextLevel = minerComp.level.nextLevel();
@@ -52,6 +53,12 @@ public class MinerSystem extends LogicIteratingSystem {
             return;
 
         var oreAmount = (long) ((minerComp.level.extractionRate * minerComp.amountSpeedMultiplier));
-        structureSystem.putUnsafe(minerComp.oreType, oreAmount, entity);
+        if (minerComp.amountSpeedMultiplier < 1 && Utils.random.nextBoolean()) {
+            var infectedAmount = (long) (oreAmount * Utils.random.nextFloat(0f, 0.2f));
+            structureSystem.putUnsafe(minerComp.oreType, oreAmount - infectedAmount, entity);
+            structureSystem.putUnsafe(minerComp.oreType.infected(), infectedAmount, entity);
+        } else
+            structureSystem.putUnsafe(minerComp.oreType, oreAmount, entity);
+
     }
 }

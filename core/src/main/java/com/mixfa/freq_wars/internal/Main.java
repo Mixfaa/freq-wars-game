@@ -106,9 +106,9 @@ public class Main extends ApplicationAdapter {
         var healthSystem = new HealthSystem(mapSystem);
 
         var serializationSystem = new SerializationSystem(codeExecSystem, mapSystem);
-        var miningSystem = new MinerSystem(inventorySystem, structureUpdateSystem);
+        var minerSystem = new MinerSystem(inventorySystem, structureUpdateSystem);
         var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem, cloudStorageSystem);
-        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, networkModel);
+        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, resourceProcessingSystem, minerSystem, structureUpdateSystem, networkModel);
 
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
@@ -131,7 +131,7 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(uiRenderingSystem);
         engine.addSystem(cloudStorageSystem);
         engine.addSystem(inventorySystem);
-        engine.addSystem(miningSystem);
+        engine.addSystem(minerSystem);
         engine.addSystem(resourceProcessingSystem);
         engine.addSystem(new EntityRenderingSystem(camera, batch));
         engine.addSystem(new RadiusRenderer(camera, shapeRenderer));

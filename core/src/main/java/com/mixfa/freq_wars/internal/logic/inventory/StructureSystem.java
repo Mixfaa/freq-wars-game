@@ -43,8 +43,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         engine.addEntityListener(family, this);
     }
 
-
-    public void upgradeStructure(Entity ent) {
+    private void upgradeStructure(Entity ent) {
         var structCmp = StructureComponent.mapper.get(ent);
         structCmp.level = structCmp.level.nextLevel();
     }

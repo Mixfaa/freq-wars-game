@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.upgrade;
 
 import com.badlogic.ashley.core.Engine;
+import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.StructurePrice;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
@@ -29,14 +30,7 @@ public class StructureUpdateSystem extends LogicEntitySystem {
         updaters.add(updater);
     }
 
-    public void upgradeStruct(int x, int y) {
-        upgradeStruct(x, y, null);
-    }
-
-    public void upgradeStruct(int x, int y, StructurePrice preferableUpdate) {
-        var ent = mapSystem.findEntity(x, y);
-        if (ent == null) throw new GameException("Structure not found");
-
+    public void upgradeStruct(Entity ent, StructurePrice preferableUpdate) {
         StructureUpdaterData updater = null;
         for (StructureUpdaterData updaterData : updaters)
             if (updaterData.filter().test(ent) && (preferableUpdate == null || preferableUpdate == updaterData.price())) {
@@ -50,5 +44,16 @@ public class StructureUpdateSystem extends LogicEntitySystem {
             throw new GameException("Not enough resources");
         updater.updater().accept(ent);
         cloudStorageSystem.tryPayFor(updater.price());
+    }
+
+    public void upgradeStruct(int x, int y) {
+        upgradeStruct(x, y, null);
+    }
+
+    public void upgradeStruct(int x, int y, StructurePrice preferableUpdate) {
+        var ent = mapSystem.findEntity(x, y);
+        if (ent == null) throw new GameException("Structure not found");
+
+        upgradeStruct(ent, preferableUpdate);
     }
 }

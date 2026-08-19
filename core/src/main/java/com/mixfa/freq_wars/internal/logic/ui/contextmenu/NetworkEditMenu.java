@@ -2,11 +2,14 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
+import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
+import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.ui.NetworkEditMenuPopupRenderer;
+import com.mixfa.freq_wars.internal.logic.ui.NetworkDataEditMenuRenderer;
+import com.mixfa.freq_wars.internal.logic.ui.NetworkEditManipulationMenu;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import com.mixfa.freq_wars.internal.utils.PinIdGenerator;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -14,6 +17,7 @@ import imgui.ImGui;
 import imgui.extension.nodeditor.NodeEditor;
 import imgui.extension.nodeditor.NodeEditorContext;
 import imgui.extension.nodeditor.flag.NodeEditorPinKind;
+import imgui.flag.ImGuiTableFlags;
 import imgui.type.ImLong;
 import lombok.RequiredArgsConstructor;
 
@@ -29,6 +33,8 @@ public class NetworkEditMenu implements RenderableMenu {
 
     private boolean renderPins = true;
     private static final int NODE_FLAG_POSITIONED = (1 << 0);
+
+    private NetworkEditManipulationMenu currentNetworkEditManipulationMenu;
 
     public static StructureControlImpl getNodeByEmptyPid(Iterable<StructureControlImpl> nodes, long emtyPinId) {
         var nodeId = PinIdGenerator.extractNodeIdFromEmptyPin(emtyPinId);
@@ -107,11 +113,47 @@ public class NetworkEditMenu implements RenderableMenu {
             ImGui.textColored(getNodeColor(node), getNodeType(node));
             ImGui.spacing();
 
-            var controlUnitComp = ControlUnitComponent.mapper.get(node.entity);
-            if (controlUnitComp != null) {
-                if (ImGui.checkbox(Utils.makeImGuiId("Unit enabled", node.id()), controlUnitComp.isEnabledData.value)) {
-                    controlUnitComp.isEnabledData.value ^= true;
-                }
+
+            var resourceProcessorComponent = ResourceProcessorComponent.mapper.get(node.entity);
+            if (resourceProcessorComponent != null) {
+                ImGui.dummy(240.0f, 0.0f);
+
+                int tableFlags = ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit;
+                Utils.renderImGuiResourceTableAndPerSecond("Convertion inputs", resourceProcessorComponent.conversionInputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
+                Utils.renderImGuiResourceTableAndPerSecond("Convertion outputs", resourceProcessorComponent.conversionOutputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
+
+
+            }
+
+            var workloadData = node.findFistDataOfClass(NetworkStructData.WorkloadData.class);
+            if (workloadData != null) {
+                ImGui.text("Load: ");
+                ImGui.sameLine();
+                ImGui.text(String.valueOf(workloadData.load()));
+            }
+
+            var minerComp = MinerComponent.mapper.get(node.entity);
+            if (minerComp != null) {
+                ImGui.text("Mining: ");
+                ImGui.sameLine();
+                ImGui.text(minerComp.oreType.name());
+
+                ImGui.text("Speed: ");
+                ImGui.sameLine();
+                ImGui.text(String.valueOf(minerComp.level.extractionRate * minerComp.amountSpeedMultiplier));
+
+            }
+
+//            var controlUnitComp = ControlUnitComponent.mapper.get(node.entity);
+//            if (controlUnitComp != null) {
+//                if (ImGui.checkbox(Utils.makeImGuiId("Unit enabled", node.id()), controlUnitComp.isEnabledData.value)) {
+//                    controlUnitComp.isEnabledData.value ^= true;
+//                }
+//            }
+
+            if (ImGui.button(Utils.makeImGuiId("Show maniplation menu", nodeId))) {
+                currentNetworkEditManipulationMenu = new NetworkEditManipulationMenu(sc, node.entity);
+                ImGui.openPopup("Manipulate node");
             }
 
             ImGui.spacing();
@@ -203,6 +245,9 @@ public class NetworkEditMenu implements RenderableMenu {
 
         NodeEditor.suspend();
 
+        if (currentNetworkEditManipulationMenu != null) {
+            currentNetworkEditManipulationMenu.render();
+        }
         // Проверяем ПКМ по Ноде
         final long nodeWithContextMenu = NodeEditor.getNodeWithContextMenu();
         if (nodeWithContextMenu != -1) {
@@ -221,7 +266,7 @@ public class NetworkEditMenu implements RenderableMenu {
                     ImGui.sameLine();
                     ImGui.text(targetNode.name());
                     ImGui.separator();
-                    NetworkEditMenuPopupRenderer.render(targetNode);
+                    NetworkDataEditMenuRenderer.render(targetNode);
                 }
                 ImGui.endPopup();
             }

@@ -40,9 +40,10 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
 
         cloudStorageSystem.tryPayFor(StructurePrice.INSTALL_MODULE);
         resourceProcessorComp.processingModule = module;
+        resourceProcessorComp.setResourceConversion(null);
     }
 
-    public void upgradeProcessor(Entity entity) {
+    private void upgradeProcessor(Entity entity) {
         var resourceProcessorComp = ResourceProcessorComponent.mapper.get(entity);
         var nextLevel = resourceProcessorComp.level().nextLevel();
 

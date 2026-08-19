@@ -6,21 +6,26 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector3;
-import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.GameConstants;
+import com.mixfa.freq_wars.api.model.GameCtx;
+import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.mining.MinerSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
+import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.*;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
@@ -97,7 +102,8 @@ public class UIRenderingSystem extends EntitySystem {
                         GameCtx.instance().addTask(() -> sc.serializationSystem().restore3());
                     });
                     sc.serializationSystem().restore();
-                })
+                }),
+                new ContextMenuOption(15, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc))
         ));
         private final ImString optionText = new ImString();
 
@@ -194,6 +200,9 @@ public class UIRenderingSystem extends EntitySystem {
             MapSystem mapSystem,
             GroupSystem groupSystem,
             SerializationSystem serializationSystem,
+            ResourceProcessingSystem resourceProcessingSystem,
+            MinerSystem minerSystem,
+            StructureUpdateSystem structureUpdateSystem,
             NetworkModel networkModel
     ) {
         super(1000);
@@ -208,6 +217,9 @@ public class UIRenderingSystem extends EntitySystem {
                 groupSystem,
                 networkModel,
                 serializationSystem,
+                resourceProcessingSystem,
+                minerSystem,
+                structureUpdateSystem,
                 errorDisplay
         );
     }
@@ -296,7 +308,7 @@ public class UIRenderingSystem extends EntitySystem {
         errorDisplay.update(deltaTime);
         ImGui.begin("###poswindow", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
 
-        TextEditor te = new  TextEditor();
+        TextEditor te = new TextEditor();
         te.setLanguage(TextEditorLanguage.Cpp());
 
         var selectX = (int) selectionX;
@@ -372,6 +384,10 @@ public class UIRenderingSystem extends EntitySystem {
                         ImGui.sameLine();
                         var conversion = resourceProcessorCmp.resourceConvertion();
                         ImGui.text(conversion == null ? "null" : conversion.name());
+
+                        ImGui.text("Module: ");
+                        ImGui.sameLine();
+                        ImGui.text(resourceProcessorCmp.processingModule.name());
 
                         ImGui.text("Is active: ");
                         ImGui.sameLine();
