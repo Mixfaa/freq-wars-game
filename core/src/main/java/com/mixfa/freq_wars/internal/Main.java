@@ -23,7 +23,7 @@ import com.mixfa.freq_wars.internal.logic.health.HealthSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
-import com.mixfa.freq_wars.internal.logic.mining.MiningSystem;
+import com.mixfa.freq_wars.internal.logic.mining.MinerSystem;
 import com.mixfa.freq_wars.internal.logic.moving.MovingSystem;
 import com.mixfa.freq_wars.internal.logic.radar.RadarSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
@@ -106,7 +106,7 @@ public class Main extends ApplicationAdapter {
         var healthSystem = new HealthSystem(mapSystem);
 
         var serializationSystem = new SerializationSystem(codeExecSystem, mapSystem);
-        var miningSystem = new MiningSystem(inventorySystem, structureUpdateSystem);
+        var miningSystem = new MinerSystem(inventorySystem, structureUpdateSystem);
         var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem);
         var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, networkModel);
 

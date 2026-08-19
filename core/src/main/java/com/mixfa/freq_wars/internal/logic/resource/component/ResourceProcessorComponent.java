@@ -3,10 +3,7 @@ package com.mixfa.freq_wars.internal.logic.resource.component;
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.ProcessorLevel;
-import com.mixfa.freq_wars.api.model.ResourceConvertion;
-import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.TickTimer;
+import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingUnitImpl;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -23,6 +20,7 @@ public class ResourceProcessorComponent implements Component {
     public final TickTimer timer = TickTimer.default2secTimer();
     @Getter
     private ProcessorLevel level = ProcessorLevel.LEVEL_1;
+    public ProcessingModule processingModule = ProcessingModule.BASIC_SYNTHESIS_MODULE;
     public final ResourceProcessingUnitImpl resourceProcessingUnit;
 
     public void setLevel(ProcessorLevel newLevel) {
@@ -38,6 +36,9 @@ public class ResourceProcessorComponent implements Component {
     }
 
     public void setResourceConversion(ResourceConvertion resourceConvertion) {
+        if (resourceConvertion.requiredModule() != processingModule)
+            throw new GameException("Required module not installed");
+
         this.resourceConvertion = resourceConvertion;
 
         this.conversionInputs.clear();

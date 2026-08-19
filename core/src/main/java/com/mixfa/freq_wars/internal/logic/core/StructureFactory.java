@@ -89,10 +89,9 @@ public final class StructureFactory {
         ent.add(NameComponent.fakeRadarName());
         var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
 
-        ent.add(structureSystem.createComponent(ent, inventory, StructureType.DEFENCE));
-
         var radarCmp = ent.addAndReturn(new RadarComponent(ent));
         var impl = creator.create(inventory, radarCmp.controlUnit);
+        ent.add(structureSystem.createComponent(ent, inventory, StructureType.DEFENCE, impl));
 
         engine.addEntity(ent);
 
@@ -118,13 +117,14 @@ public final class StructureFactory {
 
         var jammerController = new JammerControlUnitImpl(ent, dmgCmp, damageSystem);
         var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
+        var impl = creator.create(inventory, jammerController);
         var inventoryCmp = structureSystem.createComponent(
                 ent,
                 inventory,
-                StructureType.DEFENCE
+                StructureType.DEFENCE,
+                impl
         );
         ent.add(inventoryCmp);
-        var impl = creator.create(inventory, jammerController);
 
         engine.addEntity(ent);
 
@@ -145,10 +145,10 @@ public final class StructureFactory {
         ent.add(new HealingComponent(10, 32 * 10));
         ent.add(NameComponent.fakeHealerName());
         var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
-        ent.add(structureSystem.createComponent(ent, inventory, StructureType.DEFENCE));
+        var impl = creator.create(inventory);
+        ent.add(structureSystem.createComponent(ent, inventory, StructureType.DEFENCE, impl));
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.HEALER));
 
-        var impl = creator.create(inventory);
 
         engine.addEntity(ent);
 
@@ -173,8 +173,8 @@ public final class StructureFactory {
         entity.add(NameComponent.fakeExtractorName());
         entity.add(new MinerComponent(oreDeposit));
         var inventory = new StructureControlImpl(entity, networkModel, structureSystem);
-        entity.add(structureSystem.createComponent(entity, inventory, StructureType.MINER));
         var impl = creator.create(inventory);
+        entity.add(structureSystem.createComponent(entity, inventory, StructureType.MINER, impl));
 
         engine.addEntity(entity);
 
@@ -195,10 +195,10 @@ public final class StructureFactory {
         var inventory = new StructureControlImpl(entity, networkModel, structureSystem);
         var resourceProcessorComp = entity.addAndReturn(new ResourceProcessorComponent(entity));
 
-        var structCmp = entity.addAndReturn(structureSystem.createComponent(entity, inventory, StructureType.PROCESSOR));
+        var impl = creator.create(inventory, resourceProcessorComp.resourceProcessingUnit);
+        var structCmp = entity.addAndReturn(structureSystem.createComponent(entity, inventory, StructureType.PROCESSOR, impl));
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.PROCESSOR));
 
-        var impl = creator.create(inventory, resourceProcessorComp.resourceProcessingUnit);
 
         structCmp.structControl.data().add(new NetworkStructData.WorkloadData("Workload of: " + nameCmp.name, resourceProcessorComp.resourceProcessingUnit));
 
@@ -217,10 +217,10 @@ public final class StructureFactory {
         ent.add(NameComponent.fakeTransmitterName());
 
         var inv = new StructureControlImpl(ent, networkModel, structureSystem);
-        ent.add(structureSystem.createComponent(ent, inv, StructureType.TRANSMITTER));
+        var impl = creator.create(inv);
+        ent.add(structureSystem.createComponent(ent, inv, StructureType.TRANSMITTER, impl));
         ent.add(new TransmitterComponent());
 
-        var impl = creator.create(inv);
         engine.addEntity(ent);
 
         return impl;
@@ -240,9 +240,8 @@ public final class StructureFactory {
         ent.add(NameComponent.fakeStructureName());
         var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
 
-        ent.add(structureSystem.createComponent(ent, inventory, StructureType.OTHER));
-
         var impl = creator.create(inventory);
+        ent.add(structureSystem.createComponent(ent, inventory, StructureType.OTHER, impl));
 
         engine.addEntity(ent);
         return impl;

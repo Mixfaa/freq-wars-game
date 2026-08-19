@@ -1,5 +1,8 @@
 package com.mixfa.freq_wars.api.model.impls;
 
+import com.carrotsearch.hppc.ObjectIntHashMap;
+import com.carrotsearch.hppc.cursors.ObjectIntCursor;
+import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureCreators;
@@ -7,10 +10,55 @@ import com.mixfa.freq_wars.api.model.annotation.PacketHandlerCreator;
 import com.mixfa.freq_wars.api.model.annotation.RegisterPacketHandler;
 import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
 import com.mixfa.freq_wars.api.model.control.*;
+import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
+import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 public final class DefaultImpl {
     private DefaultImpl() {
+    }
+
+    private static class MostFrequentTargetJammer implements Structure, PacketReceivedHandler {
+        private final JammerControlUnit jammerControlUnit;
+
+        public MostFrequentTargetJammer(StructureControl structureControl, JammerControlUnit jammerControlUnit) {
+            this.jammerControlUnit = jammerControlUnit;
+            structureControl.subscribeReceive(this);
+        }
+
+        private final ObjectIntHashMap<FrequencyFunction> frequencyFunctions = new ObjectIntHashMap<>();
+
+        @Override
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
+            if (packet instanceof RadarEvent.TargetsEvent targetsEvent) {
+
+                frequencyFunctions.clear();
+
+                for (RadarTarget target : targetsEvent.targets) {
+                    frequencyFunctions.addTo(target.healthFreq(), 1);
+                }
+
+                FrequencyFunction mostFrequentFunc = null;
+                var mostFreqCount = Integer.MIN_VALUE;
+
+                for (ObjectIntCursor<FrequencyFunction> frequencyFunction : frequencyFunctions) {
+                    var freq = frequencyFunction.key;
+                    var count = frequencyFunction.value;
+
+                    if (count > mostFreqCount) {
+                        mostFrequentFunc = freq;
+                        mostFreqCount = count;
+                    }
+                }
+
+                jammerControlUnit.setFrequencyFunction(mostFrequentFunc);
+
+
+                return PacketReceivedResult.PROCESSED;
+            }
+
+            return PacketReceivedResult.SKIPPED;
+        }
     }
 
     private static class CircularRouterImpl implements Structure, PacketReceivedHandler {
@@ -195,5 +243,10 @@ public final class DefaultImpl {
     @RegisterPacketHandler(name = "Cloud Storage router")
     public static PacketHandlerCreator cloudStorageRouterPacketHandler() {
         return CloudStorageRouter::new;
+    }
+
+    @RegisterStructureCreator(name = "Jammer (most frequent target`s frequency)")
+    public static StructureCreators.Jammer<?> mostFreqJammer() {
+        return MostFrequentTargetJammer::new;
     }
 }

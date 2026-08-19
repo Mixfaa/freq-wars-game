@@ -18,7 +18,12 @@ public enum StructurePrice {
     STRUCTURE_UPDATE(Map.of(
             ResourceType.EXECUTABLE_CODE, 50L,
             ResourceType.HARDWARE_SCRAP, 100L
-    ));
+    )),
+    INSTALL_MODULE(Map.of(
+            ResourceType.HARDWARE_SCRAP, 200L,
+            ResourceType.COMPILED_SCRIPT, 50L,
+            ResourceType.EXECUTABLE_CODE, 50L
+    )),;
 
     @Getter
     private final Map<ResourceType, Long> costs;

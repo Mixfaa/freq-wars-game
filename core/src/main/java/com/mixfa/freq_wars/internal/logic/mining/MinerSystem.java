@@ -13,10 +13,10 @@ import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 
-public class MiningSystem extends LogicIteratingSystem {
+public class MinerSystem extends LogicIteratingSystem {
     private final StructureSystem structureSystem;
 
-    public MiningSystem(StructureSystem structureSystem, StructureUpdateSystem structureUpdate) {
+    public MinerSystem(StructureSystem structureSystem, StructureUpdateSystem structureUpdate) {
         super(Family.all(MinerComponent.class, HealthComponent.class, PositionComponent.class, StructureComponent.class)
                 .get());
         this.structureSystem = structureSystem;

@@ -126,6 +126,7 @@ public class UIRenderingSystem extends EntitySystem {
                 optionText.clear();
             }
 
+
             if (renderableMenu != null) {
                 try {
                     var shouldClose = renderableMenu.render();
@@ -225,6 +226,8 @@ public class UIRenderingSystem extends EntitySystem {
         imGuiGlfw.newFrame();
         imGuiGl3.newFrame();
         ImGui.newFrame();
+
+        ImGui.showDemoWindow();
 
         if (!contextMenu.isOpened()) {
             if (Gdx.input.isButtonJustPressed(com.badlogic.gdx.Input.Buttons.LEFT)) {

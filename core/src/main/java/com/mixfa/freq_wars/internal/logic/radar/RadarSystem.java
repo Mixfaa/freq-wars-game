@@ -121,7 +121,7 @@ public class RadarSystem extends LogicIteratingSystem {
 
         var structCmp = StructureComponent.mapper.get(entity);
 
-        for (Entity port : structCmp.ports.getPorts()) {
+        for (Entity port : structCmp.structControl.ports().getPorts()) {
             if (port == null) continue;
 
             networkModel.send(

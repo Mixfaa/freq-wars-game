@@ -14,7 +14,6 @@ import imgui.type.ImInt;
 import java.util.List;
 
 public class PacketHandlerMenu implements RenderableMenu {
-    private final SystemsContainer sc;
     private final StructureComponent structCmp;
     private final List<StructureImplOptions.DefaultImplOption> availiableImpls;
     private final String[] availiableImplsNames;
@@ -24,7 +23,6 @@ public class PacketHandlerMenu implements RenderableMenu {
         var entity = sc.mapSystem().findEntity(x, y);
         if (entity == null) throw new GameException("Entity not found");
         structCmp = StructureComponent.mapper.get(entity);
-        this.sc = sc;
 
         availiableImpls = StructureImplOptions.getPacketHandlerImpls();
         availiableImplsNames = availiableImpls.stream().map(StructureImplOptions.DefaultImplOption::text).toArray(String[]::new);
@@ -51,14 +49,14 @@ public class PacketHandlerMenu implements RenderableMenu {
         }
 
         ImGui.text("Packet handlers:");
-        var iter = structCmp.onTokenReceived.entrySet().iterator();
+        var iter = structCmp.structControl.onTokenReceived().entrySet().iterator();
         while (iter.hasNext()) {
             var entry = iter.next();
 
             var handler = entry.getKey();
             var isEnabled = entry.getValue();
             if (ImGui.checkbox(Utils.makeImGuiId(entry.getKey().getClass().descriptorString(), handler.hashCode()), isEnabled)) {
-                structCmp.onTokenReceived.put(handler, !isEnabled);
+                structCmp.structControl.onTokenReceived().put(handler, !isEnabled);
             }
             ImGui.sameLine();
             if (ImGui.button(Utils.makeImGuiId("remove", entry.hashCode())))

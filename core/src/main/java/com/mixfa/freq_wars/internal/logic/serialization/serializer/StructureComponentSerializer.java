@@ -29,17 +29,7 @@ public class StructureComponentSerializer extends Serializer<StructureComponent>
         output.writeInt(object.level.ordinal());
         kryo.writeClassAndObject(output, object.resources);
         kryo.writeClassAndObject(output, object.structControl);
-        kryo.writeClassAndObject(output, object.data);
-        kryo.writeClassAndObject(output, object.onTokenReceived);
-
-        var ports = object.ports.getPorts();
-
-        // 10 entities
-        for (Entity port : ports)
-            if (port == null)
-                output.writeInt(-1);
-            else
-                output.writeInt(Flags.extractId(port.flags));
+        kryo.writeClassAndObject(output, object.impl);
     }
 
     @Override
@@ -48,27 +38,14 @@ public class StructureComponentSerializer extends Serializer<StructureComponent>
         var level = NetworkStructureLevel.values()[input.readInt()];
         var resources = kryo.readClassAndObject(input);
         var structControl = kryo.readClassAndObject(input);
-        var data = kryo.readClassAndObject(input);
-        var onTokenReceived = kryo.readClassAndObject(input);
-
-        var serializationSupport = SerializationSupport.instance;
-
-        var entities = new Entity[10];
-        for (int i = 0; i < 10; i++) {
-            var id = input.readInt();
-            entities[i] = serializationSupport.findById(id);
-        }
-
-        var ports = new PortsImpl(entities);
-
+        var impl = kryo.readClassAndObject(input);
+  
         return new StructureComponent(
                 sttype,
                 (StructureControlImpl) structControl,
-                ports,
-                (List<NetworkStructData>) data,
                 (Map<ResourceType, Long>) resources,
-                (Map<PacketReceivedHandler, Boolean>) onTokenReceived,
-                level
+                level,
+                impl
         );
 
     }

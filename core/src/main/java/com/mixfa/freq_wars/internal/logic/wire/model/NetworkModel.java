@@ -100,7 +100,7 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
     public void removeNode(StructureControlImpl node) {
         for (var ent : getEngine().getEntitiesFor(structureComponentFamily)) {
             var nd = StructureComponent.mapper.get(ent);
-            nd.ports.disconnect(node);
+            nd.structControl.ports().disconnect(node);
         }
     }
 

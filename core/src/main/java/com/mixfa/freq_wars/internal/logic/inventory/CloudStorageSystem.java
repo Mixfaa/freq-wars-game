@@ -40,10 +40,8 @@ public class CloudStorageSystem extends LogicEntitySystem {
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));
         var inventory = new StructureControlImpl(cloudStorageEntity,  networkModel,structureSystem);
-        var inventoryComp = structureSystem.createComponent(cloudStorageEntity, inventory, StructureType.CLOUD_STORAGE);
+        var inventoryComp = structureSystem.createComponent(cloudStorageEntity, inventory, StructureType.CLOUD_STORAGE, new CloudStorageStructureImpl(inventory));
         cloudStorageEntity.add(inventoryComp);
-
-        new CloudStorageStructureImpl(inventory);
 
         cloudStorageEntity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.EVIL_CORE));
 

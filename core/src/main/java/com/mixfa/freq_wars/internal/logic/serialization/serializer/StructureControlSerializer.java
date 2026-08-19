@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.serialization.serializer;
 
+import com.badlogic.ashley.core.Entity;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.Serializer;
 import com.esotericsoftware.kryo.io.Input;
@@ -14,7 +15,6 @@ import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +25,18 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         output.writeInt(object.flags());
         output.writeInt(object.x());
         output.writeInt(object.y());
+
+        kryo.writeClassAndObject(output, object.data());
+        kryo.writeClassAndObject(output, object.onTokenReceived());
+
+        var ports = object.ports().getPorts();
+
+        // 10 entities
+        for (Entity port : ports)
+            if (port == null)
+                output.writeInt(-1);
+            else
+                output.writeInt(Flags.extractId(port.flags));
     }
 
     @Override
@@ -45,6 +57,21 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         var x = input.readInt();
         var y = input.readInt();
 
-        return new StructureControlImpl(ent, flags, x, y, networkModel, structSystem);
+        var data = kryo.readClassAndObject(input);
+        var onTokenReceived = kryo.readClassAndObject(input);
+
+        var entities = new Entity[10];
+        for (int i = 0; i < 10; i++) {
+            var id = input.readInt();
+            entities[i] = serializationSupport.findById(id);
+        }
+
+        var ports = new PortsImpl(entities);
+
+        return new StructureControlImpl(ent,
+                (Map<PacketReceivedHandler, Boolean>) onTokenReceived,
+                ports,
+                (List<NetworkStructData>) data,
+                flags, x, y, networkModel, structSystem);
     }
 }

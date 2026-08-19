@@ -56,12 +56,16 @@ public interface NetworkStructData {
     @Setter
     @ToString
     class BooleanData extends NetworkStructDataImpl implements NetworkStructData {
-        private boolean value;
+        public boolean value;
 
         public BooleanData(String name) {
             super(name);
         }
 
+        public BooleanData(String name, boolean value) {
+            super(name);
+            this.value = value;
+        }
     }
 
     @Getter

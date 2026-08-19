@@ -1,6 +1,2 @@
 TODO:
-сделать оружки
-сделать защиту
-добавить больше дефолтных имплементаций
-
-maybe modules like gzip, encrypter, duplicator
+modules store, installation etc

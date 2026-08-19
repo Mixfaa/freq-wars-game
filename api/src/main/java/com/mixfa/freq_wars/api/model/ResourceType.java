@@ -6,19 +6,25 @@ public enum ResourceType {
     // can be obtained via excavation
     HARDWARE_SCRAP, //used only to create structures
 
+    // Базовые чистые ресурсы (добываются майнером)
     RAW_TRAFFIC,
     EXECUTABLE_CODE,
     CRYPTO_HASH,
     SEALED_IDENTITIES,
 
+    // Зараженные ресурсы (добываются майнером на зараженных жилах)
+    INFECTED_RAW_TRAFFIC,
+    INFECTED_EXECUTABLE_CODE,
+    INFECTED_CRYPTO_HASH,
+    INFECTED_SEALED_IDENTITIES,
 
+    // Промежуточные и высокоуровневые ресурсы
     METADATA,
     COMPILED_SCRIPT,
     MALWARE,
     DECRYPTED_MINDS;
 
     public static final ResourceType[] VALUES = values();
-
     public Map<ResourceType, Long> makeCost(long cost) {
         return Map.of(this, cost);
     }

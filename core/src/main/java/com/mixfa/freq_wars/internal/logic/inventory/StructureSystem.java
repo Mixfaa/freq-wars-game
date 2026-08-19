@@ -50,9 +50,9 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     }
 
     public StructureComponent createComponent(Entity ent, StructureControlImpl inventory,
-                                              StructureType type) {
+                                              StructureType type, Object impl) {
         assert inventory.entity == ent;
-        return new StructureComponent(type, inventory);
+        return new StructureComponent(type, inventory, impl);
     }
 
     public Map<ResourceType, Long> resourcesOf(Entity entity) {
@@ -62,7 +62,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
     private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, StructureControlImpl source, long flags) {
         var allSkipped = true;
-        for (var entry : inventoryComponent.onTokenReceived.entrySet()) {
+        for (var entry : inventoryComponent.structControl.onTokenReceived().entrySet()) {
             var isEnabled = entry.getValue();
             if (!isEnabled) continue;
 

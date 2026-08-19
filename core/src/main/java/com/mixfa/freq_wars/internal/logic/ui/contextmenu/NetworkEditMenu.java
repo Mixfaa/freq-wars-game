@@ -2,9 +2,11 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.ui.NetworkEditMenuPopupRenderer;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import com.mixfa.freq_wars.internal.utils.PinIdGenerator;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -27,7 +29,6 @@ public class NetworkEditMenu implements RenderableMenu {
 
     private boolean renderPins = true;
     private static final int NODE_FLAG_POSITIONED = (1 << 0);
-    private static final int NODE_FLAG_DATA_EXPANDED = (1 << 1);
 
     public static StructureControlImpl getNodeByEmptyPid(Iterable<StructureControlImpl> nodes, long emtyPinId) {
         var nodeId = PinIdGenerator.extractNodeIdFromEmptyPin(emtyPinId);
@@ -60,7 +61,6 @@ public class NetworkEditMenu implements RenderableMenu {
         };
     }
 
-    // abgr
     public static int getNodeColor(StructureControlImpl node) {
         var type = StructureComponent.mapper.get(node.entity()).type;
         return switch (type) {
@@ -83,13 +83,13 @@ public class NetworkEditMenu implements RenderableMenu {
         if (ImGui.checkbox("Show ports for nodes", renderPins))
             renderPins ^= true;
 
-        // 1. Инициализация холста
         NodeEditor.setCurrentEditor(nodeContext);
         NodeEditor.begin("NetworkEditor");
 
         var networkModel = sc.networkModel();
         var nodes = networkModel.getNodes();
 
+        // 1. Отрисовка нод
         for (var node : nodes) {
             var nodeId = node.id();
             float nodeX = node.x() * GRID_SCALE_X;
@@ -101,21 +101,20 @@ public class NetworkEditMenu implements RenderableMenu {
                 node.flags(Flags.setFlag(node.flags(), NODE_FLAG_POSITIONED));
                 NodeEditor.setNodePosition(nodeId, nodeX, nodeY);
             }
+
             NodeEditor.beginNode(nodeId);
-            // В NodeEditor нет TitleBar, заменяем его обычным текстом и линией
             ImGui.text(node.name());
             ImGui.textColored(getNodeColor(node), getNodeType(node));
             ImGui.spacing();
-            ImGui.dummy(0, 4);
 
-            if (Flags.hasFlag(node.flags(), NODE_FLAG_DATA_EXPANDED) && !node.data().isEmpty()) {
-                ImGui.separatorText("Data objects:");
-                for (Object data : node.data())
-                    ImGui.text(data.toString());
+            var controlUnitComp = ControlUnitComponent.mapper.get(node.entity);
+            if (controlUnitComp != null) {
+                if (ImGui.checkbox(Utils.makeImGuiId("Unit enabled", node.id()), controlUnitComp.isEnabledData.value)) {
+                    controlUnitComp.isEnabledData.value ^= true;
+                }
             }
 
             ImGui.spacing();
-            ImGui.dummy(0, 4);
 
             if (renderPins) {
                 if (node.ports().isEmpty()) {
@@ -141,6 +140,7 @@ public class NetworkEditMenu implements RenderableMenu {
             NodeEditor.endNode();
         }
 
+        // 2. Отрисовка связей
         for (var node : nodes) {
             var nodeId = node.id();
 
@@ -157,13 +157,13 @@ public class NetworkEditMenu implements RenderableMenu {
             }
         }
 
+        // 3. Создание связей
         if (NodeEditor.beginCreate()) {
             ImLong startPin = new ImLong();
             ImLong endPin = new ImLong();
 
             if (NodeEditor.queryNewLink(startPin, endPin)) {
                 if (NodeEditor.acceptNewItem()) {
-
                     if (startPin.get() != endPin.get()) {
                         var startNode = getNodeByEmptyPid(nodes, startPin.get());
                         var endNode = getNodeByEmptyPid(nodes, endPin.get());
@@ -176,12 +176,11 @@ public class NetworkEditMenu implements RenderableMenu {
         }
         NodeEditor.endCreate();
 
+        // 4. Удаление связей
         if (NodeEditor.beginDelete()) {
             ImLong deletedLinkId = new ImLong();
 
-            // Если игрок выделил провод и нажал Delete
             if (NodeEditor.queryDeletedLink(deletedLinkId)) {
-
                 int id = (int) deletedLinkId.get();
                 var nodeId = PinIdGenerator.extractFirstNodeFromLink(id);
                 var node2Id = PinIdGenerator.extractSecondNodeFromLink(id);
@@ -196,15 +195,52 @@ public class NetworkEditMenu implements RenderableMenu {
         }
         NodeEditor.endDelete();
 
+        // Авто-центрирование
         if (firstFrame || Gdx.input.isKeyJustPressed(Input.Keys.C)) {
             firstFrame = false;
             NodeEditor.navigateToContent();
         }
-        var doubleClickedNodeId = NodeEditor.getDoubleClickedNode();
-        StructureControlImpl node = getNodeById(nodes, doubleClickedNodeId);
-        if (node != null)
-            node.flags(Flags.toggleFlag(node.flags(), NODE_FLAG_DATA_EXPANDED));
 
+        NodeEditor.suspend();
+
+        // Проверяем ПКМ по Ноде
+        final long nodeWithContextMenu = NodeEditor.getNodeWithContextMenu();
+        if (nodeWithContextMenu != -1) {
+            ImGui.openPopup("node_context");
+            ImGui.getStateStorage().setInt(ImGui.getID("selected_node_id"), (int) nodeWithContextMenu);
+        }
+
+        // Отрисовка попапа ноды (откроется точно в месте клика ПКМ)
+        if (ImGui.isPopupOpen("node_context")) {
+            final int targetNodeId = ImGui.getStateStorage().getInt(ImGui.getID("selected_node_id"));
+            var targetNode = getNodeById(nodes, targetNodeId);
+
+            if (ImGui.beginPopup("node_context")) {
+                if (targetNode != null) {
+                    ImGui.text("Node: ");
+                    ImGui.sameLine();
+                    ImGui.text(targetNode.name());
+                    ImGui.separator();
+                    NetworkEditMenuPopupRenderer.render(targetNode);
+                }
+                ImGui.endPopup();
+            }
+        }
+
+        // Проверяем ПКМ по пустому фону холста
+        if (NodeEditor.showBackgroundContextMenu()) {
+            ImGui.openPopup("background_context");
+        }
+
+        if (ImGui.beginPopup("background_context")) {
+            if (ImGui.menuItem("Reset View")) {
+                NodeEditor.navigateToContent();
+                ImGui.closeCurrentPopup();
+            }
+            ImGui.endPopup();
+        }
+
+        NodeEditor.resume();
 
         NodeEditor.end();
         ImGui.end();

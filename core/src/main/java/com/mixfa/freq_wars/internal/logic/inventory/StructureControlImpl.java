@@ -8,11 +8,9 @@ import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.PortsImpl;
-import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -21,13 +19,21 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Accessors(fluent = true)
 @Setter
 @AllArgsConstructor
 public class StructureControlImpl implements StructureControl {
     public final Entity entity;
+
+    private final Map<PacketReceivedHandler, Boolean> onTokenReceived;
+    private final PortsImpl ports;
+    private final List<NetworkStructData> data;
+
     @Getter
     private int flags = 0;
     private final int x;
@@ -35,8 +41,29 @@ public class StructureControlImpl implements StructureControl {
     private final NetworkModel networkModel;
     private final StructureSystem structureSystem;
 
-    public StructureControlImpl(Entity entity, NetworkModel networkModel, StructureSystem structureSystem) {
+    public StructureControlImpl(Entity entity,
+                                NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
+        this.onTokenReceived = new HashMap<>();
+        this.data = new ArrayList<>();
+        this.ports = new PortsImpl();
+        this.structureSystem = structureSystem;
+        this.networkModel = networkModel;
+
+        var posCmp = PositionComponent.mapper.get(entity);
+        this.x = posCmp.tilePosX();
+        this.y = posCmp.tilePosY();
+    }
+
+    public StructureControlImpl(Entity entity,
+                                Map<PacketReceivedHandler, Boolean> onTokenReceived,
+                                PortsImpl ports,
+                                List<NetworkStructData> data,
+                                NetworkModel networkModel, StructureSystem structureSystem) {
+        this.entity = entity;
+        this.onTokenReceived = onTokenReceived;
+        this.data = data;
+        this.ports = ports;
         this.structureSystem = structureSystem;
         this.networkModel = networkModel;
 
@@ -52,16 +79,16 @@ public class StructureControlImpl implements StructureControl {
 
     @Override
     public PortsImpl ports() {
-        return StructureComponent.mapper.get(entity).ports;
+        return ports;
     }
 
     @Override
     public List<NetworkStructData> data() {
-        return StructureComponent.mapper.get(entity).data;
+        return data;
     }
 
-    private Map<PacketReceivedHandler, Boolean> onTokenReceived() {
-        return StructureComponent.mapper.get(entity).onTokenReceived;
+    public Map<PacketReceivedHandler, Boolean> onTokenReceived() {
+        return onTokenReceived;
     }
 
     @Override
@@ -118,12 +145,9 @@ public class StructureControlImpl implements StructureControl {
     }
 
 
-
     public Entity entity() {
         return entity;
     }
-
-
 
     @Override
     public int id() {

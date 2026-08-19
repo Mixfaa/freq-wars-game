@@ -16,16 +16,16 @@ public abstract class ControlUnitImpl implements ControlUnit {
 
     @Override
     public void enable() {
-        controlUnitComponent.enabled = true;
+        controlUnitComponent.isEnabledData.value = true;
     }
 
     @Override
     public void disable() {
-        controlUnitComponent.enabled = false;
+        controlUnitComponent.isEnabledData.value = false;
     }
 
     @Override
     public boolean isEnabled() {
-        return controlUnitComponent.enabled;
+        return controlUnitComponent.isEnabledData.value;
     }
 }

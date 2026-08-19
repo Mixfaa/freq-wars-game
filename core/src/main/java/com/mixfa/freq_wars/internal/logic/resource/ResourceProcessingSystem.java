@@ -29,7 +29,6 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
                 this::upgradeProcessor,
                 StructurePrice.PROCESSOR_UPGRADE
         ));
-
     }
 
     public void upgradeProcessor(Entity entity) {
@@ -45,6 +44,7 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
     protected void processEntity(Entity entity, float deltaTime) {
         var resourceProcComp = ResourceProcessorComponent.mapper.get(entity);
 
+        if (!resourceProcComp.resourceProcessingUnit.isEnabled()) return;
         if (resourceProcComp.resourceConvertion() == null) {
             resourceProcComp.timer.reset();
             return;

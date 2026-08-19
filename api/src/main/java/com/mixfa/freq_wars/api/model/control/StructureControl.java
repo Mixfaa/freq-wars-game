@@ -9,7 +9,7 @@ import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import java.util.List;
 import java.util.Map;
 
-public interface StructureControl {
+public interface StructureControl  {
     int id();
 
     int x();
