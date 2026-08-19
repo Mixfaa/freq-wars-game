@@ -45,11 +45,16 @@ public class SetProcessorConversionMenu implements RenderableMenu {
         ImGui.setNextWindowSize(600, 0);
         ImGui.begin("Set Processor Conversion", ImGuiWindowFlags.NoDecoration);
 
-        for (int i = 0; i < conversions.length; i++)
+        var module = ResourceProcessorComponent.mapper.get(entity).processingModule;
+        for (int i = 0; i < conversions.length; i++) {
+            var supports = conversions[i].requiredModule() == module;
+            ImGui.textColored(supports ? 0xFF00FF00 : 0xFF0000FFxx, supports ? "[+]" : "[-]");
+            ImGui.sameLine();
             ImGui.selectable(conversions[i].name(), selectedConversion == i);
+        }
 
         var conversion = conversions[selectedConversion];
-        
+
         ImGui.columns(2, "Conversion IO", true);
 
         ImGui.separatorText("Conversion INPUTS");

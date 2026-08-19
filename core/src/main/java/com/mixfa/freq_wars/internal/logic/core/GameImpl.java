@@ -6,6 +6,7 @@ import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.OnTickListener;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
@@ -16,6 +17,7 @@ public class GameImpl implements Game {
     private final CloudStorageSystem cloudStorageSystem;
     private final MapSystem mapSystem;
     private final StructureUpdateSystem structureUpdate;
+    private final ResourceProcessingSystem resourceProcessingSystem;
 
     private final Queue<Runnable> tasks = new LinkedList<>();
 
@@ -25,6 +27,7 @@ public class GameImpl implements Game {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
         mapSystem = eng.getSystem(MapSystem.class);
         structureUpdate = eng.getSystem(StructureUpdateSystem.class);
+        resourceProcessingSystem = eng.getSystem(ResourceProcessingSystem.class);
     }
 
     @Override
@@ -40,6 +43,11 @@ public class GameImpl implements Game {
     @Override
     public <T extends Structure> T deployRadar(int x, int y, StructureCreators.Radar<T> structureCreator) {
         return StructureFactory.deployRadar(x, y, structureCreator);
+    }
+
+    @Override
+    public void installModule(int x, int y, ProcessingModule module) {
+        resourceProcessingSystem.installModule(mapSystem.findEntity(x,y), module);
     }
 
     @Override

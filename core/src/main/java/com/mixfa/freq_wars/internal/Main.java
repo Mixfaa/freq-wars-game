@@ -107,7 +107,7 @@ public class Main extends ApplicationAdapter {
 
         var serializationSystem = new SerializationSystem(codeExecSystem, mapSystem);
         var miningSystem = new MinerSystem(inventorySystem, structureUpdateSystem);
-        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem);
+        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem, cloudStorageSystem);
         var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, networkModel);
 
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);

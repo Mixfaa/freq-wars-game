@@ -1,7 +1,6 @@
 package com.mixfa.freq_wars.api.model;
 
 import com.mixfa.freq_wars.api.model.control.OnTickListener;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
 
 import java.util.List;
 
@@ -25,6 +24,8 @@ public interface Game {
     <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> structureCreator);
 
     <T extends Structure> T deployRadar(int x, int y, StructureCreators.Radar<T> structureCreator);
+
+    void installModule(int x, int y, ProcessingModule module);
 
     void upgradeStructure(int x, int y);
 

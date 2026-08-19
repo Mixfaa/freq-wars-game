@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.api.model.StructurePrice;
+import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -17,18 +18,28 @@ import java.util.Map;
 
 public class ResourceProcessingSystem extends LogicIteratingSystem {
     private final StructureSystem structureSystem;
+    private final CloudStorageSystem cloudStorageSystem;
 
-    public ResourceProcessingSystem(StructureSystem structureSystem, StructureUpdateSystem structureUpdate) {
+    public ResourceProcessingSystem(StructureSystem structureSystem, StructureUpdateSystem structureUpdate, CloudStorageSystem cloudStorageSystem) {
         super(Family.all(ResourceProcessorComponent.class, HealthComponent.class, StructureComponent.class,
                 PositionComponent.class).get());
         this.structureSystem = structureSystem;
-
+        this.cloudStorageSystem = cloudStorageSystem;
 
         structureUpdate.registerUpdater(new StructureUpdaterData(
                 ResourceProcessorComponent.mapper::has,
                 this::upgradeProcessor,
                 StructurePrice.PROCESSOR_UPGRADE
         ));
+    }
+
+    public void installModule(Entity entity, ProcessingModule module) {
+        var resourceProcessorComp = entity.getComponent(ResourceProcessorComponent.class);
+
+        if (resourceProcessorComp.processingModule == module) return;
+
+        cloudStorageSystem.tryPayFor(StructurePrice.INSTALL_MODULE);
+        resourceProcessorComp.processingModule = module;
     }
 
     public void upgradeProcessor(Entity entity) {
