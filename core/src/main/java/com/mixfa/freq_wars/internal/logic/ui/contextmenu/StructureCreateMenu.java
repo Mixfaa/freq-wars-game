@@ -11,7 +11,7 @@ import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 
-import java.util.*;
+import java.util.List;
 
 public class StructureCreateMenu implements RenderableMenu {
     private final SystemsContainer sc;
@@ -65,6 +65,8 @@ public class StructureCreateMenu implements RenderableMenu {
                             GameCtx.instance().deployJammer(x, y, (StructureCreators.Jammer<? extends Structure>) creator);
                     case HEALER ->
                             GameCtx.instance().deployHealer(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
+                    case RADAR ->
+                            GameCtx.instance().deployRadar(x, y, (StructureCreators.Radar<? extends Structure>) creator);
                 }
             } catch (Exception e) {
                 sc.errorDisplay().displayError(e);

@@ -3,7 +3,6 @@ package com.mixfa.freq_wars.internal.logic.core;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.Ports;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import lombok.Getter;
@@ -85,7 +84,8 @@ public class PortsImpl implements Ports<StructureControlImpl> {
 
     @Override
     public StructureControlImpl get(int index) {
-        return StructureComponent.mapper.get(ports[index]).structControl;
+        var ent = ports[index];
+        return ent == null ? null : StructureComponent.mapper.get(ent).structControl;
     }
 
     @NotNull

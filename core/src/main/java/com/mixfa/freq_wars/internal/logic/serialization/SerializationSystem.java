@@ -24,6 +24,7 @@ import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.WorldGenerator;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.task.component.TaskComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import org.objenesis.strategy.StdInstantiatorStrategy;
 
@@ -47,6 +48,7 @@ public class SerializationSystem extends EntitySystem {
         register(PositionComponent.class);
         register(HealthComponent.class);
         register(MinerComponent.class);
+        register(TaskComponent.class);
         register(NetworkStructData.class);
         setAutoReset(false);
     }};
@@ -76,7 +78,7 @@ public class SerializationSystem extends EntitySystem {
                 output.writeInt(SeqIdGenerator.entityIdGenerator().idSequence);
                 output.writeInt(entities.size());
                 for (Entity entity : entities)
-                    output.writeInt(entity.flags);
+                    output.writeInt(Flags.clearFlag(entity.flags, Flags.DESERIALIZATION));
 
                 output.writeInt(entities.size());
                 for (Entity entity : entities)
@@ -88,6 +90,12 @@ public class SerializationSystem extends EntitySystem {
         }
     }
 
+    /**
+     * seed
+     * idseq
+     * entities size
+     */
+
     public void restore() {
         for (Entity entity : getEngine().getEntities()) {
             if (!Flags.isSerializable(entity)) continue;
@@ -95,11 +103,6 @@ public class SerializationSystem extends EntitySystem {
         }
     }
 
-    /**
-     * seed
-     * idseq
-     * entities size
-     */
     public void restore2() {
         try {
             try (var input = new Input(new FileInputStream("save.px"))) {
@@ -111,40 +114,29 @@ public class SerializationSystem extends EntitySystem {
                 for (int i = 0; i < size; i++) {
                     var flags = input.readInt();
                     var entity = new Entity();
-                    entity.flags = flags;
-                    getEngine().addEntity(entity);
+                    entity.flags = Flags.setFlag(flags, Flags.DESERIALIZATION);
+                    SerializationSupport.instance.addEntity(entity);
                 }
-            }
-        } catch (Exception ex) {
-            ex.printStackTrace();
-        }
-    }
-
-    public void restore3() {
-        try {
-            try (var input = new Input(new FileInputStream("save.px"))) {
-                input.readInt();
-                var size = input.readInt();
-                for (int i = 0; i < size; i++)
-                    input.readInt();
 
                 size = input.readInt();
                 for (int i = 0; i < size; i++) {
                     kryo.readClassAndObject(input);
                 }
-            }
 
-            var wm = mapSystem.getWorldMap();
-            for (Entity entity : getEngine().getEntities()) {
-                if (!Flags.isSerializable(entity)) continue;
+                SerializationSupport.instance.addEntitiesToEngine();
 
-                var positionCmp = PositionComponent.mapper.get(entity);
-                if (positionCmp == null || positionCmp.positionType != PositionType.STATIC) continue;
+                var wm = mapSystem.getWorldMap();
+                for (Entity entity : getEngine().getEntities()) {
+                    if (!Flags.isSerializable(entity)) continue;
 
-                var tile = wm[positionCmp.tilePosX()][positionCmp.tilePosY()];
-                if (tile instanceof WorldMapTile.EntityContainerControl containerControl) {
-                    containerControl.set(entity);
-                    System.out.println("Entity placed");
+                    var positionCmp = PositionComponent.mapper.get(entity);
+                    if (positionCmp == null || positionCmp.positionType != PositionType.STATIC) continue;
+
+                    var tile = wm[positionCmp.tilePosX()][positionCmp.tilePosY()];
+                    if (tile instanceof WorldMapTile.EntityContainerControl containerControl) {
+                        containerControl.set(entity);
+                        System.out.println("Entity placed");
+                    }
                 }
             }
         } catch (Exception ex) {

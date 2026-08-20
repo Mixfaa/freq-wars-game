@@ -11,7 +11,7 @@ import com.mixfa.freq_wars.internal.utils.Utils;
 public class RadarComponent implements Component {
     public final RadarControlUnitImpl controlUnit;
 
-    public static final int RADAR_RADIUS_TILES = 5;
+    public static final int RADAR_RADIUS_TILES = 15;
     public static final float RADAR_RADIUS = Utils.tileToGamePosX(RADAR_RADIUS_TILES);
 
     public static final TickTimer tickTimer = TickTimer.default2secTimer();

@@ -3,7 +3,6 @@ package com.mixfa.freq_wars.internal.logic.core;
 
 import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.model.*;
-import com.mixfa.freq_wars.api.model.control.OnTickListener;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
@@ -20,10 +19,9 @@ public class GameImpl implements Game {
     private final StructureUpdateSystem structureUpdate;
     private final ResourceProcessingSystem resourceProcessingSystem;
     private final TaskSystem taskSystem;
-
+    private final WorkloadProviderImpl workloadProvider;
     private final Queue<Runnable> tasks = new LinkedList<>();
 
-    private final Set<OnTickListener> onTickListeners = Collections.newSetFromMap(new WeakHashMap<>());
 
     public GameImpl(Engine eng) {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
@@ -31,6 +29,7 @@ public class GameImpl implements Game {
         structureUpdate = eng.getSystem(StructureUpdateSystem.class);
         resourceProcessingSystem = eng.getSystem(ResourceProcessingSystem.class);
         taskSystem = eng.getSystem(TaskSystem.class);
+        workloadProvider = eng.getSystem(WorkloadProviderImpl.class);
     }
 
     @Override
@@ -136,13 +135,8 @@ public class GameImpl implements Game {
     }
 
     @Override
-    public void registerWeakOnTickListener(OnTickListener listener) {
-        onTickListeners.add(listener);
-    }
-
-    @Override
-    public void unregisterWeakOnTickListener(OnTickListener listener) {
-        onTickListeners.remove(listener);
+    public WorkloadProvider getWorkloadProvider() {
+        return workloadProvider;
     }
 
     @Override
@@ -168,14 +162,6 @@ public class GameImpl implements Game {
     public void onTick(float deltaTime) {
         while (!tasks.isEmpty()) {
             tasks.poll().run();
-        }
-
-        for (OnTickListener listener : onTickListeners) {
-            try {
-                listener.onTick(deltaTime);
-            } catch (Exception e) {
-                throw new GameException(e.getMessage(), e);
-            }
         }
     }
 }

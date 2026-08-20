@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public interface StructureControl  {
     int id();
@@ -38,7 +39,7 @@ public interface StructureControl  {
 
     Ports<? extends StructureControl> ports();
 
-    List<NetworkStructData> data();
+    Set<NetworkStructData> data();
 
     default <T extends NetworkStructData> T findFistDataOfClass(Class<T> clazz) {
         for (NetworkStructData datum : data())
@@ -46,6 +47,14 @@ public interface StructureControl  {
                 return (T) datum;
 
         return null;
+    }
+
+    default boolean containsDataOfClass(Class<? extends NetworkStructData> clazz) {
+        for (NetworkStructData datum : data())
+            if (datum.getClass().equals(clazz))
+                return true;
+
+        return false;
     }
 
     boolean isHealthy();

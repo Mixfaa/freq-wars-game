@@ -28,10 +28,6 @@ public final class StaticEntityFactory extends EntityFactory {
         return ent;
     }
 
-    public Entity createPlayerStructure() {
-        return createEntity(Flags.PLAYER_ENTITY | Flags.SERIALIZABLE);
-    }
-
     public Entity createPlayerEntity(int flags) {
         return createEntity(Flags.setFlag(flags, Flags.PLAYER_ENTITY));
     }

@@ -20,7 +20,7 @@ public final class StructureImplOptions {
     }
 
     public enum Type {
-        MINER, PROCESSOR, STRUCTURE, TRANSMITTER, JAMMER, HEALER
+        MINER, PROCESSOR, STRUCTURE, TRANSMITTER, JAMMER, HEALER, RADAR
     }
 
     private static boolean isInitialized = false;
@@ -44,6 +44,7 @@ public final class StructureImplOptions {
 
 
     public static void registerCreator(String name, StructureCreators.Jammer<?> creator) {
+        defaultImplementations.get(Type.JAMMER).add(new DefaultImplOption(name, creator));
 
     }
 
@@ -60,6 +61,9 @@ public final class StructureImplOptions {
 
         if (returnType.isAssignableFrom(StructureCreators.Processor.class))
             return Set.of(Type.PROCESSOR);
+
+        if (returnType.isAssignableFrom(StructureCreators.Radar.class))
+            return Set.of(Type.RADAR);
 
         throw new RuntimeException("Unhandled returnType: " + returnType);
     }
@@ -82,7 +86,10 @@ public final class StructureImplOptions {
 
                 if (!returnType.isInterface()) continue;
 
-                if (!returnType.isAssignableFrom(StructureCreators.Processor.class) && !returnType.isAssignableFrom(StructureCreators.Jammer.class) && !returnType.isAssignableFrom(StructureCreators.SimpleStructure.class))
+                if (!returnType.isAssignableFrom(StructureCreators.Processor.class) &&
+                        !returnType.isAssignableFrom(StructureCreators.Jammer.class) &&
+                        !returnType.isAssignableFrom(StructureCreators.SimpleStructure.class) &&
+                        !returnType.isAssignableFrom(StructureCreators.Radar.class))
                     continue;
 
                 var name = annotatedMethod.getAnnotation(RegisterStructureCreator.class).name();

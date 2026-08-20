@@ -200,7 +200,7 @@ public final class StructureFactory {
         entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.PROCESSOR));
 
 
-        structCmp.structControl.data().add(new NetworkStructData.WorkloadData("Workload of: " + nameCmp.name, resourceProcessorComp.resourceProcessingUnit));
+        structCmp.structControl.data().add(new NetworkStructData.WorkloadData("Workload of: " + nameCmp.name, Flags.extractId(entity.flags)));
 
         engine.addEntity(entity);
 

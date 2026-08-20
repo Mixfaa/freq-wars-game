@@ -7,10 +7,10 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.mixfa.freq_wars.api.model.GameConstants;
-import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealingComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.radar.component.RadarComponent;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 
 public class RadiusRenderer extends IteratingSystem {
@@ -18,7 +18,7 @@ public class RadiusRenderer extends IteratingSystem {
     private final ShapeRenderer shapeRenderer;
 
     public RadiusRenderer(OrthographicCamera camera, ShapeRenderer shapeRenderer) {
-        super(Family.all(PositionComponent.class).one(DamageComponent.class, HealingComponent.class, TransmitterComponent.class).get(), 2);
+        super(Family.all(PositionComponent.class).one(RadarComponent.class, DamageComponent.class, HealingComponent.class, TransmitterComponent.class).get(), 2);
         this.camera = camera;
         this.shapeRenderer = shapeRenderer;
     }
@@ -37,6 +37,7 @@ public class RadiusRenderer extends IteratingSystem {
         var damage = DamageComponent.mapper.get(entity);
         var healing = HealingComponent.mapper.get(entity);
         var transmitter = TransmitterComponent.mapper.get(entity);
+        var radar = RadarComponent.mapper.get(entity);
         if (damage != null) {
             shapeRenderer.setColor(Color.RED);
             shapeRenderer.circle(pos.x, pos.y, damage.maxRadius);
@@ -46,6 +47,9 @@ public class RadiusRenderer extends IteratingSystem {
         } else if (transmitter != null) {
             shapeRenderer.setColor(Color.BROWN);
             shapeRenderer.circle(pos.x, pos.y, TransmitterComponent.RADIUS_TILES * GameConstants.TILE_HEIGHT);
+        } else if (radar != null) {
+            shapeRenderer.setColor(Color.FOREST);
+            shapeRenderer.circle(pos.x, pos.y, RadarComponent.RADAR_RADIUS);
         }
     }
 }

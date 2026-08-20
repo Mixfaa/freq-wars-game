@@ -23,18 +23,18 @@ public class QolSystem extends LogicEntitySystem implements EntityListener {
 
     @Override
     public void entityAdded(Entity entity) {
+        if (Flags.hasFlag(entity.flags,  Flags.DESERIALIZATION))
+            return;
+
         var structCmp = StructureComponent.mapper.get(entity);
 
         var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(entity);
-
         if (resourceConsumerCmp != null)
             structCmp.structControl.data().add(new NetworkStructData.ResourceData("Resource Consumer data", new HashSet<>(resourceConsumerCmp.resources.keySet())));
-
 
         var controlUnitCmp = ControlUnitComponent.mapper.get(entity);
         if (controlUnitCmp != null)
             structCmp.structControl.data().add(controlUnitCmp.isEnabledData);
-
     }
 
     @Override

@@ -18,6 +18,7 @@ import imgui.extension.nodeditor.NodeEditor;
 import imgui.extension.nodeditor.NodeEditorContext;
 import imgui.extension.nodeditor.flag.NodeEditorPinKind;
 import imgui.flag.ImGuiTableFlags;
+import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImLong;
 import lombok.RequiredArgsConstructor;
 
@@ -25,8 +26,8 @@ import lombok.RequiredArgsConstructor;
 public class NetworkEditMenu implements RenderableMenu {
     private final SystemsContainer sc;
 
-    private static final float GRID_SCALE_X = 105.0f;
-    private static final float GRID_SCALE_Y = 105.0f;
+    private static final float GRID_SCALE_X = 115.0f;
+    private static final float GRID_SCALE_Y = 115.0f;
 
     private final NodeEditorContext nodeContext = NodeEditor.createEditor();
     private boolean firstFrame = true;
@@ -82,8 +83,12 @@ public class NetworkEditMenu implements RenderableMenu {
 
     @Override
     public boolean render() {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
-            return true;
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            if (currentNetworkEditManipulationMenu != null)
+                currentNetworkEditManipulationMenu = null;
+            else
+                return true;
+        }
 
         ImGui.begin("Network Edit Menu");
         if (ImGui.checkbox("Show ports for nodes", renderPins))
@@ -251,7 +256,7 @@ public class NetworkEditMenu implements RenderableMenu {
             final int targetNodeId = ImGui.getStateStorage().getInt(ImGui.getID("selected_node_id"));
             var targetNode = getNodeById(nodes, targetNodeId);
 
-            if (ImGui.beginPopup("node_context")) {
+            if (ImGui.beginPopup("node_context", ImGuiWindowFlags.MenuBar)) {
                 if (targetNode != null) {
                     ImGui.text("Node: ");
                     ImGui.sameLine();

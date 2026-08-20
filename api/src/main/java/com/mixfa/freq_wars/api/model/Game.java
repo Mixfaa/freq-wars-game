@@ -1,7 +1,5 @@
 package com.mixfa.freq_wars.api.model;
 
-import com.mixfa.freq_wars.api.model.control.OnTickListener;
-
 import java.util.List;
 
 public interface Game {
@@ -35,9 +33,7 @@ public interface Game {
 
     void removeStructure(int x, int y);
 
-    void registerWeakOnTickListener(OnTickListener listener);
-
-    void unregisterWeakOnTickListener(OnTickListener listener);
+    WorkloadProvider getWorkloadProvider();
 
     void addTask(Runnable task);
 

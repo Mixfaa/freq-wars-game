@@ -98,13 +98,12 @@ public class UIRenderingSystem extends EntitySystem {
                     GameCtx.instance().addTask(() -> {
                         sc.serializationSystem().restore();
                         sc.serializationSystem().restore2();
-
-                        GameCtx.instance().addTask(() -> sc.serializationSystem().restore3());
                     });
                     sc.serializationSystem().restore();
                 }),
                 new ContextMenuOption(15, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc)),
-                new ContextMenuOption(16, "Create task", (x, y) -> GameCtx.instance().createTask())
+                new ContextMenuOption(16, "Create task", (x, y) -> GameCtx.instance().createTask()),
+                new ContextMenuOption(17, "Add radar", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.RADAR))
         ));
         private final ImString optionText = new ImString();
 
@@ -237,8 +236,6 @@ public class UIRenderingSystem extends EntitySystem {
         imGuiGlfw.newFrame();
         imGuiGl3.newFrame();
         ImGui.newFrame();
-
-        ImGui.showDemoWindow();
 
         if (!contextMenu.isOpened()) {
             if (Gdx.input.isButtonJustPressed(com.badlogic.gdx.Input.Buttons.LEFT)) {

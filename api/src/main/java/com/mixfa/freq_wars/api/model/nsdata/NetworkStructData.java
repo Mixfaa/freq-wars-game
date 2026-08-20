@@ -1,11 +1,8 @@
 package com.mixfa.freq_wars.api.model.nsdata;
 
 import com.carrotsearch.hppc.IntHashSet;
-import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.control.OnTickListener;
-import com.mixfa.freq_wars.api.model.control.ResourceProcessingUnit;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import lombok.*;
 
@@ -71,7 +68,7 @@ public interface NetworkStructData {
     @Getter
     @ToString
     class ListData extends NetworkStructDataImpl implements NetworkStructData {
-        private final List<NetworkStructData> value = new ArrayList<>();
+        private final Set<NetworkStructData> value = new HashSet<>();
 
         public ListData(String name) {
             super(name);
@@ -101,7 +98,7 @@ public interface NetworkStructData {
 
         public ResourceData(String name, Set<ResourceType> resourceTypes) {
             super(name);
-            this.resourceTypes = resourceTypes;
+            this.resourceTypes = new HashSet<>(resourceTypes);
         }
     }
 
@@ -127,39 +124,16 @@ public interface NetworkStructData {
 
     @Getter
     @ToString
-    class WorkloadData extends NetworkStructDataImpl implements NetworkStructData, OnTickListener {
-        private int tickCounter = 0;
-        private int ticksWorked = 0;
-        private int ticksWorkedPrev = 0;
-        private final ResourceProcessingUnit rpu;
+    class WorkloadData extends NetworkStructDataImpl implements NetworkStructData {
+        private final int structId;
 
         public float load() {
-            return (float) ticksWorkedPrev / GameConstants.TICKS_PER_SECOND;
+            return GameCtx.instance().getWorkloadProvider().loadOf(structId);
         }
 
-        private void resetTickCounter() {
-            ticksWorkedPrev = ticksWorked;
-            tickCounter = 0;
-            ticksWorked = 0;
-        }
-
-        public WorkloadData(String name, ResourceProcessingUnit rpu) {
+        public WorkloadData(String name, int structId) {
             super(name);
-            this.rpu = rpu;
-            GameCtx.instance().registerWeakOnTickListener(this);
-        }
-
-        @Override
-        public void onTick(float deltaTime) {
-            ++tickCounter;
-
-            if (rpu.isWorking())
-                ++ticksWorked;
-
-
-            if (tickCounter == GameConstants.TICKS_PER_SECOND) {
-                resetTickCounter();
-            }
+            this.structId = structId;
         }
     }
 }

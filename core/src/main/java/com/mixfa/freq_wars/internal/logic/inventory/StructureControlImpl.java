@@ -19,10 +19,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Accessors(fluent = true)
 @Setter
@@ -32,7 +29,7 @@ public class StructureControlImpl implements StructureControl {
 
     private final Map<PacketReceivedHandler, Boolean> onTokenReceived;
     private final PortsImpl ports;
-    private final List<NetworkStructData> data;
+    private final Set<NetworkStructData> data;
 
     @Getter
     private int flags = 0;
@@ -45,7 +42,7 @@ public class StructureControlImpl implements StructureControl {
                                 NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
         this.onTokenReceived = new HashMap<>();
-        this.data = new ArrayList<>();
+        this.data = new HashSet<>();
         this.ports = new PortsImpl();
         this.structureSystem = structureSystem;
         this.networkModel = networkModel;
@@ -62,7 +59,7 @@ public class StructureControlImpl implements StructureControl {
                                 NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
         this.onTokenReceived = onTokenReceived;
-        this.data = data;
+        this.data = new HashSet<>(data);
         this.ports = ports;
         this.structureSystem = structureSystem;
         this.networkModel = networkModel;
@@ -83,7 +80,7 @@ public class StructureControlImpl implements StructureControl {
     }
 
     @Override
-    public List<NetworkStructData> data() {
+    public Set<NetworkStructData> data() {
         return data;
     }
 

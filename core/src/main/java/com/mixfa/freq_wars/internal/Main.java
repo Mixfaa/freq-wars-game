@@ -144,6 +144,7 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(new QolSystem());
         engine.addSystem(structureUpdateSystem);
         engine.addSystem(serializationSystem);
+        engine.addSystem(new WorkloadProviderImpl());
         gameImpl = new GameImpl(engine);
         GameCtx.initialize(gameImpl, webSocketLogger);
         StructureFactory.initialize(engine);

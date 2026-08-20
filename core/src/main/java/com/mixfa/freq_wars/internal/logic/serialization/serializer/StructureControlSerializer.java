@@ -15,8 +15,8 @@ import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class StructureControlSerializer extends Serializer<StructureControlImpl> {
     @Override
@@ -57,7 +57,7 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         var x = input.readInt();
         var y = input.readInt();
 
-        var data = kryo.readClassAndObject(input);
+        var data = (Set<NetworkStructData>) kryo.readClassAndObject(input);
         var onTokenReceived = kryo.readClassAndObject(input);
 
         var entities = new Entity[10];
@@ -71,7 +71,7 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         return new StructureControlImpl(ent,
                 (Map<PacketReceivedHandler, Boolean>) onTokenReceived,
                 ports,
-                (List<NetworkStructData>) data,
+                data,
                 flags, x, y, networkModel, structSystem);
     }
 }

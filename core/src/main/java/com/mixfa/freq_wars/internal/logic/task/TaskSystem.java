@@ -51,17 +51,14 @@ public class TaskSystem extends LogicEntitySystem {
     }
 
     private static final class TaskImpl implements Structure, PacketReceivedHandler {
-        private final Entity entity;
-
-        public TaskImpl(StructureControl structureControl, Entity entity) {
+        public TaskImpl(StructureControl structureControl) {
             structureControl.subscribeReceive(this);
-            this.entity = entity;
         }
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
-            if (packet instanceof ResourceToken token) {
-                TaskComponent.mapper.get(entity).progress.merge(
+            if (packet instanceof ResourceToken token && structureControl instanceof StructureControlImpl impl) {
+                TaskComponent.mapper.get(impl.entity).progress.merge(
                         token.resourceType(),
                         token.amount(),
                         Long::sum
@@ -109,10 +106,11 @@ public class TaskSystem extends LogicEntitySystem {
         ent.add(new StructureComponent(
                 StructureType.TASK_STORAGE,
                 structControl,
-                new TaskImpl(structControl, ent)
+                new TaskImpl(structControl)
         ));
 
         structControl.data().add(new NetworkStructData.ResourceData("Task", target.keySet()));
+
         getEngine().addEntity(ent);
     }
 }

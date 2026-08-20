@@ -7,18 +7,45 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.type.ImDouble;
+import imgui.type.ImInt;
 import imgui.type.ImString;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 public final class NetworkDataEditMenuRenderer {
     private static final ImDouble selectedDataNumberField = new ImDouble();
     private static final ImString selectedDataStringField = new ImString();
+    private static final ImString newDataNameField = new ImString();
+    private static final ImInt newDataType = new ImInt(0);
+    private static final NetworkStructData.DataType[] dataTypes = NetworkStructData.DataType.values();
+    private static final String[] dataTypeNames = Arrays.stream(dataTypes).map(Enum::name).toArray(String[]::new);
+
+    private static final List<NetworkStructData> dataToDelete = new ArrayList<>();
 
     public static void render(StructureControlImpl structControl) {
         ImGui.separatorText("Data");
         ImGui.textDisabled("Class:");
         ImGui.textDisabled(StructureComponent.mapper.get(structControl.entity).impl.getClass().getName());
+
+
+        ImGui.inputText("New data object name", newDataNameField);
+        ImGui.combo("Data object type", newDataType, dataTypeNames);
+        if (ImGui.button("Add data object")) {
+            var type = dataTypes[newDataType.get()];
+            var nsData = type.creator.apply(newDataNameField.get());
+
+            structControl.data().add(nsData);
+        }
+
+        int i = -1;
         for (NetworkStructData data : structControl.data()) {
-            if (ImGui.treeNode(data.name())) {
+            ++i;
+            if (ImGui.treeNode(Utils.makeImGuiId(data.name(), i))) {
+                if (ImGui.button(Utils.makeImGuiId("delete data", i)))
+                    dataToDelete.add(data);
+
                 switch (data) {
                     case NetworkStructData.BooleanData booleanData -> {
                         if (ImGui.checkbox("value", booleanData.isValue()))
@@ -92,6 +119,11 @@ public final class NetworkDataEditMenuRenderer {
             }
 
             ImGui.treePop();
+        }
+
+        if (!dataToDelete.isEmpty()) {
+            structControl.data().removeAll(dataToDelete);
+            dataToDelete.clear();
         }
 
     }

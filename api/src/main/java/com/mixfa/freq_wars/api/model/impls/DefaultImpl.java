@@ -153,6 +153,7 @@ public final class DefaultImpl {
             for (int i = 1; i <= totalPorts; i++) {
                 int checkIndex = (lastUsedPortIndex + i) % totalPorts;
                 var port = portsList.get(checkIndex);
+                if (port == null) continue;
 
                 if (enabledOutputs.isDisabled(port))
                     continue;
@@ -213,6 +214,11 @@ public final class DefaultImpl {
     @RegisterStructureCreator(name = "Nop router")
     public static StructureCreators.SimpleStructure<?> nopRouter() {
         return NopRouter::new;
+    }
+
+    @RegisterStructureCreator(name = "Nop radar")
+    public static StructureCreators.Radar<?> nopRadar() {
+        return (a1, a2) -> new NopRouter(a1);
     }
 
     @RegisterStructureCreator(name = "Nop jammer router")

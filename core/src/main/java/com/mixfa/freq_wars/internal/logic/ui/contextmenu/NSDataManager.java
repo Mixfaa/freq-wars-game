@@ -51,10 +51,11 @@ public class NSDataManager implements RenderableMenu {
         newObjectName.set("Data name");
     }
 
-    private void renderTree(List<NetworkStructData> dataList) {
-        for (int index = 0; index < dataList.size(); index++) {
-            var data = dataList.get(index);
+    private void renderTree(Set<NetworkStructData> dataList) {
+        var index = -1;
 
+        for (var data : dataList) {
+            ++index;
             ImGui.tableNextRow();
             ImGui.tableNextColumn();
 
