@@ -5,6 +5,7 @@ import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
+import org.jetbrains.annotations.NotNull;
 
 
 public record ResourceTokenImpl(long id) implements ResourceToken {
@@ -49,5 +50,11 @@ public record ResourceTokenImpl(long id) implements ResourceToken {
     public void consume() {
         checkConsumed();
         TokenTable.getInstance().setConsumed(id, true);
+    }
+
+    @NotNull
+    @Override
+    public String toString() {
+        return String.format("ResourceToken[id=%d amount=%d type=%s]", id, amount(), resourceType().name());
     }
 }

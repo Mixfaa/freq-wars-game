@@ -3,8 +3,8 @@ package com.mixfa.freq_wars.internal.logic.structure;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.math.Vector2;
-import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.GameConstants;
+import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.FastNoiseLite;
@@ -70,9 +70,11 @@ public class WorldGenerator {
                         float amount = 0.5f + (amountNoise * 1.5f); // Количество от 0.5 до 2
 
                         type = switch (effectiveValue) {
-                            case float v when v > 0.9f -> WorldMapTile.oreDeposit(ResourceType.SEALED_IDENTITIES, amount);
+                            case float v when v > 0.9f ->
+                                    WorldMapTile.oreDeposit(ResourceType.SEALED_IDENTITIES, amount);
                             case float v when v > 0.82f -> WorldMapTile.oreDeposit(ResourceType.CRYPTO_HASH, amount);
-                            case float v when v > 0.73f -> WorldMapTile.oreDeposit(ResourceType.EXECUTABLE_CODE, amount);
+                            case float v when v > 0.73f ->
+                                    WorldMapTile.oreDeposit(ResourceType.EXECUTABLE_CODE, amount);
                             case float v when v > 0.64f -> WorldMapTile.oreDeposit(ResourceType.RAW_TRAFFIC, amount);
                             default -> WorldMapTile.oreDeposit(ResourceType.HARDWARE_SCRAP, amount);
                         };
@@ -103,7 +105,7 @@ public class WorldGenerator {
             if ((++addedSpawners) == spawners) break;
         }
 
-        worldMapComponent.init(worldMap, djikstraMapCenter);
+        worldMapComponent.init(worldMap, djikstraMapCenter, seed);
     }
 
     public static boolean isInWorldBounds(int x, int y) {
@@ -122,7 +124,7 @@ public class WorldGenerator {
             djikstraMap[target.x()][target.y()] = 0;
 
         var queue = new ArrayDeque<>(targets);
- 
+
         while (!queue.isEmpty()) {
             var point = queue.poll();
 

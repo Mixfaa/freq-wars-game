@@ -16,6 +16,7 @@ public class StructureComponent implements Component {
 
     public final StructureControlImpl structControl;
     public final Map<ResourceType, Long> resources;
+    public int inventoryLimit;
     public NetworkStructureLevel level;
     public final Object impl;
 
@@ -30,6 +31,7 @@ public class StructureComponent implements Component {
         this.resources = resources;
         this.level = level;
         this.impl = impl;
+        this.inventoryLimit = type == StructureType.DATABASE ? 1_000_000 : 10_000;
     }
 
     public StructureComponent(

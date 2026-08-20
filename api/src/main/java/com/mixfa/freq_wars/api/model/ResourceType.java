@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.api.model;
 
+import java.util.Arrays;
 import java.util.Map;
 
 public enum ResourceType {
@@ -24,6 +25,9 @@ public enum ResourceType {
     MALWARE,
     DECRYPTED_MINDS;
 
+    public static final ResourceType[] forTasks = Arrays.stream(ResourceType.values())
+            .filter(type -> !type.name().startsWith("INFECTED"))
+            .toArray(ResourceType[]::new);
 
     public ResourceType infected() {
         return switch (this) {

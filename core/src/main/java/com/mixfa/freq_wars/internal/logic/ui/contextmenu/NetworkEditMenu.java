@@ -121,8 +121,6 @@ public class NetworkEditMenu implements RenderableMenu {
                 int tableFlags = ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit;
                 Utils.renderImGuiResourceTableAndPerSecond("Convertion inputs", resourceProcessorComponent.conversionInputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
                 Utils.renderImGuiResourceTableAndPerSecond("Convertion outputs", resourceProcessorComponent.conversionOutputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
-
-
             }
 
             var workloadData = node.findFistDataOfClass(NetworkStructData.WorkloadData.class);
@@ -143,13 +141,6 @@ public class NetworkEditMenu implements RenderableMenu {
                 ImGui.text(String.valueOf(minerComp.level.extractionRate * minerComp.amountSpeedMultiplier));
 
             }
-
-//            var controlUnitComp = ControlUnitComponent.mapper.get(node.entity);
-//            if (controlUnitComp != null) {
-//                if (ImGui.checkbox(Utils.makeImGuiId("Unit enabled", node.id()), controlUnitComp.isEnabledData.value)) {
-//                    controlUnitComp.isEnabledData.value ^= true;
-//                }
-//            }
 
             if (ImGui.button(Utils.makeImGuiId("Show maniplation menu", nodeId))) {
                 currentNetworkEditManipulationMenu = new NetworkEditManipulationMenu(sc, node.entity);

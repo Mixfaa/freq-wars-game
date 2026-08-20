@@ -1,17 +1,10 @@
 package com.mixfa.freq_wars.internal.logic.structure;
 
-import java.util.*;
-import java.util.function.Predicate;
-
-import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.Entity;
-import com.badlogic.ashley.core.EntityListener;
-import com.badlogic.ashley.core.EntitySystem;
-import com.badlogic.ashley.core.Family;
+import com.badlogic.ashley.core.*;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.GameConstants;
+import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureFinder;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureHandler;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureHandlerResult;
@@ -21,9 +14,12 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.Utils;
-
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Predicate;
 
 @Slf4j
 public class MapSystem extends EntitySystem implements EntityListener {
@@ -51,12 +47,16 @@ public class MapSystem extends EntitySystem implements EntityListener {
     public void addedToEngine(Engine engine) {
         engine.addEntity(worldMapEntity);
         engine.addEntityListener(this);
-        WorldGenerator.generateWorld(this, 47128471);
+        WorldGenerator.generateWorld(this, Utils.random.nextInt());
+    }
+
+    public boolean canDeployOnTile(int x, int y) {
+        Utils.checkPos(x, y);
+        return worldMapComponent.worldMap[x][y].canPlaceStructure();
     }
 
     public void checkTileForDeployment(int x, int y) {
-        Utils.checkPos(x, y);
-        if (!worldMapComponent.worldMap[x][y].canPlaceStructure())
+        if (!canDeployOnTile(x, y))
             throw new GameException("Cannot deploy structure at " + x + ", " + y);
     }
 

@@ -235,7 +235,7 @@ public final class StructureFactory {
 
         var ent = structEntityFactory.createEntity();
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
-        ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.STRUCTURE));
+        ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.DATABASE));
         ent.add(HealthComponent.forStructure());
         ent.add(NameComponent.fakeStructureName());
         var inventory = new StructureControlImpl(ent, networkModel, structureSystem);

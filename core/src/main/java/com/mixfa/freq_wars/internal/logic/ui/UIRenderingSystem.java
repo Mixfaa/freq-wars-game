@@ -15,7 +15,6 @@ import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
-import com.mixfa.freq_wars.internal.logic.mining.MinerSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
@@ -24,6 +23,7 @@ import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.task.component.TaskComponent;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.*;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
@@ -103,7 +103,8 @@ public class UIRenderingSystem extends EntitySystem {
                     });
                     sc.serializationSystem().restore();
                 }),
-                new ContextMenuOption(15, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc))
+                new ContextMenuOption(15, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc)),
+                new ContextMenuOption(16, "Create task", (x, y) -> GameCtx.instance().createTask())
         ));
         private final ImString optionText = new ImString();
 
@@ -201,7 +202,6 @@ public class UIRenderingSystem extends EntitySystem {
             GroupSystem groupSystem,
             SerializationSystem serializationSystem,
             ResourceProcessingSystem resourceProcessingSystem,
-            MinerSystem minerSystem,
             StructureUpdateSystem structureUpdateSystem,
             NetworkModel networkModel
     ) {
@@ -218,7 +218,6 @@ public class UIRenderingSystem extends EntitySystem {
                 networkModel,
                 serializationSystem,
                 resourceProcessingSystem,
-                minerSystem,
                 structureUpdateSystem,
                 errorDisplay
         );
@@ -407,6 +406,13 @@ public class UIRenderingSystem extends EntitySystem {
                     if (healthCmp != null) {
                         ImGui.separatorText("Health:");
                         ImGui.text(String.valueOf(healthCmp.health));
+                    }
+
+                    var taskCmp = TaskComponent.mapper.get(entity);
+                    if (taskCmp != null) {
+                        ImGui.separatorText("Task:");
+                        Utils.renderImGuiResourceTable("Task target", taskCmp.task.entrySet());
+                        Utils.renderImGuiResourceTable("Task progress", taskCmp.progress.entrySet());
                     }
                 }
             }

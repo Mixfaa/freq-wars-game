@@ -5,14 +5,13 @@ import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
-import com.mixfa.freq_wars.api.model.StructurePrice;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
-import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
-import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
+import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -48,8 +47,10 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         structCmp.level = structCmp.level.nextLevel();
     }
 
-    public StructureComponent createComponent(Entity ent, StructureControlImpl inventory,
-                                              StructureType type, Object impl) {
+    public StructureComponent createComponent(Entity ent,
+                                              StructureControlImpl inventory,
+                                              StructureType type,
+                                              Object impl) {
         assert inventory.entity == ent;
         return new StructureComponent(type, inventory, impl);
     }
@@ -163,13 +164,23 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         Utils.checkToken(token);
 
         var inventory = StructureComponent.mapper.get(entity);
-        var inventoryId = Flags.extractId(entity.flags);
 
+        var inventoryId = Flags.extractId(entity.flags);
         if (token.inventoryId() != inventoryId)
             throw new GameException("Token does not belong to this inventory");
 
-        token.consume();
+        long totalSlots = 0;
+        for (Long value : inventory.resources.values())
+            totalSlots += value;
 
+        if ((token.amount() + totalSlots) > inventory.inventoryLimit) {
+            // split
+            var remaining = token.take((token.amount() + totalSlots) - inventory.inventoryLimit);
+            GameCtx.logger().println("Resources burned: " + remaining);
+            remaining.consume();
+        }
+
+        token.consume();
         inventory.resources.merge(token.resourceType(), token.amount(), Long::sum);
     }
 

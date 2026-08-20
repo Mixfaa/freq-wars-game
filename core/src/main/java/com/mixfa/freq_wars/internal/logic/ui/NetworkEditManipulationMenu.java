@@ -1,14 +1,13 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.ProcessingModule;
-import com.mixfa.freq_wars.api.model.ResourceConvertion;
-import com.mixfa.freq_wars.api.model.StructurePrice;
+import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.task.component.TaskComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.type.ImString;
@@ -23,6 +22,7 @@ public class NetworkEditManipulationMenu {
 
     private final MinerComponent minerComponent;
     private final ResourceProcessorComponent resourceProcessorComponent;
+    private final TaskComponent taskComponent;
 
     private static final ProcessingModule[] availableModules = ProcessingModule.values();
     private static final ResourceConvertion[] convertions = ResourceConvertion.values();
@@ -39,6 +39,7 @@ public class NetworkEditManipulationMenu {
         this.nameComponent = NameComponent.mapper.get(entity);
         this.minerComponent = MinerComponent.mapper.get(entity);
         this.resourceProcessorComponent = ResourceProcessorComponent.mapper.get(entity);
+        this.taskComponent = TaskComponent.mapper.get(entity);
     }
 
     private void renderSharedMenu() {
@@ -155,6 +156,16 @@ public class NetworkEditManipulationMenu {
         }
     }
 
+    private static String tabItemNameByType(StructureType type) {
+        return type.name();
+    }
+
+    private void renderTaskMenu() {
+        ImGui.separatorText("Task:");
+        Utils.renderImGuiResourceTable("Task target", taskComponent.task.entrySet());
+        Utils.renderImGuiResourceTable("Task progress", taskComponent.progress.entrySet());
+    }
+
     public void render() {
         if (ImGui.beginPopupModal("Manipulate node")) {
 
@@ -163,10 +174,12 @@ public class NetworkEditManipulationMenu {
                     renderSharedMenu();
                     ImGui.endTabItem();
                 }
-                if (ImGui.beginTabItem("Unit")) {
+
+                if (ImGui.beginTabItem(tabItemNameByType(structureComponent.type))) {
                     switch (structureComponent.type) {
                         case MINER -> renderMinerMenu();
                         case PROCESSOR -> renderProcessorMenu();
+                        case TASK_STORAGE -> renderTaskMenu();
                     }
 
                     ImGui.endTabItem();

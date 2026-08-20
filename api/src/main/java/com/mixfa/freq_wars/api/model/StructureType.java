@@ -6,5 +6,7 @@ public enum StructureType {
     TRANSMITTER, 
     CLOUD_STORAGE,
     DEFENCE,
-    OTHER;
+    OTHER,
+    TASK_STORAGE,
+    DATABASE;
 }

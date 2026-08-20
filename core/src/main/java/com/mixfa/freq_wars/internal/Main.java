@@ -32,6 +32,7 @@ import com.mixfa.freq_wars.internal.logic.rendering.RadiusRenderer;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.task.TaskSystem;
 import com.mixfa.freq_wars.internal.logic.ui.UIRenderingSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
@@ -108,7 +109,7 @@ public class Main extends ApplicationAdapter {
         var serializationSystem = new SerializationSystem(codeExecSystem, mapSystem);
         var minerSystem = new MinerSystem(inventorySystem, structureUpdateSystem);
         var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem, cloudStorageSystem);
-        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, resourceProcessingSystem, minerSystem, structureUpdateSystem, networkModel);
+        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, resourceProcessingSystem, structureUpdateSystem, networkModel);
 
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
@@ -135,7 +136,7 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(resourceProcessingSystem);
         engine.addSystem(new EntityRenderingSystem(camera, batch));
         engine.addSystem(new RadiusRenderer(camera, shapeRenderer));
-
+        engine.addSystem(new TaskSystem(atlasManager, mapSystem));
         engine.addSystem(codeExecSystem);
         engine.addSystem(new CodeLoadingSystem(codeExecSystem));
         engine.addSystem(logicContextSystem);

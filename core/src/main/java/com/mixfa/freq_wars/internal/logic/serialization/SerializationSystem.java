@@ -10,9 +10,8 @@ import com.esotericsoftware.kryo.util.DefaultInstantiatorStrategy;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
-import com.mixfa.freq_wars.internal.logic.core.SeqIdGenerator;
-import com.mixfa.freq_wars.internal.logic.core.StaticEntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
+import com.mixfa.freq_wars.internal.logic.core.SeqIdGenerator;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
@@ -22,6 +21,7 @@ import com.mixfa.freq_wars.internal.logic.rendering.component.TextureComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.serialization.serializer.*;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.structure.WorldGenerator;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -72,6 +72,7 @@ public class SerializationSystem extends EntitySystem {
 
         try {
             try (var output = new Output(new FileOutputStream("save.px"))) {
+                output.writeInt(mapSystem.getWorldMapComponent().seed);
                 output.writeInt(SeqIdGenerator.entityIdGenerator().idSequence);
                 output.writeInt(entities.size());
                 for (Entity entity : entities)
@@ -94,9 +95,16 @@ public class SerializationSystem extends EntitySystem {
         }
     }
 
+    /**
+     * seed
+     * idseq
+     * entities size
+     */
     public void restore2() {
         try {
             try (var input = new Input(new FileInputStream("save.px"))) {
+                var seed = input.readInt();
+                WorldGenerator.generateWorld(mapSystem, seed);
                 var idSeq = input.readInt();
                 SeqIdGenerator.entityIdGenerator().recover(idSeq);
                 var size = input.readInt();

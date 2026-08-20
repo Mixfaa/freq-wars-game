@@ -18,7 +18,6 @@ public record SystemsContainer(
         NetworkModel networkModel,
         SerializationSystem serializationSystem,
         ResourceProcessingSystem resourceProcessingSystem,
-        MinerSystem minerSystem,
         StructureUpdateSystem structureUpdateSystem,
         ErrorDisplay errorDisplay
 ) {

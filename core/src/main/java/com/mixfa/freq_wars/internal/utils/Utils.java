@@ -17,6 +17,7 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
+import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 
@@ -33,7 +34,7 @@ public class Utils {
     private Utils() {
     }
 
-    public static final Random random = new Random();
+    public static final Random random = new Random(System.currentTimeMillis());
     public static final Faker faker = new Faker();
 
     public static final int[][] STRAIGHT_DIRECTIONS = new int[][]{

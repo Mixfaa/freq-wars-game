@@ -3,6 +3,8 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
+import com.mixfa.freq_wars.api.model.control.PacketReceivedHandler;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.StaticEntityFactory;
@@ -23,20 +25,23 @@ public class CloudStorageSystem extends LogicEntitySystem {
     private final Entity cloudStorageEntity;
     private final StructureSystem structureSystem;
 
-    private static final class CloudStorageStructureImpl implements Structure {
+    private static final class CloudStorageStructureImpl implements Structure, PacketReceivedHandler {
         public CloudStorageStructureImpl(StructureControl structureControl) {
-            structureControl.subscribeReceive((inv, packet, source, flags) -> {
-                if (packet instanceof ResourceToken token)
-                    inv.putToken(token);
+            structureControl.subscribeReceive(this);
+        }
 
-                return PacketReceivedResult.PROCESSED;
-            });
+        @Override
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
+            if (packet instanceof ResourceToken token)
+                structureControl.putToken(token);
+
+            return PacketReceivedResult.PROCESSED;
         }
     }
 
     public CloudStorageSystem(StructureSystem structureSystem, AtlasManagerSystem atlasManagerSystem, NetworkModel networkModel) {
         this.structureSystem = structureSystem;
-        this.cloudStorageEntity = StaticEntityFactory.instance().createPlayerEntity(Flags.CLOUD_STORAGE);
+        this.cloudStorageEntity = StaticEntityFactory.instance().createPlayerEntity(Flags.CLOUD_STORAGE | Flags.SERIALIZABLE);
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));
         var inventory = new StructureControlImpl(cloudStorageEntity,  networkModel,structureSystem);

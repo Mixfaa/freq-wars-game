@@ -13,10 +13,12 @@ public class WorldMapComponent implements Component {
     public @NonNull WorldMapTile[][] worldMap = new WorldMapTile[0][0];
     public int[][] djikstraMapCenter = new int[0][0];
     public Vector2i[] spawners;
+    public int seed;
 
     public void init(
             WorldMapTile[][] worldMap,
-            int[][] djikstraMapCenter
+            int[][] djikstraMapCenter,
+            int seed
     ) {
         assert worldMap.length == GameConstants.WORLD_WIDTH;
         for (WorldMapTile[] rows : worldMap)
@@ -41,6 +43,7 @@ public class WorldMapComponent implements Component {
         }
 
         this.spawners = spawners.toArray(Vector2i[]::new);
+        this.seed = seed;
     }
 
     public static final ComponentMapper<WorldMapComponent> mapper = ComponentMapper.getFor(WorldMapComponent.class);

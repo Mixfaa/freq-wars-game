@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.task.TaskSystem;
 import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 
@@ -18,6 +19,7 @@ public class GameImpl implements Game {
     private final MapSystem mapSystem;
     private final StructureUpdateSystem structureUpdate;
     private final ResourceProcessingSystem resourceProcessingSystem;
+    private final TaskSystem taskSystem;
 
     private final Queue<Runnable> tasks = new LinkedList<>();
 
@@ -28,6 +30,7 @@ public class GameImpl implements Game {
         mapSystem = eng.getSystem(MapSystem.class);
         structureUpdate = eng.getSystem(StructureUpdateSystem.class);
         resourceProcessingSystem = eng.getSystem(ResourceProcessingSystem.class);
+        taskSystem = eng.getSystem(TaskSystem.class);
     }
 
     @Override
@@ -110,6 +113,11 @@ public class GameImpl implements Game {
     @Override
     public <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> structureCreator) {
         return StructureFactory.deployHealer(x, y, structureCreator);
+    }
+
+    @Override
+    public void createTask() {
+        taskSystem.createRandomTask();
     }
 
     @Override

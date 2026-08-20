@@ -25,12 +25,13 @@ public class AtlasManagerSystem extends EntitySystem {
         FOOD_BOT("food-bot"),
         ROBOT("robot"),
         STRUCTURE("router"),
+        DATABASE("database"),
         TRANSMITTER("transmitter"),
         HEALER("healer"),
         EVIL_CORE("evil"),
         JAMMER("jammer"),
-        RADAR("radar")
-        ;
+        RADAR("radar"),
+        TASK_STORAGE("task-storage"),;
 
         private final String textureName;
     }
