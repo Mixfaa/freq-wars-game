@@ -17,7 +17,6 @@ import com.mixfa.freq_wars.internal.logic.core.*;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
 import com.mixfa.freq_wars.internal.logic.event.EventSystem;
-import com.mixfa.freq_wars.internal.logic.frequency.FrequencyOverlapSystem;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.health.HealthSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
@@ -109,12 +108,11 @@ public class Main extends ApplicationAdapter {
         var serializationSystem = new SerializationSystem(codeExecSystem, mapSystem);
         var minerSystem = new MinerSystem(inventorySystem, structureUpdateSystem);
         var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem, cloudStorageSystem);
-        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, cloudStorageSystem, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, resourceProcessingSystem, structureUpdateSystem, networkModel);
+        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, resourceProcessingSystem, structureUpdateSystem, networkModel);
 
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
-        var frequencyOverlapSystem = new FrequencyOverlapSystem();
-        var damageSystem = new DamageSystem(frequencyOverlapSystem);
+        var damageSystem = new DamageSystem();
 
         var cameraControl = new CameraControl(camera, uiRenderingSystem);
         Gdx.input.setInputProcessor(cameraControl);
@@ -124,7 +122,6 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(groupSystem);
         engine.addSystem(mapSystem);
         engine.addSystem(healthSystem);
-        engine.addSystem(frequencyOverlapSystem);
         engine.addSystem(eventSystem);
         engine.addSystem(enemySystem);
         engine.addSystem(movingSystem);

@@ -44,7 +44,6 @@ public class EntityRenderingSystem extends IteratingSystem {
     @Override
     protected void processEntity(Entity entity, float deltaTime) {
         var textureComponent = TextureComponent.mapper.get(entity);
-        var transform = PositionComponent.mapper.get(entity);
 
         var healthCmp = HealthComponent.mapper.get(entity);
         var prevColor = batch.getColor();
@@ -56,8 +55,16 @@ public class EntityRenderingSystem extends IteratingSystem {
             setColorForHealth(healthCmp.maxHealth, healthCmp.health);
             batch.setColor(color);
         }
-        batch.draw(textureComponent.region, transform.x - GameConstants.TILE_WIDTH_HALF,
-                transform.y - GameConstants.TILE_HEIGHT_HALF, GameConstants.TILE_WIDTH, GameConstants.TILE_HEIGHT);
+
+        var posCmp = PositionComponent.mapper.get(entity);
+
+        batch.draw(textureComponent.region,
+                posCmp.x - GameConstants.TILE_WIDTH_HALF,
+                posCmp.y - GameConstants.TILE_HEIGHT_HALF,
+                posCmp.width,
+                posCmp.height);
+
+
         batch.setColor(prevR, prevG, prevB, prevA);
     }
 }

@@ -2,6 +2,8 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.carrotsearch.hppc.ObjectLongHashMap;
+import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
@@ -35,6 +37,8 @@ public class NetworkEditMenu implements RenderableMenu {
     private boolean renderPins = true;
     private static final int NODE_FLAG_POSITIONED = (1 << 0);
 
+    private ObjectLongHashMap<ResourceType> miningTable = new ObjectLongHashMap<>();
+
     private NetworkEditManipulationMenu currentNetworkEditManipulationMenu;
 
     public static StructureControlImpl getNodeByEmptyPid(Iterable<StructureControlImpl> nodes, long emtyPinId) {
@@ -59,7 +63,9 @@ public class NetworkEditMenu implements RenderableMenu {
 
         return switch (type) {
             case CLOUD_STORAGE -> "Cloud storage";
-            case DEFENCE -> "defence";
+            case RADAR -> "radar";
+            case JAMMER ->  "jammer";
+            case HEALER ->  "healer";
             case MINER -> "miner";
             case OTHER -> "structure";
             case PROCESSOR -> "processor";
@@ -72,8 +78,10 @@ public class NetworkEditMenu implements RenderableMenu {
         var type = StructureComponent.mapper.get(node.entity()).type;
         return switch (type) {
             case CLOUD_STORAGE -> 0xFF00FF00;
-            case DEFENCE -> -14739543;
+            case RADAR -> 0xFF57a839;
+            case JAMMER -> -14739543;
             case MINER -> -14700887;
+            case HEALER -> 0xFF44f005;
             case OTHER -> -2117463;
             case PROCESSOR -> -1030747;
             case TRANSMITTER -> -983131;
@@ -137,13 +145,17 @@ public class NetworkEditMenu implements RenderableMenu {
 
             var minerComp = MinerComponent.mapper.get(node.entity);
             if (minerComp != null) {
-                ImGui.text("Mining: ");
-                ImGui.sameLine();
-                ImGui.text(minerComp.oreType.name());
 
-                ImGui.text("Speed: ");
-                ImGui.sameLine();
-                ImGui.text(String.valueOf(minerComp.level.extractionRate * minerComp.amountSpeedMultiplier));
+                miningTable.clear();
+                for (MinerComponent.DepositData deposit : minerComp.deposits) {
+                    miningTable.addTo(
+                            deposit.type(), (long) deposit.amountSpeedMultipler() * minerComp.level.extractionRate
+                    );
+                }
+
+                Utils.renderImGuiResourceTableAndPerSecond(
+                        "Mining:", miningTable, minerComp.timer.tickDuration(), 0
+                );
 
             }
 

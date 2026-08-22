@@ -69,7 +69,7 @@ public class TaskSystem extends LogicEntitySystem {
         }
     }
 
-    public void createRandomTask() {
+    public void createRandomTask(int x, int y) {
         if (getEngine().getEntitiesFor(family).size() >= 5)
             throw new GameException("Tasks limit reached");
 
@@ -82,13 +82,7 @@ public class TaskSystem extends LogicEntitySystem {
             target.put(resource, amount);
         }
 
-        int x = Utils.random.nextInt(GameConstants.WORLD_WIDTH);
-        int y = Utils.random.nextInt(GameConstants.WORLD_HEIGHT);
-
-        while (!mapSystem.canDeployOnTile(x, y)) {
-            x = Utils.random.nextInt(GameConstants.WORLD_WIDTH);
-            y = Utils.random.nextInt(GameConstants.WORLD_HEIGHT);
-        }
+        mapSystem.checkTileForDeployment(x, y);
 
         createTask(
                 x, y,

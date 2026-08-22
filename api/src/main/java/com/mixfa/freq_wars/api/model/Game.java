@@ -23,7 +23,7 @@ public interface Game {
 
     <T extends Structure> T deployRadar(int x, int y, StructureCreators.Radar<T> structureCreator);
 
-    void createTask();
+    void createTask(int x, int y);
 
     void installModule(int x, int y, ProcessingModule module);
 

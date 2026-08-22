@@ -64,10 +64,10 @@ public class TokenTable {
 
         if (consumed)
             throw new GameException("Token is already consumed");
-        if (tokenAmount <= amount)
+        if (tokenAmount > amount)
             throw new GameException("Token does not have enough resources");
 
-        setAmount(id, amount - tokenAmount);
+        setAmount(id, tokenAmount - amount);
 
         var inventoryId = getInventoryId(id);
         var resourceType = getResourceType(id);
@@ -142,4 +142,3 @@ public class TokenTable {
     }
 
 }
-

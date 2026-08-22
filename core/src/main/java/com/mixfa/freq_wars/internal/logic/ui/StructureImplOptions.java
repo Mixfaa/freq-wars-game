@@ -20,7 +20,7 @@ public final class StructureImplOptions {
     }
 
     public enum Type {
-        MINER, PROCESSOR, STRUCTURE, TRANSMITTER, JAMMER, HEALER, RADAR
+        MINER, BIGMINER, PROCESSOR, STRUCTURE, TRANSMITTER, JAMMER, HEALER, RADAR
     }
 
     private static boolean isInitialized = false;

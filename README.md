@@ -1,3 +1,3 @@
 TODO:
-modules store, installation etc
-database, inventory limits
+modules store
+new frequency system

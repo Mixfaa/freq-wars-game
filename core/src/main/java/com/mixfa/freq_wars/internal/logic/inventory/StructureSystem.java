@@ -173,11 +173,15 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         for (Long value : inventory.resources.values())
             totalSlots += value;
 
-        if ((token.amount() + totalSlots) > inventory.inventoryLimit) {
+        if (inventory.inventoryLimit == totalSlots) {
+            GameCtx.logger().println("Resources burned: " + token);
+            token.consume();
+            return;
+        } else if ((token.amount() + totalSlots) > inventory.inventoryLimit) {
             // split
-            var remaining = token.take((token.amount() + totalSlots) - inventory.inventoryLimit);
-            GameCtx.logger().println("Resources burned: " + remaining);
-            remaining.consume();
+            var amountToBurn = (token.amount() + totalSlots) - inventory.inventoryLimit;
+            token.drop(amountToBurn);
+            GameCtx.logger().println("Resources burned: " + amountToBurn);
         }
 
         token.consume();

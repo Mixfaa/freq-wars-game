@@ -3,7 +3,10 @@ package com.mixfa.freq_wars.internal.utils;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import com.carrotsearch.hppc.ObjectLongHashMap;
+import com.carrotsearch.hppc.cursors.ObjectLongCursor;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.serializers.ImmutableCollectionsSerializers;
 import com.github.javafaker.Faker;
@@ -14,16 +17,17 @@ import com.mixfa.freq_wars.internal.logic.enemy.DefaultEnemyLogic;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemyLogic;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
-import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 
 import javax.lang.model.element.ElementKind;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -65,6 +69,32 @@ public class Utils {
 
     public static void renderImGuiResourceTableAndPerSecond(String name, Set<Map.Entry<ResourceType, Long>> entrySet, int tickDuration) {
         renderImGuiResourceTableAndPerSecond(name, entrySet, tickDuration, 0);
+    }
+
+
+    public static void renderImGuiResourceTableAndPerSecond(String name, ObjectLongHashMap<ResourceType> map, int tickDuration, int tableFlags) {
+        ImGui.text(name);
+        ImGui.beginTable(name, 3, tableFlags, 250.f, 0f);
+        ImGui.tableSetupColumn("Resource");
+        ImGui.tableSetupColumn("Amount");
+        ImGui.tableSetupColumn("Per sec");
+        ImGui.tableHeadersRow();
+
+        for (ResourceType type : ResourceType.VALUES) {
+            var amount = map.get(type);
+            if (amount == 0) continue;
+
+            ImGui.tableNextRow();
+            ImGui.tableSetColumnIndex(0);
+            ImGui.text(type.name());
+            ImGui.tableSetColumnIndex(1);
+            ImGui.text(String.valueOf(amount));
+            ImGui.tableSetColumnIndex(2);
+            ImGui.text(String.valueOf(((float) (amount) / ((float) tickDuration / GameConstants.TICKS_PER_SECOND))));
+        }
+
+
+        ImGui.endTable();
     }
 
     public static void renderImGuiResourceTableAndPerSecond(String name, Set<Map.Entry<ResourceType, Long>> entrySet, int tickDuration, int tableFlags) {
@@ -119,6 +149,18 @@ public class Utils {
         var xx = x1 - x2;
         var yy = y1 - y2;
         return xx * xx + yy * yy;
+    }
+
+    public static double angleBetween(PositionComponent p1, PositionComponent p2) {
+        return Utils.angleBetween(p1.x, p1.y, p2.x, p2.y);
+    }
+
+    public static double angleBetween(float x1, float y1, float x2, float y2) {
+        return MathUtils.atan2Deg360(y2 - y1, x2 - x1);
+    }
+
+    public static float distance(PositionComponent p1, PositionComponent p2) {
+        return Utils.distance(p1.x, p1.y, p2.x, p2.y);
     }
 
     public static float distance(float x1, float y1, float x2, float y2) {

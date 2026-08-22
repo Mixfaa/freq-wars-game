@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealingComponent;
+import com.mixfa.freq_wars.internal.logic.jammer.component.JammerComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.radar.component.RadarComponent;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
@@ -38,6 +39,7 @@ public class RadiusRenderer extends IteratingSystem {
         var healing = HealingComponent.mapper.get(entity);
         var transmitter = TransmitterComponent.mapper.get(entity);
         var radar = RadarComponent.mapper.get(entity);
+        var jammer = JammerComponent.mapper.get(entity);
         if (damage != null) {
             shapeRenderer.setColor(Color.RED);
             shapeRenderer.circle(pos.x, pos.y, damage.maxRadius);
@@ -50,6 +52,11 @@ public class RadiusRenderer extends IteratingSystem {
         } else if (radar != null) {
             shapeRenderer.setColor(Color.FOREST);
             shapeRenderer.circle(pos.x, pos.y, RadarComponent.RADAR_RADIUS);
+        }
+
+        if (jammer != null && damage != null) {
+            shapeRenderer.setColor(Color.YELLOW);
+            shapeRenderer.arc(pos.x, pos.y, damage.maxRadius, jammer.angle, JammerComponent.DAMAGE_ANGLE);
         }
     }
 }

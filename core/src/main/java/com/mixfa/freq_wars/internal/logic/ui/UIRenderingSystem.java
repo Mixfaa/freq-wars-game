@@ -6,14 +6,15 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector3;
+import com.carrotsearch.hppc.ObjectLongHashMap;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.GameException;
+import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
-import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
@@ -41,13 +42,11 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 public class UIRenderingSystem extends EntitySystem {
     private final ImGuiImplGlfw imGuiGlfw;
     private final ImGuiImplGl3 imGuiGl3;
     private final OrthographicCamera camera;
-    private final CloudStorageSystem cloudStorageSystem;
     private final SystemsContainer sc;
 
     private float selectionX = 0;
@@ -102,8 +101,9 @@ public class UIRenderingSystem extends EntitySystem {
                     sc.serializationSystem().restore();
                 }),
                 new ContextMenuOption(15, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc)),
-                new ContextMenuOption(16, "Create task", (x, y) -> GameCtx.instance().createTask()),
-                new ContextMenuOption(17, "Add radar", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.RADAR))
+                new ContextMenuOption(16, "Create task", (x, y) -> GameCtx.instance().createTask(x, y)),
+                new ContextMenuOption(17, "Add radar", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.RADAR)),
+                new ContextMenuOption(18, "Add big miner", (x, y) -> this.renderableMenu = new BigMinerDeployMenu(sc, x, y))
         ));
         private final ImString optionText = new ImString();
 
@@ -131,7 +131,6 @@ public class UIRenderingSystem extends EntitySystem {
                 contextMenuOptions.sort(defaultComparator);
                 optionText.clear();
             }
-
 
             if (renderableMenu != null) {
                 try {
@@ -194,7 +193,6 @@ public class UIRenderingSystem extends EntitySystem {
             ImGuiImplGlfw imGuiGlfw,
             ImGuiImplGl3 imGuiGl3,
             OrthographicCamera camera,
-            CloudStorageSystem cloudStorageSystem,
             CodeExecutionSystem codeExecutionSystem,
             StructureSystem structureSystem,
             MapSystem mapSystem,
@@ -208,7 +206,6 @@ public class UIRenderingSystem extends EntitySystem {
         this.imGuiGlfw = imGuiGlfw;
         this.imGuiGl3 = imGuiGl3;
         this.camera = camera;
-        this.cloudStorageSystem = cloudStorageSystem;
         this.sc = new SystemsContainer(
                 codeExecutionSystem,
                 structureSystem,
@@ -218,6 +215,7 @@ public class UIRenderingSystem extends EntitySystem {
                 serializationSystem,
                 resourceProcessingSystem,
                 structureUpdateSystem,
+                camera,
                 errorDisplay
         );
     }
@@ -230,6 +228,7 @@ public class UIRenderingSystem extends EntitySystem {
     private final Vector3 tempCoordinatesVector = new Vector3();
     private final Vector3 tempWorldMinVector = new Vector3();
     private final Vector3 tempWorldMaxVector = new Vector3();
+    private final ObjectLongHashMap<ResourceType> minerDepositTable = new ObjectLongHashMap<>();
 
     @Override
     public void update(float deltaTime) {
@@ -250,7 +249,6 @@ public class UIRenderingSystem extends EntitySystem {
                 selectionY = mouseTileY;
             }
 
-            // Move selection with arrow keys
             var movingDelta = Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) ? 10 : 1;
             if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.LEFT))
                 selectionX -= movingDelta;
@@ -367,10 +365,17 @@ public class UIRenderingSystem extends EntitySystem {
                     var minerCmp = MinerComponent.mapper.get(entity);
                     if (minerCmp != null) {
                         ImGui.separatorText("Miner:");
+
+                        minerDepositTable.clear();
+
+                        for (MinerComponent.DepositData deposit : minerCmp.deposits) {
+                            minerDepositTable.addTo(deposit.type(), (long) (minerCmp.level.extractionRate * deposit.amountSpeedMultipler()));
+                        }
+
                         Utils.renderImGuiResourceTableAndPerSecond(
                                 "Ore Producing",
-                                Map.of(minerCmp.oreType, (long) (minerCmp.level.extractionRate * minerCmp.amountSpeedMultiplier)).entrySet(),
-                                minerCmp.timer.tickDuration());
+                                minerDepositTable,
+                                minerCmp.timer.tickDuration(), 0);
                     }
 
                     var resourceProcessorCmp = ResourceProcessorComponent.mapper.get(entity);
@@ -396,6 +401,9 @@ public class UIRenderingSystem extends EntitySystem {
                     var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(entity);
                     if (resourceConsumerCmp != null) {
                         ImGui.separatorText("Resource consumer:");
+                        ImGui.text("Working: ");
+                        ImGui.sameLine();
+                        ImGui.text(String.valueOf(resourceConsumerCmp.isWorking));
                         Utils.renderImGuiResourceTableAndPerSecond("Consuming resources", resourceConsumerCmp.resources.entrySet(), resourceConsumerCmp.clock.tickDuration());
                     }
 

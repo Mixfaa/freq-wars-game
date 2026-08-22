@@ -13,5 +13,7 @@ public interface ResourceToken extends Consumable, NetworkPacket {
 
     ResourceToken take(long amount);
 
+    void drop(long amount);
+
     void put(ResourceToken resourceToken);
 }

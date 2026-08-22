@@ -1,31 +1,24 @@
 package com.mixfa.freq_wars.internal.logic.damage.component;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import com.mixfa.freq_wars.api.model.control.JammerControlUnit;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitImpl;
-import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
-
+import com.mixfa.freq_wars.internal.logic.jammer.component.JammerComponent;
+import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.utils.Utils;
 
 public class JammerControlUnitImpl extends ControlUnitImpl implements JammerControlUnit {
     private final Entity entity;
-    private final DamageComponent damageComponent;
-    private final DamageSystem damageSystem;
 
-    public JammerControlUnitImpl(Entity entity, DamageComponent damageComponent, DamageSystem damageSystem) {
+    @Override
+    public void targetTo(float x, float y) {
+        var posCmp = PositionComponent.mapper.get(entity);
+        var angle = Utils.angleBetween(posCmp.x, posCmp.y, x, y);
+        JammerComponent.mapper.get(entity).angle = (float) angle - (JammerComponent.DAMAGE_ANGLE / 2f);
+    }
+
+    public JammerControlUnitImpl(Entity entity) {
         super(entity);
         this.entity = entity;
-        this.damageComponent = damageComponent;
-        this.damageSystem = damageSystem;
-    }
-
-    @Override
-    public FrequencyFunction frequencyFunction() {
-        return damageComponent.damageFreqFunc;
-    }
-
-    @Override
-    public void setFrequencyFunction(FrequencyFunction frequencyFunction) {
-        damageSystem.updateFrequency(entity, frequencyFunction);
     }
 }

@@ -37,6 +37,15 @@ public record ResourceTokenImpl(long id) implements ResourceToken {
     }
 
     @Override
+    public void drop(long amount) {
+        if (amount <= 0) return;
+
+        var currentAmount = this.amount();
+        if (currentAmount < amount)
+            TokenTable.getInstance().setAmount(id, currentAmount - amount);
+    }
+
+    @Override
     public void put(ResourceToken resourceToken) {
         TokenTable.getInstance().put(this, resourceToken);
     }

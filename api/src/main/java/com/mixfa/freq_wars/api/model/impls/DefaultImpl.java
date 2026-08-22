@@ -1,8 +1,5 @@
 package com.mixfa.freq_wars.api.model.impls;
 
-import com.carrotsearch.hppc.ObjectIntHashMap;
-import com.carrotsearch.hppc.cursors.ObjectIntCursor;
-import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureCreators;
@@ -18,48 +15,6 @@ public final class DefaultImpl {
     private DefaultImpl() {
     }
 
-    private static class MostFrequentTargetJammer implements Structure, PacketReceivedHandler {
-        private final JammerControlUnit jammerControlUnit;
-
-        public MostFrequentTargetJammer(StructureControl structureControl, JammerControlUnit jammerControlUnit) {
-            this.jammerControlUnit = jammerControlUnit;
-            structureControl.subscribeReceive(this);
-        }
-
-        private final ObjectIntHashMap<FrequencyFunction> frequencyFunctions = new ObjectIntHashMap<>();
-
-        @Override
-        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
-            if (packet instanceof RadarEvent.TargetsEvent targetsEvent) {
-
-                frequencyFunctions.clear();
-
-                for (RadarTarget target : targetsEvent.targets) {
-                    frequencyFunctions.addTo(target.healthFreq(), 1);
-                }
-
-                FrequencyFunction mostFrequentFunc = null;
-                var mostFreqCount = Integer.MIN_VALUE;
-
-                for (ObjectIntCursor<FrequencyFunction> frequencyFunction : frequencyFunctions) {
-                    var freq = frequencyFunction.key;
-                    var count = frequencyFunction.value;
-
-                    if (count > mostFreqCount) {
-                        mostFrequentFunc = freq;
-                        mostFreqCount = count;
-                    }
-                }
-
-                jammerControlUnit.setFrequencyFunction(mostFrequentFunc);
-
-
-                return PacketReceivedResult.PROCESSED;
-            }
-
-            return PacketReceivedResult.SKIPPED;
-        }
-    }
 
     private static class CircularRouterImpl implements Structure, PacketReceivedHandler {
         private final NetworkStructData.ConnectionSelectData enabledOutputs;
@@ -186,6 +141,44 @@ public final class DefaultImpl {
         }
     }
 
+    private static class SimpleJammer implements Structure, PacketReceivedHandler {
+        private final JammerControlUnit jcu;
+
+        private SimpleJammer(StructureControl structureControl, JammerControlUnit jcu) {
+            this.jcu = jcu;
+            structureControl.subscribeReceive(this);
+        }
+
+        @Override
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
+            if (packet instanceof RadarEvent.TargetsEvent targetsEvent) {
+
+                if (!targetsEvent.targets.isEmpty()) {
+                    var totalX = 0f;
+                    var totalY = 0f;
+
+                    for (RadarTarget target : targetsEvent.targets) {
+                        totalX += target.posX();
+                        totalY += target.posY();
+                    }
+
+                    var x = totalX / targetsEvent.targets.size();
+                    var y = totalY / targetsEvent.targets.size();
+
+                    jcu.targetTo(x, y);
+                }
+
+                return PacketReceivedResult.PROCESSED;
+            }
+            return PacketReceivedResult.SKIPPED;
+        }
+    }
+
+    @RegisterStructureCreator(name = "Simple jammer")
+    public static StructureCreators.Jammer<?> simpleJammer() {
+        return SimpleJammer::new;
+    }
+
     @RegisterStructureCreator(name = "On demand router")
     public static StructureCreators.SimpleStructure<?> onDemandRouter() {
         return OnDemandRouter::new;
@@ -251,8 +244,4 @@ public final class DefaultImpl {
         return CloudStorageRouter::new;
     }
 
-    @RegisterStructureCreator(name = "Jammer (most frequent target`s frequency)")
-    public static StructureCreators.Jammer<?> mostFreqJammer() {
-        return MostFrequentTargetJammer::new;
-    }
 }

@@ -2,91 +2,79 @@ package com.mixfa.freq_wars.internal.logic.damage;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.mixfa.freq_wars.api.model.FrequencyFunction;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
-import com.mixfa.freq_wars.internal.logic.frequency.FrequencyOverlap;
-import com.mixfa.freq_wars.internal.logic.frequency.FrequencyOverlapSystem;
-import com.mixfa.freq_wars.internal.logic.frequency.component.FrequencyOverlapComponent;
+import com.mixfa.freq_wars.internal.logic.health.component.HealingComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 @Slf4j
 public class DamageSystem extends LogicEntitySystem {
-    private final FrequencyOverlapSystem overlapSystem;
-    private final Family damagersFamily = Family.all(DamageComponent.class, PositionComponent.class).get();
+    private final Family family = Family.all(PositionComponent.class).one(HealingComponent.class, DamageComponent.class).get();
 
-    private float x = 0;
-    private final float PERIOD = (float) (2 * Math.PI);
+    private final List<Entity> enemies = new ArrayList<>();
+    private final List<Entity> playerEntities = new ArrayList<>();
 
-    public DamageSystem(FrequencyOverlapSystem overlapSystem) {
-        this.overlapSystem = overlapSystem;
-    }
+    private static void castDamage(
+            List<Entity> src,
+            List<Entity> dst,
+            float deltaTime
+    ) {
+        for (Entity ent : src) {
+            var damageCmp = DamageComponent.mapper.get(ent);
+            if (damageCmp == null) continue;
 
-    private boolean isOverlapping(float x, List<FrequencyOverlap> overlaps) {
-        for (FrequencyOverlap overlap : overlaps)
-            if (overlap.isOverlapping(x))
-                return true;
-        return false;
-    }
-
-    @Override
-    public void processLogic(float deltaTime) {
-        x += deltaTime;
-        if (x > PERIOD)
-            x -= PERIOD;
-
-        var damagers = getEngine().getEntitiesFor(damagersFamily);
-        for (Entity damager : damagers) {
-            var healthCmp = HealthComponent.mapper.get(damager);
+            var healthCmp = HealthComponent.mapper.get(ent);
             if (healthCmp != null && !healthCmp.isWorking())
                 continue;
 
-//            var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(damager);
-//            if (resourceConsumerCmp != null && !resourceConsumerCmp.tryConsumeResources())
-//                continue;
-
-            var overlapsComp = FrequencyOverlapComponent.mapper.get(damager);
-            if (overlapsComp == null) {
-                log.error("Cannot find overlaps for damager {}", damager);
+            var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(ent);
+            if (resourceConsumerCmp != null && !resourceConsumerCmp.tryConsumeResources())
                 continue;
-            }
-            var damagerPositionComp = PositionComponent.mapper.get(damager);
-            var damageComponent = DamageComponent.mapper.get(damager);
 
-            for (Map.Entry<Entity, List<FrequencyOverlap>> entityListEntry : overlapsComp.damaingOverlaps.entrySet()) {
-                var damagableEnt = entityListEntry.getKey();
+            var posCmp = PositionComponent.mapper.get(ent);
 
-                var healthComp = HealthComponent.mapper.get(damagableEnt);
-                if (healthComp == null) continue;
-                var overlaps = entityListEntry.getValue();
+            for (Entity target : dst) {
+                var targetHealthCmp = HealthComponent.mapper.get(target);
+                if (targetHealthCmp == null) continue;
 
-                var overlapping = isOverlapping(x, overlaps);
-                if (!overlapping)
-                    continue;
+                var targetPosCmp = PositionComponent.mapper.get(target);
+                var distance = Utils.distance(posCmp, targetPosCmp);
 
-                var damagablePositionComp = PositionComponent.mapper.get(damagableEnt);
-                var distance = Utils.distance(damagerPositionComp.x, damagerPositionComp.y, damagablePositionComp.x,
-                        damagablePositionComp.y);
+                if (!damageCmp.damagePredicate.shouldDamage(ent, target, distance)) continue;
 
-                var dmg = damageComponent.calculateDamage(distance, deltaTime);
-                if (dmg > 0)
-                    healthComp.receiveDamage(dmg);
+                var dmg = damageCmp.calculateDamage(distance, deltaTime);
+                targetHealthCmp.receiveDamage(dmg);
             }
         }
     }
 
-    public void updateFrequency(Entity entity, FrequencyFunction frequencyFunction) {
-        DamageComponent damageComponent = DamageComponent.mapper.get(entity);
-        if (damageComponent == null) return;
+    @Override
+    public void processLogic(float deltaTime) {
+        var entities = getEngine().getEntitiesFor(family);
 
-        damageComponent.damageFreqFunc = frequencyFunction;
-        overlapSystem.recalculateFrequency(entity);
+        for (Entity entity : entities) {
+            if (!Flags.isPlayerOrEnemy(entity)) continue;
+
+            var isEnemy = Flags.isPlayerEntity(entity);
+
+            if (isEnemy)
+                enemies.add(entity);
+            else
+                playerEntities.add(entity);
+        }
+
+        castDamage(enemies, playerEntities, deltaTime);
+        castDamage(playerEntities, enemies, deltaTime);
+
+        enemies.clear();
+        playerEntities.clear();
     }
 }

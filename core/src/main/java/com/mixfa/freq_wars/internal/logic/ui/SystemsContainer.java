@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
@@ -19,6 +20,7 @@ public record SystemsContainer(
         SerializationSystem serializationSystem,
         ResourceProcessingSystem resourceProcessingSystem,
         StructureUpdateSystem structureUpdateSystem,
+        OrthographicCamera camera,
         ErrorDisplay errorDisplay
 ) {
 }

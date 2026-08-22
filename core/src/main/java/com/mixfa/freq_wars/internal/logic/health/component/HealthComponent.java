@@ -3,16 +3,14 @@ package com.mixfa.freq_wars.internal.logic.health.component;
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.internal.logic.core.function.FrequencyFunctions;
 import lombok.AllArgsConstructor;
 
 @AllArgsConstructor
 public class HealthComponent implements Component {
     public float health;
     public float maxHealth;
-    public FrequencyFunction healthFreqFunc;
+
 
     public boolean isWorking() {
         return (health / maxHealth) > 0.15;
@@ -30,24 +28,21 @@ public class HealthComponent implements Component {
     public static HealthComponent forMiner() {
         return new HealthComponent(
                 1000,
-                1000,
-                FrequencyFunctions.miner()
+                1000
         );
     }
 
     public static HealthComponent forProcessor() {
         return new HealthComponent(
                 1000,
-                1000,
-                FrequencyFunctions.processor()
+                1000
         );
     }
 
     public static HealthComponent forStructure() {
         return new HealthComponent(
                 1000,
-                1000,
-                FrequencyFunctions.structure()
+                1000
         );
     }
 
@@ -66,6 +61,6 @@ public class HealthComponent implements Component {
     public static final ComponentMapper<HealthComponent> mapper = ComponentMapper.getFor(HealthComponent.class);
 
     public HealthComponent copy() {
-        return new HealthComponent(health, maxHealth, healthFreqFunc);
+        return new HealthComponent(health, maxHealth);
     }
 }

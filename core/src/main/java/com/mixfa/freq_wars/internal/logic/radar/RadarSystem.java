@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
-import com.mixfa.freq_wars.api.model.FrequencyFunction;
 import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -31,16 +30,14 @@ public class RadarSystem extends LogicIteratingSystem {
     @Getter
     @Accessors(fluent = true)
     private static final class RadarTargetImpl implements RadarTarget, Pool.Poolable {
-        public int posX;
-        public int posY;
+        public float posX;
+        public float posY;
         public float distance;
-        public FrequencyFunction healthFreq;
 
-        public RadarTargetImpl setup(int posX, int posY, float distance, FrequencyFunction healthFreq) {
+        public RadarTargetImpl setup(float posX, float posY, float distance) {
             this.posX = posX;
             this.posY = posY;
             this.distance = distance;
-            this.healthFreq = healthFreq;
             return this;
         }
 
@@ -51,7 +48,6 @@ public class RadarSystem extends LogicIteratingSystem {
     }
 
     private final Pool<RadarTargetImpl> radarTargetPool = new DefaultPool<>(RadarTargetImpl::new);
-    private final RadarEvent.TargetsEvent targetsEvent = new RadarEvent.TargetsEvent(new ArrayList<>());
 
     public RadarSystem(NetworkModel networkModel) {
         super(Family.all(RadarComponent.class, PositionComponent.class, ResourceConsumerComponent.class).get());
@@ -79,7 +75,6 @@ public class RadarSystem extends LogicIteratingSystem {
                     if (dist > RadarComponent.RADAR_RADIUS) return;
                     handler.accept(entity, dist);
                 });
-
     }
 
     @Override
@@ -99,6 +94,8 @@ public class RadarSystem extends LogicIteratingSystem {
 
         var posCmp = PositionComponent.mapper.get(entity);
 
+        var targetsEvent = new RadarEvent.TargetsEvent(new ArrayList<>());
+
         findEnemies(
                 posCmp.x,
                 posCmp.y,
@@ -109,15 +106,15 @@ public class RadarSystem extends LogicIteratingSystem {
 
                     targetsEvent.targets.add(
                             radarTargetPool.obtain().setup(
-                                    enemyPos.tilePosX(),
-                                    enemyPos.tilePosY(),
-                                    dist,
-                                    healthCmp.healthFreqFunc
+                                    enemyPos.x,
+                                    enemyPos.y,
+                                    dist
                             )
                     );
                 }
         );
 
+        if (targetsEvent.targets.isEmpty()) return;
 
         var structCmp = StructureComponent.mapper.get(entity);
 
@@ -131,8 +128,5 @@ public class RadarSystem extends LogicIteratingSystem {
                     0
             );
         }
-
-        targetsEvent.targets.forEach(it -> radarTargetPool.free((RadarTargetImpl) it));
-        targetsEvent.targets.clear();
     }
 }

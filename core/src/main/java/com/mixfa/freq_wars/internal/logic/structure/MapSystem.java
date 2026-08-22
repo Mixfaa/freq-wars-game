@@ -14,6 +14,7 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.Utils;
+import com.mixfa.freq_wars.internal.utils.Vector2i;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -237,18 +238,25 @@ public class MapSystem extends EntitySystem implements EntityListener {
     private void addRemoveEntity(Entity entity, boolean remove) {
         if (!StructureComponent.mapper.has(entity))
             return;
+
+
+
         var posComp = PositionComponent.mapper.get(entity);
         if (posComp == null || posComp.positionType != PositionType.STATIC)
             return;
 
-        var tilePosX = posComp.tilePosX();
-        var tilePosY = posComp.tilePosY();
 
-        var tile = worldMapComponent.worldMap[tilePosX][tilePosY];
-        if (!(tile instanceof WorldMapTile.EntityContainerControl entityContainer))
-            return;
+        for (Vector2i position : posComp.positions()) {
+            var tilePosX = position.x();
+            var tilePosY = position.y();
 
-        entityContainer.set(remove ? null : entity);
+            var tile = worldMapComponent.worldMap[tilePosX][tilePosY];
+            if (tile instanceof WorldMapTile.EntityContainerControl entityContainer) {
+                entityContainer.set(remove ? null : entity);
+            } else
+                log.warn("Tile on {} {} is not entity container", tilePosX, tilePosY);
+        }
+
     }
 
     @Override

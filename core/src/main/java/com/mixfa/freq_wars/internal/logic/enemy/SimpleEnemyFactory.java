@@ -3,10 +3,11 @@ package com.mixfa.freq_wars.internal.logic.enemy;
 
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.EnemyType;
-import com.mixfa.freq_wars.api.model.FrequencyFunction;
+import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.Timer;
 import com.mixfa.freq_wars.internal.logic.core.StaticEntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.function.DamageScaleFunction;
+import com.mixfa.freq_wars.internal.logic.core.function.EntityDamagePredicate;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -37,53 +38,32 @@ public class SimpleEnemyFactory implements EnemyFactory {
 
     private MovableComponent createMovable(EnemyType type) {
         return switch (type) {
-            case DRONE_1, DRONE_2, DRONE_3 -> new MovableComponent(32 * 3f, true);
-            case FOOD_BOT -> new MovableComponent(32 * 1.7f, false);
-            case ROBOT -> new MovableComponent(32 * 1.3f, false);
+            case DRONE_1, DRONE_2, DRONE_3 -> new MovableComponent(GameConstants.TILE_HEIGHT * 3f, true);
+            case FOOD_BOT -> new MovableComponent(GameConstants.TILE_HEIGHT * 1.7f, false);
+            case ROBOT -> new MovableComponent(GameConstants.TILE_HEIGHT * 1.3f, false);
         };
     }
 
     private HealthComponent createHealth(EnemyType type) {
         return switch (type) {
-            case DRONE_1 -> new HealthComponent(100f, 100f, new FrequencyFunction.StaticFreqFunction(0.4f));
-            case DRONE_2 -> new HealthComponent(100f, 100f, new FrequencyFunction.StaticFreqFunction(0.6f));
-            case DRONE_3 -> new HealthComponent(100f, 100f, new FrequencyFunction.StaticFreqFunction(0.8f));
-            case FOOD_BOT -> new HealthComponent(500f, 500f, new FrequencyFunction.StaticFreqFunction(0.25f));
-            case ROBOT -> new HealthComponent(500f, 500f, new FrequencyFunction.StaticFreqFunction(0.65f));
+            case DRONE_1, DRONE_2, DRONE_3 -> new HealthComponent(100f, 100f);
+            case FOOD_BOT, ROBOT -> new HealthComponent(500f, 500f);
         };
     }
 
     private DamageComponent createDamaging(EnemyType type) {
         return switch (type) {
-            case DRONE_1 -> new DamageComponent(
+            case DRONE_1, DRONE_2, DRONE_3 -> new DamageComponent(
                     100,
-                    3 * 32,
+                    3 * GameConstants.TILE_HEIGHT,
                     DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
-                    new FrequencyFunction.EnemyDamageFreqFunction(1, 0, 0.333333f)
+                    EntityDamagePredicate.SimpleEnemyDamagePredicate.instance
             );
-            case DRONE_2 -> new DamageComponent(
-                    100,
-                    3 * 32,
-                    DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
-                    new FrequencyFunction.EnemyDamageFreqFunction(1, 0.333333f, 0.666666f)
-            );
-            case DRONE_3 -> new DamageComponent(
-                    100,
-                    3 * 32,
-                    DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
-                    new FrequencyFunction.EnemyDamageFreqFunction(1, 0.666666f, 1)
-            );
-            case FOOD_BOT -> new DamageComponent(
+            case FOOD_BOT, ROBOT -> new DamageComponent(
                     500,
-                    3 * 32,
+                    3 * GameConstants.TILE_HEIGHT,
                     DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
-                    new FrequencyFunction.EnemyDamageFreqFunction(1, 0, 0.5f)
-            );
-            case ROBOT -> new DamageComponent(
-                    500,
-                    3 * 32,
-                    DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
-                    new FrequencyFunction.EnemyDamageFreqFunction(1, 0.5f, 1)
+                    EntityDamagePredicate.SimpleEnemyDamagePredicate.instance
             );
         };
     }

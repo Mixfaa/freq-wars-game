@@ -31,7 +31,7 @@ public class AtlasManagerSystem extends EntitySystem {
         EVIL_CORE("evil"),
         JAMMER("jammer"),
         RADAR("radar"),
-        TASK_STORAGE("task-storage"),;
+        TASK_STORAGE("task-storage");
 
         private final String textureName;
     }

@@ -14,7 +14,7 @@ public class ResourceConsumerComponent implements Component {
     public final Entity entity;
     public final Map<ResourceType, Long> resources = new HashMap<>();
     public TickClock clock;
-    public boolean isSuspended = false;
+    public boolean isWorking = false;
     public final StructureSystem structureSystem;
 
     public ResourceConsumerComponent(Entity entity, Map<ResourceType, Long> resources, TickClock clock, StructureSystem structureSystem) {
@@ -35,8 +35,8 @@ public class ResourceConsumerComponent implements Component {
 
     public boolean tryConsumeResources() {
         if (clock.update())
-            isSuspended = structureSystem.tryTakeMulti(resources, entity);
-        return isSuspended;
+            isWorking = structureSystem.tryTakeMulti(resources, entity);
+        return isWorking;
     }
 
     public static final ComponentMapper<ResourceConsumerComponent> mapper = ComponentMapper.getFor(ResourceConsumerComponent.class);

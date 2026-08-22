@@ -11,7 +11,10 @@ import com.mixfa.freq_wars.internal.logic.task.TaskSystem;
 import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Queue;
 
 public class GameImpl implements Game {
     private final CloudStorageSystem cloudStorageSystem;
@@ -49,7 +52,7 @@ public class GameImpl implements Game {
 
     @Override
     public void installModule(int x, int y, ProcessingModule module) {
-        resourceProcessingSystem.installModule(mapSystem.findEntity(x,y), module);
+        resourceProcessingSystem.installModule(mapSystem.findEntity(x, y), module);
     }
 
     @Override
@@ -115,8 +118,8 @@ public class GameImpl implements Game {
     }
 
     @Override
-    public void createTask() {
-        taskSystem.createRandomTask();
+    public void createTask(int x, int y) {
+        taskSystem.createRandomTask(x, y);
     }
 
     @Override

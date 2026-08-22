@@ -52,13 +52,17 @@ public class MinerSystem extends LogicIteratingSystem {
         if (!healthComp.isWorking())
             return;
 
-        var oreAmount = (long) ((minerComp.level.extractionRate * minerComp.amountSpeedMultiplier));
-        if (minerComp.amountSpeedMultiplier < 1 && Utils.random.nextBoolean()) {
-            var infectedAmount = (long) (oreAmount * Utils.random.nextFloat(0f, 0.2f));
-            structureSystem.putUnsafe(minerComp.oreType, oreAmount - infectedAmount, entity);
-            structureSystem.putUnsafe(minerComp.oreType.infected(), infectedAmount, entity);
-        } else
-            structureSystem.putUnsafe(minerComp.oreType, oreAmount, entity);
+        for (MinerComponent.DepositData deposit : minerComp.deposits) {
+            var amountSpeedMultiplier = deposit.amountSpeedMultipler();
+            var oreType = deposit.type();
 
+            var oreAmount = (long) ((minerComp.level.extractionRate * amountSpeedMultiplier));
+            if (amountSpeedMultiplier < 1 && Utils.random.nextBoolean()) {
+                var infectedAmount = (long) (oreAmount * Utils.random.nextFloat(0f, 0.2f));
+                structureSystem.putUnsafe(oreType, oreAmount - infectedAmount, entity);
+                structureSystem.putUnsafe(oreType.infected(), infectedAmount, entity);
+            } else
+                structureSystem.putUnsafe(oreType, oreAmount, entity);
+        }
     }
 }
