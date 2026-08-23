@@ -2,7 +2,10 @@ package com.mixfa.freq_wars.internal.logic.mining;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
+import com.carrotsearch.hppc.ObjectLongHashMap;
+import com.carrotsearch.hppc.cursors.ObjectLongCursor;
 import com.mixfa.freq_wars.api.model.GameException;
+import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.StructurePrice;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -41,6 +44,8 @@ public class MinerSystem extends LogicIteratingSystem {
         minerComp.level = nextLevel;
     }
 
+    private final ObjectLongHashMap<ResourceType> tempTokenTable = new ObjectLongHashMap<>();
+
     @Override
     protected void processEntity(Entity entity, float deltaTime) {
         var minerComp = MinerComponent.mapper.get(entity);
@@ -52,6 +57,8 @@ public class MinerSystem extends LogicIteratingSystem {
         if (!healthComp.isWorking())
             return;
 
+        tempTokenTable.clear();
+
         for (MinerComponent.DepositData deposit : minerComp.deposits) {
             var amountSpeedMultiplier = deposit.amountSpeedMultipler();
             var oreType = deposit.type();
@@ -59,10 +66,12 @@ public class MinerSystem extends LogicIteratingSystem {
             var oreAmount = (long) ((minerComp.level.extractionRate * amountSpeedMultiplier));
             if (amountSpeedMultiplier < 1 && Utils.random.nextBoolean()) {
                 var infectedAmount = (long) (oreAmount * Utils.random.nextFloat(0f, 0.2f));
-                structureSystem.putUnsafe(oreType, oreAmount - infectedAmount, entity);
-                structureSystem.putUnsafe(oreType.infected(), infectedAmount, entity);
+                tempTokenTable.addTo(oreType, oreAmount - infectedAmount);
+                tempTokenTable.addTo(oreType.infected(), infectedAmount);
             } else
-                structureSystem.putUnsafe(oreType, oreAmount, entity);
+                tempTokenTable.addTo(oreType, oreAmount);
+            for (ObjectLongCursor<ResourceType> cursor : tempTokenTable)
+                structureSystem.putUnsafe(cursor.key, cursor.value, entity);
         }
     }
 }

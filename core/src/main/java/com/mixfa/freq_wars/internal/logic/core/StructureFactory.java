@@ -30,7 +30,8 @@ import com.mixfa.freq_wars.internal.utils.RectanglePositionsIterable;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Map;
 
 public final class StructureFactory {
     private StructureFactory() {
@@ -67,7 +68,7 @@ public final class StructureFactory {
         mapSystem.getWorldMap()[x][y].checkCanPlaceStructure();
 
         if (price != null)
-            cloudStorageSystem.tryPayFor(price);
+            cloudStorageSystem.checkResources(price);
     }
 
     public static <T extends Structure> T deployRadar(int x, int y, StructureCreators.Radar<T> creator) {
@@ -92,6 +93,9 @@ public final class StructureFactory {
         ent.add(structureSystem.createComponent(ent, inventory, StructureType.RADAR, impl));
 
         engine.addEntity(ent);
+
+
+        cloudStorageSystem.tryPayFor(StructurePrice.RADAR);
 
         return impl;
     }
@@ -126,6 +130,8 @@ public final class StructureFactory {
 
         engine.addEntity(ent);
 
+        cloudStorageSystem.tryPayFor(StructurePrice.JAMMER);
+
         return impl;
     }
 
@@ -147,27 +153,25 @@ public final class StructureFactory {
         ent.add(structureSystem.createComponent(ent, inventory, StructureType.HEALER, impl));
         ent.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.HEALER));
 
-
         engine.addEntity(ent);
+
+        cloudStorageSystem.tryPayFor(StructurePrice.HEALER);
 
         return impl;
     }
 
 
-    public static <T extends Structure> T deployBigMiner(
-            int x, int y,
-            int side,
-            StructureCreators.SimpleStructure<T> creator
-    ) {
+    public static <T extends Structure> T deployBigMiner(int x, int y, int side, StructureCreators.SimpleStructure<T> creator) {
         var coordinates = new RectanglePositionsIterable(x, y, side, side);
 
         for (Vector2i coord : coordinates) {
+            Utils.checkPos(coord.x(), coord.y());
             var worldStatus = mapSystem.getStatus(coord.x(), coord.y());
-            if (!worldStatus.entityClean() || !worldStatus.mapTile().canPlaceStructure())
+            if (!worldStatus.mapTile().canPlaceStructure())
                 throw new GameException("Cannot deploy miner on non-empty tile or tile without ore");
         }
 
-        cloudStorageSystem.tryPayFor(StructurePrice.MINER);
+        cloudStorageSystem.checkResources(StructurePrice.MINER);
 
         var entity = structEntityFactory.createEntity();
         var tiles = new ArrayList<WorldMapTile>();
@@ -187,15 +191,14 @@ public final class StructureFactory {
 
         engine.addEntity(entity);
 
+        cloudStorageSystem.tryPayFor(StructurePrice.MINER);
+
         return impl;
     }
 
     public static <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        cloudStorageSystem.tryPayFor(StructurePrice.MINER);
-
+        checkBeforeDeployment(x, y, StructurePrice.MINER);
         var worldStatus = mapSystem.getStatus(x, y);
-        if (!worldStatus.entityClean() || worldStatus.mapClean())
-            throw new GameException("Cannot deploy miner on non-empty tile or tile without ore");
 
         var tile = worldStatus.mapTile();
         if (!(tile instanceof WorldMapTile.OreDeposit oreDeposit))
@@ -212,15 +215,13 @@ public final class StructureFactory {
         entity.add(structureSystem.createComponent(entity, inventory, StructureType.MINER, impl));
 
         engine.addEntity(entity);
+        cloudStorageSystem.tryPayFor(StructurePrice.MINER);
 
         return impl;
     }
 
     public static <T extends Structure> T deployProcessor(int x, int y, StructureCreators.Processor<T> creator) {
-        cloudStorageSystem.tryPayFor(StructurePrice.PROCESSOR);
-
-        if (!mapSystem.getStatus(x, y).fullyClean())
-            throw new GameException("Cannot deploy resource processor on non-cleaned cell");
+        checkBeforeDeployment(x, y, StructurePrice.PROCESSOR);
 
         var entity = structEntityFactory.createEntity();
         entity.add(PositionComponent.tile(x, y, PositionType.STATIC));
@@ -238,12 +239,12 @@ public final class StructureFactory {
         structCmp.structControl.data().add(new NetworkStructData.WorkloadData("Workload of: " + nameCmp.name, Flags.extractId(entity.flags)));
 
         engine.addEntity(entity);
-
+        cloudStorageSystem.tryPayFor(StructurePrice.PROCESSOR);
         return impl;
     }
 
     public static <T extends Structure> T deployTransmitter(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        mapSystem.checkTileForDeployment(x, y);
+        checkBeforeDeployment(x, y, StructurePrice.TRANSMITTER);
 
         var ent = structEntityFactory.createEntity();
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
@@ -258,15 +259,13 @@ public final class StructureFactory {
 
         engine.addEntity(ent);
 
+        cloudStorageSystem.tryPayFor(StructurePrice.TRANSMITTER);
+
         return impl;
     }
 
     public static <T extends Structure> T deployStructure(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        var posStatus = mapSystem.getStatus(x, y);
-        if (!posStatus.entityClean() || posStatus.mapTile().isObstacle())
-            throw new GameException("Can't deploy structure on non empty position");
-
-        cloudStorageSystem.tryPayFor(StructurePrice.STRUCTURE);
+        checkBeforeDeployment(x, y, StructurePrice.STRUCTURE);
 
         var ent = structEntityFactory.createEntity();
         ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
@@ -279,6 +278,7 @@ public final class StructureFactory {
         ent.add(structureSystem.createComponent(ent, inventory, StructureType.OTHER, impl));
 
         engine.addEntity(ent);
+        cloudStorageSystem.tryPayFor(StructurePrice.STRUCTURE);
         return impl;
     }
 

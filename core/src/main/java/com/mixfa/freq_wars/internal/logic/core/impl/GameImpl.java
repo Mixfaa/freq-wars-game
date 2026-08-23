@@ -1,8 +1,9 @@
-package com.mixfa.freq_wars.internal.logic.core;
+package com.mixfa.freq_wars.internal.logic.core.impl;
 
 
 import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.internal.logic.core.StructureFactory;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;

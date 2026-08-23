@@ -37,7 +37,7 @@ public class NetworkEditMenu implements RenderableMenu {
     private boolean renderPins = true;
     private static final int NODE_FLAG_POSITIONED = (1 << 0);
 
-    private ObjectLongHashMap<ResourceType> miningTable = new ObjectLongHashMap<>();
+    private final ObjectLongHashMap<ResourceType> miningTable = new ObjectLongHashMap<>();
 
     private NetworkEditManipulationMenu currentNetworkEditManipulationMenu;
 

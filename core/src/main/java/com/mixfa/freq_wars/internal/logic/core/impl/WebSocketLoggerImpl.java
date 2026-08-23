@@ -1,4 +1,4 @@
-package com.mixfa.freq_wars.internal.logic.core;
+package com.mixfa.freq_wars.internal.logic.core.impl;
 
 import com.mixfa.freq_wars.api.model.Logger;
 import io.javalin.websocket.WsContext;

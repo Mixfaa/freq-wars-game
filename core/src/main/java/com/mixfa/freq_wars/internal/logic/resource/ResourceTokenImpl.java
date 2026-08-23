@@ -7,6 +7,8 @@ import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.stream.Stream;
+
 
 public record ResourceTokenImpl(long id) implements ResourceToken {
     public void checkConsumed() {

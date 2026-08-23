@@ -1,3 +1,3 @@
 TODO:
 modules store
-new frequency system
+better logic building: can be built using packet hanlders

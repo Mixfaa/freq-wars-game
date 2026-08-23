@@ -1,8 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.code_execution;
 
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
-import com.mixfa.freq_wars.internal.logic.core.WebSocketLoggerImpl;
-import com.badlogic.ashley.core.EntitySystem;
+import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.api.model.JShellObjectStore;
 
 import io.javalin.Javalin;
@@ -10,7 +9,6 @@ import io.javalin.config.JavalinConfig;
 import io.javalin.plugin.bundled.CorsPluginConfig;
 import jdk.jshell.JShell;
 import jdk.jshell.SnippetEvent;
-import jdk.jshell.execution.LocalExecutionControlProvider;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;

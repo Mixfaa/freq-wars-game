@@ -8,7 +8,7 @@ import com.esotericsoftware.kryo.io.Output;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedHandler;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
-import com.mixfa.freq_wars.internal.logic.core.PortsImpl;
+import com.mixfa.freq_wars.internal.logic.core.impl.PortsImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;

@@ -1,11 +1,11 @@
-package com.mixfa.freq_wars.internal.logic.core;
+package com.mixfa.freq_wars.internal.logic.core.impl;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.carrotsearch.hppc.IntObjectHashMap;
-import com.carrotsearch.hppc.cursors.IntObjectCursor;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.WorkloadProvider;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
+import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import lombok.AllArgsConstructor;

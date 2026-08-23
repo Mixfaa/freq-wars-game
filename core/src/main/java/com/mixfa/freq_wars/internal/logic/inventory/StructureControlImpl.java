@@ -7,7 +7,7 @@ import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
-import com.mixfa.freq_wars.internal.logic.core.PortsImpl;
+import com.mixfa.freq_wars.internal.logic.core.impl.PortsImpl;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
@@ -89,8 +89,8 @@ public class StructureControlImpl implements StructureControl {
     }
 
     @Override
-    public void send(StructureControl networkStructure, NetworkPacket packet, long flags) {
-        var target = Utils.castNetworkNode(networkStructure);
+    public void send(StructureControl dst, NetworkPacket packet, long flags) {
+        var target = Utils.castNetworkNode(dst);
 
         assert ports().contains(target);
         networkModel.send(this, target, packet, flags);

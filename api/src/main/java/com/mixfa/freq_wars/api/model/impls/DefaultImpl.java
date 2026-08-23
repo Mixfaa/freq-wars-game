@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.api.model.impls;
 
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureCreators;
 import com.mixfa.freq_wars.api.model.annotation.PacketHandlerCreator;
@@ -9,6 +10,7 @@ import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
 import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
+import com.mixfa.freq_wars.api.model.logic.ResourceTokenStream;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 public final class DefaultImpl {
@@ -173,6 +175,7 @@ public final class DefaultImpl {
             return PacketReceivedResult.SKIPPED;
         }
     }
+
 
     @RegisterStructureCreator(name = "Simple jammer")
     public static StructureCreators.Jammer<?> simpleJammer() {

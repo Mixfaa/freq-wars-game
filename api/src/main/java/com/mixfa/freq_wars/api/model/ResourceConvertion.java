@@ -45,13 +45,6 @@ public enum ResourceConvertion {
             180, // 3 сек
             ProcessingModule.PURIFICATION_MODULE
     ),
-
-    FLUSH_TRASH(
-            Map.of(ResourceType.HARDWARE_SCRAP, 20L),
-            Map.of(), // Пустой вывод
-            30, // 0.5 сек
-            ProcessingModule.BASIC_SYNTHESIS_MODULE
-    ),
     PARSE_RAW_TRAFFIC(
             Map.of(ResourceType.RAW_TRAFFIC, 10L),
             Map.of(ResourceType.METADATA, 2L, ResourceType.HARDWARE_SCRAP, 8L),

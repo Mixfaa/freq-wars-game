@@ -23,7 +23,7 @@ public interface StructureControl  {
 
     void putToken(ResourceToken token);
 
-    void send(StructureControl dsc, NetworkPacket packet, long flags);
+    void send(StructureControl dst, NetworkPacket packet, long flags);
 
     boolean trySendToTransmitter(NetworkPacket packet, long flags);
 
