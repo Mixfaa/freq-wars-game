@@ -15,7 +15,6 @@ public class EntitySerializer extends Serializer<Entity> {
     @Override
     public void write(Kryo kryo, Output output, Entity entity) {
         output.writeInt(entity.flags);
-
         output.writeInt(entity.getComponents().size());
         for (Component component : entity.getComponents()) {
             log.warn("Serializing component: {} {}", component, component.getClass());

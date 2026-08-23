@@ -87,10 +87,9 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(8, "Add healer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.HEALER)),
                 new ContextMenuOption(9, "Upgrade", (x, y) -> this.renderableMenu = new UpgradeStructureMenu(x, y)),
                 new ContextMenuOption(10, "NSData manager", (x, y) -> this.renderableMenu = new NSDataManager(x, y, sc)),
-                new ContextMenuOption(11, "Packet handler menu", (x, y) -> this.renderableMenu = new PacketHandlerMenu(x, y, sc)),
-                new ContextMenuOption(12, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc)),
-                new ContextMenuOption(13, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc)),
-                new ContextMenuOption(14, "save", (x, y) -> {
+                new ContextMenuOption(11, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc)),
+                new ContextMenuOption(12, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc)),
+                new ContextMenuOption(13, "save", (x, y) -> {
                     sc.serializationSystem().save();
                 }),
                 new ContextMenuOption(14, "restore", (x, y) -> {
@@ -258,9 +257,6 @@ public class UIRenderingSystem extends EntitySystem {
                 selectionY += movingDelta;
             if (Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.DOWN))
                 selectionY -= movingDelta;
-
-            if (Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) && Gdx.input.isKeyPressed(Input.Keys.C))
-                GLFW.glfwSetClipboardString(0L, "%.0f, %.0f".formatted(selectionX, selectionY));
         }
         // Adjust camera to keep selection square in viewport bounds
         float viewWidthHalf = (camera.viewportWidth * camera.zoom) / 2f;

@@ -5,6 +5,7 @@ import com.esotericsoftware.kryo.Serializer;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
 import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.control.NetworkStructureLevel;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
@@ -13,6 +14,8 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import java.util.Map;
 
 public class StructureComponentSerializer extends Serializer<StructureComponent> {
+    private static final StructureType[] types = StructureType.values();
+    private static final NetworkStructureLevel[] levels = NetworkStructureLevel.values();
     @Override
     public void write(Kryo kryo, Output output, StructureComponent object) {
         output.writeInt(object.type.ordinal());
@@ -24,8 +27,8 @@ public class StructureComponentSerializer extends Serializer<StructureComponent>
 
     @Override
     public StructureComponent read(Kryo kryo, Input input, Class<? extends StructureComponent> type) {
-        var sttype = StructureType.values()[input.readInt()];
-        var level = NetworkStructureLevel.values()[input.readInt()];
+        var sttype = types[input.readInt()];
+        var level = levels[input.readInt()];
         var resources = kryo.readClassAndObject(input);
         var structControl = kryo.readClassAndObject(input);
         var impl = kryo.readClassAndObject(input);
@@ -35,8 +38,7 @@ public class StructureComponentSerializer extends Serializer<StructureComponent>
                 (StructureControlImpl) structControl,
                 (Map<ResourceType, Long>) resources,
                 level,
-                impl
+                (Structure) impl
         );
-
     }
 }

@@ -5,7 +5,6 @@ import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.Serializer;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
-import com.mixfa.freq_wars.api.model.control.PacketReceivedHandler;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.impl.PortsImpl;
@@ -15,7 +14,6 @@ import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
-import java.util.Map;
 import java.util.Set;
 
 public class StructureControlSerializer extends Serializer<StructureControlImpl> {
@@ -27,16 +25,12 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         output.writeInt(object.y());
 
         kryo.writeClassAndObject(output, object.data());
-        kryo.writeClassAndObject(output, object.onTokenReceived());
 
         var ports = object.ports().getPorts();
 
-        // 10 entities
+        output.writeInt(ports.size());
         for (Entity port : ports)
-            if (port == null)
-                output.writeInt(-1);
-            else
-                output.writeInt(Flags.extractId(port.flags));
+            output.writeInt(Flags.extractId(port.flags));
     }
 
     @Override
@@ -58,10 +52,10 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         var y = input.readInt();
 
         var data = (Set<NetworkStructData>) kryo.readClassAndObject(input);
-        var onTokenReceived = kryo.readClassAndObject(input);
 
-        var entities = new Entity[10];
-        for (int i = 0; i < 10; i++) {
+        var size = input.readInt();
+        var entities = new Entity[size];
+        for (int i = 0; i < size; i++) {
             var id = input.readInt();
             entities[i] = serializationSupport.findById(id);
         }
@@ -69,7 +63,6 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         var ports = new PortsImpl(entities);
 
         return new StructureControlImpl(ent,
-                (Map<PacketReceivedHandler, Boolean>) onTokenReceived,
                 ports,
                 data,
                 flags, x, y, networkModel, structSystem);

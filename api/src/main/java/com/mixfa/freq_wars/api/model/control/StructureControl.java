@@ -26,11 +26,7 @@ public interface StructureControl  {
     void send(StructureControl dst, NetworkPacket packet, long flags);
 
     boolean trySendToTransmitter(NetworkPacket packet, long flags);
-
-    void subscribeReceive(PacketReceivedHandler listener);
-
-    void unsubscribeReceive(PacketReceivedHandler listener);
-
+    
     String name();
 
     StructureType structureType();

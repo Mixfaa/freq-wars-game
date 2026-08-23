@@ -1,12 +1,17 @@
 package com.mixfa.freq_wars.api.model.nsdata;
 
+import com.carrotsearch.hppc.IntFloatHashMap;
 import com.carrotsearch.hppc.IntHashSet;
 import com.mixfa.freq_wars.api.model.GameCtx;
+import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import lombok.*;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 public interface NetworkStructData {
@@ -134,6 +139,18 @@ public interface NetworkStructData {
         public WorkloadData(String name, int structId) {
             super(name);
             this.structId = structId;
+        }
+    }
+
+    @Getter
+    @ToString
+    class BalancingData extends NetworkStructDataImpl implements NetworkStructData {
+        private final Map<ResourceType, IntFloatHashMap> table = new HashMap<>() {{
+            for (ResourceType value : ResourceType.VALUES)
+                put(value, new IntFloatHashMap());
+        }};
+        public BalancingData(String name) {
+            super(name);
         }
     }
 }

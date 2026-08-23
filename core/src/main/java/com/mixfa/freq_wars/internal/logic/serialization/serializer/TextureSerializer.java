@@ -8,7 +8,10 @@ import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.component.TextureComponent;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
 
+import javax.swing.table.AbstractTableModel;
+
 public class TextureSerializer extends Serializer<TextureComponent> {
+    private static final AtlasManagerSystem.Texture[] textures = AtlasManagerSystem.Texture.values();
     @Override
     public void write(Kryo kryo, Output output, TextureComponent object) {
         output.writeInt(object.texture.ordinal());
@@ -16,7 +19,7 @@ public class TextureSerializer extends Serializer<TextureComponent> {
 
     @Override
     public TextureComponent read(Kryo kryo, Input input, Class<? extends TextureComponent> type) {
-        var texture = AtlasManagerSystem.Texture.values()[input.readInt()];
+        var texture = textures[input.readInt()];
         return SerializationSupport.instance.atlasManagerSystem().getComponentFor(texture);
     }
 }

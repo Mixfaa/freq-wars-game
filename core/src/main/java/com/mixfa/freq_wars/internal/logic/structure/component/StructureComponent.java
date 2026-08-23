@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.structure.component;
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.control.NetworkStructureLevel;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
@@ -18,25 +19,29 @@ public class StructureComponent implements Component {
     public final Map<ResourceType, Long> resources;
     public int inventoryLimit;
     public NetworkStructureLevel level;
-    public final Object impl;
+    public final Structure impl;
 
     public StructureComponent(
             StructureType type,
             StructureControlImpl structControl,
             Map<ResourceType, Long> resources,
-            NetworkStructureLevel level, Object impl
+            NetworkStructureLevel level, Structure impl
     ) {
         this.type = type;
         this.structControl = structControl;
         this.resources = resources;
         this.level = level;
         this.impl = impl;
-        this.inventoryLimit = type == StructureType.DATABASE ? 1_000_000 : 10_000;
+        this.inventoryLimit = switch (type) {
+            case DATABASE -> 1_000_000;
+            case CLOUD_STORAGE -> 100_000_000;
+            default -> 10_000;
+        };
     }
 
     public StructureComponent(
             StructureType type,
-            StructureControlImpl structControl, Object impl
+            StructureControlImpl structControl, Structure impl
     ) {
         this(type, structControl, new HashMap<>(), NetworkStructureLevel.LEVEL_1, impl);
     }

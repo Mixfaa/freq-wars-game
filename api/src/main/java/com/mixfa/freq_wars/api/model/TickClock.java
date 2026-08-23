@@ -29,7 +29,7 @@ public class TickClock {
         return new TickClock(((int) (seconds * GameConstants.TICKS_PER_SECOND)));
     }
 
-    public static final int duration2sec = 120;
+    public static final int duration2sec = 2 * GameConstants.TICKS_PER_SECOND;
     public static TickClock default2secTimer() {
         return new TickClock(duration2sec);
     }

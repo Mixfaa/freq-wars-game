@@ -14,4 +14,6 @@ public interface Ports<T> extends Iterable<T> {
     boolean contains(T node);
 
     T get(int index);
+
+    T findById(int id);
 }

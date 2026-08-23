@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
@@ -27,7 +28,6 @@ import java.util.*;
 public class StructureControlImpl implements StructureControl {
     public final Entity entity;
 
-    private final Map<PacketReceivedHandler, Boolean> onTokenReceived;
     private final PortsImpl ports;
     private final Set<NetworkStructData> data;
 
@@ -41,7 +41,6 @@ public class StructureControlImpl implements StructureControl {
     public StructureControlImpl(Entity entity,
                                 NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
-        this.onTokenReceived = new HashMap<>();
         this.data = new HashSet<>();
         this.ports = new PortsImpl();
         this.structureSystem = structureSystem;
@@ -53,12 +52,10 @@ public class StructureControlImpl implements StructureControl {
     }
 
     public StructureControlImpl(Entity entity,
-                                Map<PacketReceivedHandler, Boolean> onTokenReceived,
                                 PortsImpl ports,
                                 List<NetworkStructData> data,
                                 NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
-        this.onTokenReceived = onTokenReceived;
         this.data = new HashSet<>(data);
         this.ports = ports;
         this.structureSystem = structureSystem;
@@ -84,10 +81,6 @@ public class StructureControlImpl implements StructureControl {
         return data;
     }
 
-    public Map<PacketReceivedHandler, Boolean> onTokenReceived() {
-        return onTokenReceived;
-    }
-
     @Override
     public void send(StructureControl dst, NetworkPacket packet, long flags) {
         var target = Utils.castNetworkNode(dst);
@@ -96,28 +89,17 @@ public class StructureControlImpl implements StructureControl {
         networkModel.send(this, target, packet, flags);
     }
 
+    private Structure impl() {
+        return StructureComponent.mapper.get(entity).impl;
+    }
+
     public void receive(
             StructureControlImpl source,
             NetworkPacket packet,
             long flags
     ) {
         assert ports().contains(source);
-
-        var allSkipped = true;
-        for (var entry : onTokenReceived().entrySet()) {
-            var isEnabled = entry.getValue();
-            if (!isEnabled) continue;
-
-            var listener = entry.getKey();
-            var result = listener.onPacketReceived(this, packet, source, flags);
-            if (result == PacketReceivedResult.PROCESSED) {
-                allSkipped = false;
-                break;
-            }
-        }
-
-        if (allSkipped && packet instanceof ResourceToken token)
-            this.putToken(token);
+        impl().onPacketReceived(this, packet, source, flags);
     }
 
     @Override
@@ -181,13 +163,4 @@ public class StructureControlImpl implements StructureControl {
         return structureSystem.trySendToTransmitter(entity, packet, flags);
     }
 
-    @Override
-    public void subscribeReceive(PacketReceivedHandler listener) {
-        onTokenReceived().put(listener, true);
-    }
-
-    @Override
-    public void unsubscribeReceive(PacketReceivedHandler listener) {
-        onTokenReceived().remove(listener);
-    }
 }

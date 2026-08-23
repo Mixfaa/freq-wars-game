@@ -40,9 +40,9 @@ public interface ResourceTokenStream {
     }
 
     interface Builder {
-         static Builder builder() {
-             return new BuilderImpl();
-         }
+        static Builder builder() {
+            return new BuilderImpl();
+        }
 
         Builder filter(BiPredicate<ResourceToken, Context> predicate);
 
@@ -70,7 +70,6 @@ public interface ResourceTokenStream {
                 steps.add(new Step.TerminalStep(consumer));
                 return new ResourceTokenStreamImpl(steps);
             }
-
         }
     }
 
@@ -106,6 +105,8 @@ public interface ResourceTokenStream {
         record ContextImpl(StructureControl structureControl, Consumer<ResourceToken> sink) implements Context {
         }
     }
+
+
 
     void start(ResourceToken token, StructureControl structureControl);
 }

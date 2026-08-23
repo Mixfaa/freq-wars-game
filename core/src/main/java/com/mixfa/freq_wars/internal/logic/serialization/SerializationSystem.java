@@ -33,25 +33,7 @@ import java.io.FileOutputStream;
 import java.util.Arrays;
 
 public class SerializationSystem extends EntitySystem {
-    private final Kryo kryo = new Kryo() {{
-        setRegistrationRequired(false);
-        setReferences(true);
-        Utils.registerKryoSerializers(this);
-        addDefaultSerializer(Entity.class, new EntitySerializer());
-        addDefaultSerializer(TextureComponent.class, new TextureSerializer());
-        addDefaultSerializer(StructureComponent.class, new StructureComponentSerializer());
-        var structControlSerializer = new StructureControlSerializer();
-        addDefaultSerializer(StructureControlImpl.class, structControlSerializer);
-        addDefaultSerializer(StructureControl.class, structControlSerializer);
-        addDefaultSerializer(ResourceConsumerComponent.class, new ResourceConsumerCompSerializer());
-        setInstantiatorStrategy(new DefaultInstantiatorStrategy(new StdInstantiatorStrategy()));
-        register(PositionComponent.class);
-        register(HealthComponent.class);
-        register(MinerComponent.class);
-        register(TaskComponent.class);
-        register(NetworkStructData.class);
-        setAutoReset(false);
-    }};
+    private final Kryo kryo = new Kryo();
 
 
     private final MapSystem mapSystem;
@@ -60,6 +42,28 @@ public class SerializationSystem extends EntitySystem {
         this.mapSystem = mapSystem;
         var classLoader = (ClassLoader) codeExecutionSystem.getObjectFromCode("ClassLoader", "new Object(){}.getClass().getClassLoader()");
         kryo.setClassLoader(classLoader);
+        kryo.setInstantiatorStrategy(new DefaultInstantiatorStrategy(new StdInstantiatorStrategy()));
+        kryo.setReferences(true);
+
+        // НЕ СТАВИМ setAutoReset(false)! Оставляем по умолчанию true (или скидываем граф сами)
+        kryo.setAutoReset(true);
+
+        // 3. Отключаем строгую регистрацию (чтобы не падал на неизвестных классах)
+        kryo.setRegistrationRequired(false);
+        kryo.setWarnUnregisteredClasses(true);
+
+        // 4. Регистрируем кастомные сериализаторы
+        Utils.registerKryoSerializers(kryo);
+
+        var structControlSerializer = new StructureControlSerializer();
+        kryo.addDefaultSerializer(Entity.class, new EntitySerializer());
+        kryo.addDefaultSerializer(TextureComponent.class, new TextureSerializer());
+        kryo.addDefaultSerializer(StructureComponent.class, new StructureComponentSerializer());
+        kryo.addDefaultSerializer(StructureControlImpl.class, structControlSerializer);
+        kryo.addDefaultSerializer(ResourceConsumerComponent.class, new ResourceConsumerCompSerializer());
+
+        // 5. Регистрируем явные компоненты
+
     }
 
     @Override
@@ -79,8 +83,6 @@ public class SerializationSystem extends EntitySystem {
                 output.writeInt(entities.size());
                 for (Entity entity : entities)
                     output.writeInt(Flags.clearFlag(entity.flags, Flags.DESERIALIZATION));
-
-                output.writeInt(entities.size());
                 for (Entity entity : entities)
                     kryo.writeClassAndObject(output, entity);
 
@@ -118,7 +120,6 @@ public class SerializationSystem extends EntitySystem {
                     SerializationSupport.instance.addEntity(entity);
                 }
 
-                size = input.readInt();
                 for (int i = 0; i < size; i++) {
                     kryo.readClassAndObject(input);
                 }

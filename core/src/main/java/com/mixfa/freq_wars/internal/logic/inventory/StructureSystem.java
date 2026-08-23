@@ -50,7 +50,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     public StructureComponent createComponent(Entity ent,
                                               StructureControlImpl inventory,
                                               StructureType type,
-                                              Object impl) {
+                                              Structure impl) {
         assert inventory.entity == ent;
         return new StructureComponent(type, inventory, impl);
     }
@@ -61,23 +61,16 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     }
 
     private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, StructureControlImpl source, long flags) {
-        var allSkipped = true;
-        for (var entry : inventoryComponent.structControl.onTokenReceived().entrySet()) {
-            var isEnabled = entry.getValue();
-            if (!isEnabled) continue;
 
-            var listener = entry.getKey();
-            var result = listener.onPacketReceived(inventoryComponent.structControl, packet, source, flags);
-            if (result == PacketReceivedResult.PROCESSED) {
-                allSkipped = false;
-                break;
-            }
-        }
+        var result = inventoryComponent.impl.onPacketReceived(
+                inventoryComponent.structControl,
+                packet,
+                source,
+                flags
+        );
 
-        if (allSkipped) {
-            if (packet instanceof ResourceToken token)
-                inventoryComponent.structControl.putToken(token);
-        }
+        if (result == PacketReceivedResult.SKIPPED && packet instanceof ResourceToken token)
+            inventoryComponent.structControl.putToken(token);
     }
 
     public void putUnsafe(ResourceType type, long amount, Entity entity) {

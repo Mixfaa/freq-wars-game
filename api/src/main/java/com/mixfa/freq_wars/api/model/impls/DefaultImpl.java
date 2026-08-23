@@ -1,16 +1,17 @@
 package com.mixfa.freq_wars.api.model.impls;
 
 import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureCreators;
-import com.mixfa.freq_wars.api.model.annotation.PacketHandlerCreator;
-import com.mixfa.freq_wars.api.model.annotation.RegisterPacketHandler;
 import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
-import com.mixfa.freq_wars.api.model.control.*;
+import com.mixfa.freq_wars.api.model.control.JammerControlUnit;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
+import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
 import com.mixfa.freq_wars.api.model.logic.ResourceTokenStream;
+import com.mixfa.freq_wars.api.model.logic.Terminators;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 public final class DefaultImpl {
@@ -18,11 +19,10 @@ public final class DefaultImpl {
     }
 
 
-    private static class CircularRouterImpl implements Structure, PacketReceivedHandler {
+    private static class CircularRouterImpl implements Structure {
         private final NetworkStructData.ConnectionSelectData enabledOutputs;
 
         public CircularRouterImpl(StructureControl structControl) {
-            structControl.subscribeReceive(this);
             this.enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs " + structControl.name());
             structControl.data().add(enabledOutputs);
         }
@@ -35,7 +35,8 @@ public final class DefaultImpl {
                 return PacketReceivedResult.SKIPPED;
 
             var portsList = struct.ports();
-            if (portsList.isEmpty()) return PacketReceivedResult.SKIPPED;
+            if (portsList.isEmpty())
+                return PacketReceivedResult.SKIPPED;
 
             var receivedTokenType = token.resourceType();
             int totalPorts = portsList.size();
@@ -61,9 +62,9 @@ public final class DefaultImpl {
 
     }
 
-    private static class CloudStorageRouter implements Structure, PacketReceivedHandler {
+    private static class CloudStorageRouter implements Structure {
         public CloudStorageRouter(StructureControl inv) {
-            inv.subscribeReceive(this);
+
         }
 
         @Override
@@ -87,12 +88,11 @@ public final class DefaultImpl {
         }
     }
 
-    private static class OnDemandRouter implements Structure, PacketReceivedHandler {
+    private static class OnDemandRouter implements Structure {
         private final NetworkStructData.ConnectionSelectData enabledOutputs;
         private int lastUsedPortIndex = -1;
 
         public OnDemandRouter(StructureControl struct) {
-            struct.subscribeReceive(this);
             this.enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs " + struct.name());
             struct.data().add(enabledOutputs);
         }
@@ -133,7 +133,7 @@ public final class DefaultImpl {
         }
     }
 
-    private static class NopRouter implements Structure, PacketReceivedHandler {
+    private static class NopRouter implements Structure {
         public NopRouter(StructureControl struct) {
         }
 
@@ -143,12 +143,11 @@ public final class DefaultImpl {
         }
     }
 
-    private static class SimpleJammer implements Structure, PacketReceivedHandler {
+    private static class SimpleJammer implements Structure {
         private final JammerControlUnit jcu;
 
         private SimpleJammer(StructureControl structureControl, JammerControlUnit jcu) {
             this.jcu = jcu;
-            structureControl.subscribeReceive(this);
         }
 
         @Override
@@ -176,6 +175,23 @@ public final class DefaultImpl {
         }
     }
 
+
+    public static class TestImpl implements Structure {
+        private static final ResourceTokenStream resourceTokenStream = ResourceTokenStream.Builder.builder()
+                .terminate(new Terminators.BalancingSender());
+
+        public TestImpl(StructureControl structureControl) {
+            structureControl.data().add(new NetworkStructData.BalancingData("Balancing data"));
+        }
+
+        @Override
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
+            if (packet instanceof ResourceToken token) {
+                resourceTokenStream.start(token, structureControl);
+            }
+            return PacketReceivedResult.PROCESSED;
+        }
+    }
 
     @RegisterStructureCreator(name = "Simple jammer")
     public static StructureCreators.Jammer<?> simpleJammer() {
@@ -232,19 +248,5 @@ public final class DefaultImpl {
         return (a1, _) -> new OnDemandRouter(a1);
     }
 
-    @RegisterPacketHandler(name = "On demand router")
-    public static PacketHandlerCreator onDemandPacketHandler() {
-        return OnDemandRouter::new;
-    }
-
-    @RegisterPacketHandler(name = "Circular router")
-    public static PacketHandlerCreator circularRouterPacketHandler() {
-        return CircularRouterImpl::new;
-    }
-
-    @RegisterPacketHandler(name = "Cloud Storage router")
-    public static PacketHandlerCreator cloudStorageRouterPacketHandler() {
-        return CloudStorageRouter::new;
-    }
 
 }

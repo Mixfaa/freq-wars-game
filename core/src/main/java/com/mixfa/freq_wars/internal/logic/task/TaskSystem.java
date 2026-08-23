@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.control.PacketReceivedHandler;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
@@ -50,10 +49,8 @@ public class TaskSystem extends LogicEntitySystem {
         }
     }
 
-    private static final class TaskImpl implements Structure, PacketReceivedHandler {
-        public TaskImpl(StructureControl structureControl) {
-            structureControl.subscribeReceive(this);
-        }
+    private static final class TaskImpl implements Structure  {
+
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
@@ -100,7 +97,7 @@ public class TaskSystem extends LogicEntitySystem {
         ent.add(new StructureComponent(
                 StructureType.TASK_STORAGE,
                 structControl,
-                new TaskImpl(structControl)
+                new TaskImpl()
         ));
 
         structControl.data().add(new NetworkStructData.ResourceData("Task", target.keySet()));

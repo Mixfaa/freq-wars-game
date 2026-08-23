@@ -64,7 +64,7 @@ public class TokenTable {
 
         if (consumed)
             throw new GameException("Token is already consumed");
-        if (tokenAmount > amount)
+        if (tokenAmount < amount)
             throw new GameException("Token does not have enough resources");
 
         setAmount(id, tokenAmount - amount);

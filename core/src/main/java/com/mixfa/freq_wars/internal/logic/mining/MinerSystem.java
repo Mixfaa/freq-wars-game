@@ -25,13 +25,11 @@ public class MinerSystem extends LogicIteratingSystem {
                 .get());
         this.structureSystem = structureSystem;
 
-        structureUpdate.registerUpdater(
-                new StructureUpdaterData(
-                        MinerComponent.mapper::has,
-                        this::upgradeMiner,
-                        StructurePrice.MINER_UPGRADE
-                )
-        );
+        structureUpdate.registerUpdater(new StructureUpdaterData(
+                MinerComponent.mapper::has,
+                this::upgradeMiner,
+                StructurePrice.MINER_UPGRADE
+        ));
     }
 
     private void upgradeMiner(Entity entity) {
@@ -56,7 +54,6 @@ public class MinerSystem extends LogicIteratingSystem {
         var healthComp = HealthComponent.mapper.get(entity);
         if (!healthComp.isWorking())
             return;
-
         tempTokenTable.clear();
 
         for (MinerComponent.DepositData deposit : minerComp.deposits) {
@@ -70,8 +67,8 @@ public class MinerSystem extends LogicIteratingSystem {
                 tempTokenTable.addTo(oreType.infected(), infectedAmount);
             } else
                 tempTokenTable.addTo(oreType, oreAmount);
-            for (ObjectLongCursor<ResourceType> cursor : tempTokenTable)
-                structureSystem.putUnsafe(cursor.key, cursor.value, entity);
         }
+        for (ObjectLongCursor<ResourceType> cursor : tempTokenTable)
+            structureSystem.putUnsafe(cursor.key, cursor.value, entity);
     }
 }

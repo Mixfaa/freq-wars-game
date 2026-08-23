@@ -7,6 +7,7 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.type.ImDouble;
+import imgui.type.ImFloat;
 import imgui.type.ImInt;
 import imgui.type.ImString;
 
@@ -23,6 +24,8 @@ public final class NetworkDataEditMenuRenderer {
     private static final String[] dataTypeNames = Arrays.stream(dataTypes).map(Enum::name).toArray(String[]::new);
 
     private static final List<NetworkStructData> dataToDelete = new ArrayList<>();
+
+    private static final ImFloat tempFloat = new ImFloat();
 
     public static void render(StructureControlImpl structControl) {
         ImGui.separatorText("Data");
@@ -51,7 +54,6 @@ public final class NetworkDataEditMenuRenderer {
                         if (ImGui.checkbox("value", booleanData.isValue()))
                             booleanData.setValue(!booleanData.isValue());
                     }
-
                     case NetworkStructData.NumberData numberData -> {
                         selectedDataNumberField.set(numberData.getValue().doubleValue());
                         if (ImGui.inputDouble("value", selectedDataNumberField))
@@ -94,35 +96,35 @@ public final class NetworkDataEditMenuRenderer {
                         ImGui.sameLine();
                         ImGui.text(String.valueOf(workloadData.load()));
                     }
+                    case NetworkStructData.BalancingData balancingData -> {
+                        var table = balancingData.getTable();
+                        var ports = structControl.ports();
+                        for (var entry : table.entrySet()) {
+                            var resourceType = entry.getKey();
+                            var balanceMap = entry.getValue();
+
+                            if (ImGui.treeNode(resourceType.name())) {
+                                for (StructureControlImpl port : ports) {
+                                    var value = balanceMap.getOrDefault(port.id(), 0f);
+
+                                    tempFloat.set(value);
+                                    if (ImGui.inputFloat(port.name(), tempFloat))
+                                        balanceMap.put(port.id(), tempFloat.get());
+                                }
+
+                                ImGui.treePop();
+                            }
+                        }
+                    }
                     default -> ImGui.text("Undefined");
                 }
                 ImGui.treePop();
             }
         }
 
-        if (ImGui.treeNode("Packet handlers")) {
-
-            ImGui.text("Packet handlers:");
-            var onTokenReceived = structControl.onTokenReceived();
-            var iter = onTokenReceived.entrySet().iterator();
-            while (iter.hasNext()) {
-                var entry = iter.next();
-
-                var handler = entry.getKey();
-                var isEnabled = entry.getValue();
-                if (ImGui.checkbox(Utils.makeImGuiId(entry.getKey().getClass().descriptorString(), handler.hashCode()), isEnabled)) {
-                    onTokenReceived.put(handler, !isEnabled);
-                }
-                ImGui.sameLine();
-                if (ImGui.button(Utils.makeImGuiId("remove", entry.hashCode())))
-                    iter.remove();
-            }
-
-            ImGui.treePop();
-        }
 
         if (!dataToDelete.isEmpty()) {
-            structControl.data().removeAll(dataToDelete);
+            dataToDelete.forEach(structControl.data()::remove);
             dataToDelete.clear();
         }
 

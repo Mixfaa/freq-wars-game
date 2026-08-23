@@ -1,8 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.mixfa.freq_wars.api.model.StructureCreators;
-import com.mixfa.freq_wars.api.model.annotation.PacketHandlerCreator;
-import com.mixfa.freq_wars.api.model.annotation.RegisterPacketHandler;
 import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
 import org.apache.commons.lang3.StringUtils;
 import org.reflections.Reflections;
@@ -113,31 +111,7 @@ public final class StructureImplOptions {
                 }
             }
         }
-        {
-            var packetHandlerCreators = reflections.getMethodsAnnotatedWith(RegisterPacketHandler.class);
 
-            for (Method annotatedMethod : packetHandlerCreators) {
-                var params = annotatedMethod.getParameterTypes();
-                if (params.length != 0)
-                    continue;
-
-                var returnType = annotatedMethod.getReturnType();
-
-                if (!returnType.isInterface() || !returnType.isAssignableFrom(PacketHandlerCreator.class)) continue;
-
-                var name = annotatedMethod.getAnnotation(RegisterPacketHandler.class).name();
-                name = StringUtils.isBlank(name) ? annotatedMethod.getName() : name;
-
-                try {
-                    var creator = annotatedMethod.invoke(null);
-
-                    var implOption = new DefaultImplOption(name, creator);
-                    packetHandlerImpls.add(implOption);
-                } catch (IllegalAccessException | InvocationTargetException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        }
     }
 
     public static Map<Type, List<DefaultImplOption>> getDefaultImplementations() {
