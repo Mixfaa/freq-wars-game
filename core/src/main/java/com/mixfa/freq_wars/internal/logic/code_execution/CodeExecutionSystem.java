@@ -18,6 +18,7 @@ import org.apache.commons.lang3.StringUtils;
 import javax.lang.model.element.ElementKind;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static com.mixfa.freq_wars.internal.utils.Utils.toMonacoKind;
 
@@ -64,8 +65,9 @@ public class CodeExecutionSystem extends LogicEntitySystem {
         jShell.eval("var cloudStoreId = game.cloudStorageInventoryId();");
     }
 
+    private final Set<TypeDeclSnippet> classesToInit = new HashSet<>();
+
     private void handleEval(List<SnippetEvent> snippets) {
-        var classesToInit = new HashSet<TypeDeclSnippet>();
         for (SnippetEvent snippetEvent : snippets) {
             if (snippetEvent.status() != Snippet.Status.REJECTED) {
                 var snippet = snippetEvent.snippet();
@@ -88,9 +90,9 @@ public class CodeExecutionSystem extends LogicEntitySystem {
             }
         }
 
-        for (var s : classesToInit) {
+        for (var s : classesToInit)
             loadAndInitializeJShellClass(s, classLoader);
-        }
+        classesToInit.clear();
     }
 
     private void configreCompletions(JavalinConfig config) {
@@ -243,6 +245,7 @@ public class CodeExecutionSystem extends LogicEntitySystem {
             throw new RuntimeException("Ошибка инициализации static-блока для " + snippet.name(), e);
         }
     }
+
     public void runCode(String code) {
         var completion = jShell.sourceCodeAnalysis().analyzeCompletion(code);
         handleEval(jShell.eval(completion.source()));

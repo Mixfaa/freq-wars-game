@@ -11,6 +11,7 @@ import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
 import com.mixfa.freq_wars.api.model.logic.ResourceTokenStream;
+import com.mixfa.freq_wars.api.model.logic.ResourceTokenStreamV2;
 import com.mixfa.freq_wars.api.model.logic.Terminators;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
@@ -177,9 +178,21 @@ public final class DefaultImpl {
 
     public static class TestImpl implements Structure {
         private static final ResourceTokenStream resourceTokenStream = ResourceTokenStream.Builder.builder()
-                .terminate(Terminators.balancingSender());
+                .terminate(Terminators.balancingSender())
+                .build();
+
+
+
 
         public TestImpl(StructureControl structureControl) {
+            var v2 =  ResourceTokenStreamV2.newStream()
+                    .cast(ResourceToken.class)
+                    .filter(((token, context) -> true))
+                    .terminate((token, context) -> {
+                        System.out.println(token.resourceType());
+                    });
+
+
             structureControl.data().add(new NetworkStructData.BalancingData("Balancing data"));
         }
 

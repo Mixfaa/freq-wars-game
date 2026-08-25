@@ -48,7 +48,9 @@ public interface ResourceTokenStream {
 
         Builder modify(BiConsumer<ResourceToken, Context> consumer);
 
-        ResourceTokenStream terminate(BiConsumer<ResourceToken, Context> consumer);
+        Builder terminate(BiConsumer<ResourceToken, Context> consumer);
+
+        ResourceTokenStream build();
 
         class BuilderImpl implements Builder {
             private final List<Step> steps = new ArrayList<>();
@@ -66,16 +68,19 @@ public interface ResourceTokenStream {
             }
 
             @Override
-            public ResourceTokenStream terminate(BiConsumer<ResourceToken, Context> consumer) {
+            public Builder terminate(BiConsumer<ResourceToken, Context> consumer) {
                 steps.add(new Step.TerminalStep(consumer));
+                return this;
+            }
+
+            @Override
+            public ResourceTokenStream build() {
                 return new ResourceTokenStreamImpl(steps);
             }
         }
     }
 
-    record ResourceTokenStreamImpl(
-            List<Step> steps
-    ) implements ResourceTokenStream {
+    record ResourceTokenStreamImpl(List<Step> steps) implements ResourceTokenStream {
         @Override
         public void start(ResourceToken token, StructureControl structureControl) {
 
@@ -105,8 +110,6 @@ public interface ResourceTokenStream {
         record ContextImpl(StructureControl structureControl, Consumer<ResourceToken> sink) implements Context {
         }
     }
-
-
 
     void start(ResourceToken token, StructureControl structureControl);
 }
