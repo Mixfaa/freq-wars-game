@@ -13,10 +13,7 @@ public interface ResourceTokenStreamV3<OriginalInput extends NetworkPacket, Curr
 
     <T extends NetworkPacket> ResourceTokenStreamV3<OriginalInput, T> modify(BiFunction<CurrentOutput, Context, T> modifier);
 
-    CurrentOutput start(OriginalInput packet, Context context);
-
-    record Context(StructureControl control) {
-    }
+    CurrentOutput start(OriginalInput packet, StructureControl control);
 
     static ResourceTokenStreamV3<NetworkPacket, NetworkPacket> start() {
         return new ResourceTokenStreamV3Impl<>((packet, ctx) -> packet);
@@ -30,7 +27,6 @@ public interface ResourceTokenStreamV3<OriginalInput extends NetworkPacket, Curr
         }
 
         private <NewOut extends NetworkPacket> ResourceTokenStreamV3<In, NewOut> append(Step<Out, NewOut> nextStep) {
-            // Мы просто говорим текущему пайплайну "и затем выполни следующий шаг"
             return new ResourceTokenStreamV3Impl<>(this.pipeline.andThen(nextStep));
         }
 
@@ -50,8 +46,8 @@ public interface ResourceTokenStreamV3<OriginalInput extends NetworkPacket, Curr
         }
 
         @Override
-        public Out start(In packet, Context context) {
-            return pipeline.process(packet, context);
+        public Out start(In packet, StructureControl control) {
+            return pipeline.process(packet, new Context.ContextImpl(control, _ -> {}));
         }
     }
 }

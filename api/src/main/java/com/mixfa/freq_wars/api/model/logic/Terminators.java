@@ -1,27 +1,36 @@
 package com.mixfa.freq_wars.api.model.logic;
 
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 
 public interface Terminators {
-    class CircleSender implements BiConsumer<ResourceToken, ResourceTokenStream.Context> {
+    interface BiFunctionToConsumer<T extends NetworkPacket, Out extends NetworkPacket> extends BiConsumer<T, Context>, BiFunction<T, Context, Out> {
+        @Override
+        default void accept(T t, Context context) {
+            var result = apply(t, context);
+            if (result != null)
+                context.sink().accept(result);
+        }
+    }
+
+    class CircleSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
         private int index = 0;
 
         @Override
-        public void accept(ResourceToken token, ResourceTokenStream.Context context) {
-            if (token == null) return;
-            var selectedPorts = context.structureControl().findFistDataOfClass(NetworkStructData.ConnectionSelectData.class);
+        public ResourceToken apply(ResourceToken token, Context context) {
+            var selectedPorts = context.control().findFistDataOfClass(NetworkStructData.ConnectionSelectData.class);
 
-            var structControl = context.structureControl();
+            var structControl = context.control();
             var ports = structControl.ports();
 
             int size = ports.size();
             if (size == 0) {
                 // Если нет подключенных портов, отправляем токен в дефолтный sink (например, в инвентарь или сброс)
-                context.sink().accept(token);
-                return;
+                return token;
             }
 
             index = index % size;
@@ -30,32 +39,32 @@ public interface Terminators {
                 index = (index + 1) % size;
                 structControl.send(targetPort, token, 0);
             }
+
+            return null;
         }
     }
 
-    class BalancingSender implements BiConsumer<ResourceToken, ResourceTokenStream.Context> {
+    class BalancingSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
         public static final BalancingSender instance = new BalancingSender();
 
         private BalancingSender() {
         }
 
         @Override
-        public void accept(ResourceToken token, ResourceTokenStream.Context context) {
-            var structControl = context.structureControl();
+        public ResourceToken apply(ResourceToken token, Context context) {
+            var structControl = context.control();
             var ports = structControl.ports();
 
             var balancingData = structControl.findFistDataOfClass(NetworkStructData.BalancingData.class);
             if (balancingData == null) {
-                context.sink().accept(token);
-                return;
+                return token;
 
             }
             var table = balancingData.getTable();
 
             var balancing = table.get(token.resourceType());
             if (balancing == null) {
-                context.sink().accept(token);
-                return;
+                return token;
             }
 
             var initialAmount = token.amount();
@@ -79,15 +88,19 @@ public interface Terminators {
             }
 
             structControl.putToken(token);
+
+            return null;
         }
     }
 
-    class PutToStorage implements BiConsumer<ResourceToken, ResourceTokenStream.Context> {
+    class PutToStorage implements BiFunctionToConsumer<ResourceToken,ResourceToken> {
         public static final PutToStorage instance = new PutToStorage();
 
+
         @Override
-        public void accept(ResourceToken token, ResourceTokenStream.Context context) {
-            context.structureControl().putToken(token);
+        public ResourceToken apply(ResourceToken token, Context context) {
+            context.control().putToken(token);
+            return null;
         }
     }
 

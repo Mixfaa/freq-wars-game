@@ -88,7 +88,10 @@ public interface ResourceTokenStream {
             var tempSink = new ArrayList<ResourceToken>();
             tempSink.add(token);
 
-            var ctx = new Context.ContextImpl(structureControl, sink::add);
+            var ctx = new Context.ContextImpl(structureControl, (packet -> {
+                if (packet instanceof ResourceToken rt)
+                    sink.add(rt);
+            }));
 
             for (Step step : steps) {
                 for (ResourceToken resourceToken : tempSink)
@@ -102,14 +105,6 @@ public interface ResourceTokenStream {
         }
     }
 
-    interface Context {
-        StructureControl structureControl();
-
-        Consumer<ResourceToken> sink();
-
-        record ContextImpl(StructureControl structureControl, Consumer<ResourceToken> sink) implements Context {
-        }
-    }
 
     void start(ResourceToken token, StructureControl structureControl);
 }

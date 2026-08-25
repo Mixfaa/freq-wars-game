@@ -9,31 +9,23 @@ import java.util.function.BiPredicate;
 
 public interface Step<Input extends NetworkPacket, Output extends NetworkPacket> {
 
-    Output process(Input input, ResourceTokenStreamV3.Context ctx);
-
-    class ProvideStep implements Step<NetworkPacket, NetworkPacket> {
-        public NetworkPacket packet;
-
-        @Override
-        public NetworkPacket process(NetworkPacket packet, ResourceTokenStreamV3.Context ctx) {
-            return this.packet;
-        }
-    }
+    Output process(Input input, Context ctx);
+ 
 
     record FilterStep<Input extends NetworkPacket>(
-            BiPredicate<Input, ResourceTokenStreamV3.Context> predicate
+            BiPredicate<Input, Context> predicate
     ) implements Step<Input, Input> {
         @Override
-        public Input process(Input input, ResourceTokenStreamV3.Context ctx) {
+        public Input process(Input input, Context ctx) {
             return predicate.test(input, ctx) ? input : null;
         }
     }
 
     record ModifyStep<Input extends NetworkPacket, Output extends NetworkPacket>(
-            BiFunction<Input, ResourceTokenStreamV3.Context, Output> function
+            BiFunction<Input, Context, Output> function
     ) implements Step<Input, Output> {
         @Override
-        public Output process(Input input, ResourceTokenStreamV3.Context ctx) {
+        public Output process(Input input, Context ctx) {
             return function.apply(input, ctx);
         }
     }
@@ -42,7 +34,7 @@ public interface Step<Input extends NetworkPacket, Output extends NetworkPacket>
             Class<Output> outputType
     ) implements Step<Input, Output> {
         @Override
-        public Output process(Input input, ResourceTokenStreamV3.Context ctx) {
+        public Output process(Input input, Context ctx) {
             if (outputType.isInstance(input)) {
                 return outputType.cast(input);
             }

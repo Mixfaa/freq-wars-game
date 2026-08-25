@@ -103,14 +103,6 @@ public interface ResourceTokenStreamV2<T extends NetworkPacket> {
         }
     }
 
-    interface Context {
-        StructureControl structureControl();
-
-        Consumer<NetworkPacket> sink();
-
-        record ContextImpl(StructureControl structureControl, Consumer<NetworkPacket> sink) implements Context {
-        }
-    }
 
     void start(NetworkPacket token, StructureControl structureControl);
 }
