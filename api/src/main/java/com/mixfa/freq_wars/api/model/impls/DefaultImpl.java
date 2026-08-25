@@ -10,9 +10,7 @@ import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
-import com.mixfa.freq_wars.api.model.logic.ResourceTokenStream;
-import com.mixfa.freq_wars.api.model.logic.ResourceTokenStreamV2;
-import com.mixfa.freq_wars.api.model.logic.Terminators;
+import com.mixfa.freq_wars.api.model.logic.ResourceTokenStreamV3;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 public final class DefaultImpl {
@@ -177,20 +175,17 @@ public final class DefaultImpl {
     }
 
     public static class TestImpl implements Structure {
-        private static final ResourceTokenStream resourceTokenStream = ResourceTokenStream.Builder.builder()
-                .terminate(Terminators.balancingSender())
-                .build();
-
-
 
 
         public TestImpl(StructureControl structureControl) {
-            var v2 =  ResourceTokenStreamV2.newStream()
+
+
+            var stream = ResourceTokenStreamV3.start()
                     .cast(ResourceToken.class)
-                    .filter(((token, context) -> true))
-                    .terminate((token, context) -> {
-                        System.out.println(token.resourceType());
-                    });
+                    .filter((token, ctx) -> true)
+                    .modify(((token, context) -> null));
+
+
 
 
             structureControl.data().add(new NetworkStructData.BalancingData("Balancing data"));
@@ -198,9 +193,7 @@ public final class DefaultImpl {
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
-            if (packet instanceof ResourceToken token) {
-                resourceTokenStream.start(token, structureControl);
-            }
+
             return PacketReceivedResult.PROCESSED;
         }
     }
