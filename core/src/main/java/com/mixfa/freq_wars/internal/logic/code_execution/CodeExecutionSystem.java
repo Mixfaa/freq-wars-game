@@ -1,20 +1,22 @@
 package com.mixfa.freq_wars.internal.logic.code_execution;
 
+import com.mixfa.freq_wars.api.model.JShellObjectStore;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
-import com.mixfa.freq_wars.api.model.JShellObjectStore;
-
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
 import io.javalin.plugin.bundled.CorsPluginConfig;
 import jdk.jshell.JShell;
+import jdk.jshell.Snippet;
 import jdk.jshell.SnippetEvent;
+import jdk.jshell.TypeDeclSnippet;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.lang.model.element.ElementKind;
+import java.util.HashSet;
 import java.util.List;
 
 import static com.mixfa.freq_wars.internal.utils.Utils.toMonacoKind;
@@ -26,6 +28,8 @@ public class CodeExecutionSystem extends LogicEntitySystem {
     @Getter
     private final JShell jShell;
     private final WebSocketLoggerImpl webSocketLogger;
+    @Getter
+    private final ClassLoader classLoader;
 
     public CodeExecutionSystem(WebSocketLoggerImpl webSocketLogger) {
         this.webSocketLogger = webSocketLogger;
@@ -44,6 +48,9 @@ public class CodeExecutionSystem extends LogicEntitySystem {
         jShell.eval("import com.mixfa.freq_wars.api.model.*;");
         jShell.eval("import com.mixfa.freq_wars.api.model.impls.DefaultImpl;");
 
+        jShell.eval("var classLoader = new Object(){}.getClass().getClassLoader();");
+        classLoader = getObjectFromCode("ClassLoader", "classLoader");
+
         Javalin.create(config -> {
             config.bundledPlugins.enableCors(cors -> cors.addRule(CorsPluginConfig.CorsRule::anyHost));
             configureWebSocket(config);
@@ -58,19 +65,31 @@ public class CodeExecutionSystem extends LogicEntitySystem {
     }
 
     private void handleEval(List<SnippetEvent> snippets) {
-        for (SnippetEvent snippet : snippets) {
-            if (snippet.status() == jdk.jshell.Snippet.Status.REJECTED) {
-                jShell.diagnostics(snippet.snippet())
+        var classesToInit = new HashSet<TypeDeclSnippet>();
+        for (SnippetEvent snippetEvent : snippets) {
+            if (snippetEvent.status() != Snippet.Status.REJECTED) {
+                var snippet = snippetEvent.snippet();
+                if (snippet instanceof TypeDeclSnippet typeDeclSnippet)
+                    classesToInit.add(typeDeclSnippet);
+            }
+            if (snippetEvent.status() == jdk.jshell.Snippet.Status.REJECTED) {
+                jShell.diagnostics(snippetEvent.snippet())
                         .forEach(d -> webSocketLogger.println("Error: " + d.getMessage(null)));
-            } else if (snippet.exception() != null) {
-                var ex = snippet.exception();
+            } else if (snippetEvent.exception() != null) {
+                var ex = snippetEvent.exception();
                 webSocketLogger.println("Exception: " + ex.toString());
                 for (StackTraceElement ste : ex.getStackTrace()) {
                     webSocketLogger.println("    at " + ste.toString());
                 }
-            } else if (snippet.value() != null && !snippet.value().isEmpty()) {
-                webSocketLogger.println(snippet.value());
+            } else if (snippetEvent.value() != null && !snippetEvent.value().isEmpty()) {
+                webSocketLogger.println(snippetEvent.value());
+
+
             }
+        }
+
+        for (var s : classesToInit) {
+            loadAndInitializeJShellClass(s, classLoader);
         }
     }
 
@@ -201,6 +220,29 @@ public class CodeExecutionSystem extends LogicEntitySystem {
         });
     }
 
+    private void loadAndInitializeJShellClass(TypeDeclSnippet snippet, ClassLoader jshellClassLoader) {
+        String fqcn = "REPL.$JShell$" + snippet.id() + "$" + snippet.name();
+
+        try {
+            // 2. Загружаем класс через ClassLoader сессии
+            Class<?> clazz = jshellClassLoader.loadClass(fqcn);
+
+            // 3. ПРИНУДИТЕЛЬНО запускаем static-блок (MethodHandles гарантирует инициализацию)
+            java.lang.invoke.MethodHandles.lookup().ensureInitialized(clazz);
+
+        } catch (ClassNotFoundException e) {
+            // Фолбэк: если JShell использовал точку вместо '$' между ID и именем
+            try {
+                String altFqcn = "REPL.$JShell$" + snippet.id() + "." + snippet.name();
+                Class<?> clazz = jshellClassLoader.loadClass(altFqcn);
+                java.lang.invoke.MethodHandles.lookup().ensureInitialized(clazz);
+            } catch (Exception ex) {
+                throw new RuntimeException("Не удалось загрузить класс из JShell: " + snippet.name(), ex);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Ошибка инициализации static-блока для " + snippet.name(), e);
+        }
+    }
     public void runCode(String code) {
         var completion = jShell.sourceCodeAnalysis().analyzeCompletion(code);
         handleEval(jShell.eval(completion.source()));

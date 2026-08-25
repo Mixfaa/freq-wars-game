@@ -15,6 +15,17 @@ public final class StructureImplOptions {
     }
 
     public record DefaultImplOption(String text, Object creator) {
+        @Override
+        public boolean equals(Object o) {
+            if (!(o instanceof DefaultImplOption that)) return false;
+
+            return text.equals(that.text);
+        }
+
+        @Override
+        public int hashCode() {
+            return text.hashCode();
+        }
     }
 
     public enum Type {
@@ -22,28 +33,25 @@ public final class StructureImplOptions {
     }
 
     private static boolean isInitialized = false;
-    private static final Map<Type, List<DefaultImplOption>> defaultImplementations = new HashMap<>() {{
+    private static final Map<Type, Set<DefaultImplOption>> defaultImplementations = new HashMap<>() {{
         for (Type value : Type.values()) {
-            put(value, new ArrayList<>());
+            put(value, new HashSet<>());
         }
     }};
-    private static final List<DefaultImplOption> packetHandlerImpls = new ArrayList<>();
 
     public static void registerCreator(String name, StructureCreators.Processor<?> creator) {
         defaultImplementations.get(Type.PROCESSOR).add(new DefaultImplOption(name, creator));
-    }
 
+    }
 
     public static void registerCreator(String name, StructureCreators.SimpleStructure<?> creator) {
-        defaultImplementations.get(Type.STRUCTURE).add(new DefaultImplOption(name, creator));
-
-        packetHandlerImpls.add(new DefaultImplOption(name, creator));
+        var implOption = new DefaultImplOption(name, creator);
+        defaultImplementations.get(Type.STRUCTURE).add(implOption);
+        defaultImplementations.get(Type.MINER).add(implOption);
     }
-
 
     public static void registerCreator(String name, StructureCreators.Jammer<?> creator) {
         defaultImplementations.get(Type.JAMMER).add(new DefaultImplOption(name, creator));
-
     }
 
     private static Set<Type> getStructureTypeByReturnType(Class<?> returnType) {
@@ -100,7 +108,7 @@ public final class StructureImplOptions {
                     var implOption = new DefaultImplOption(name, creator);
 
                     for (var type : types) {
-                        defaultImplementations.merge(type, new ArrayList<>(List.of(implOption)), (list, newList) -> {
+                        defaultImplementations.merge(type, new HashSet<>(List.of(implOption)), (list, newList) -> {
                             list.addAll(newList);
                             return list;
                         });
@@ -114,20 +122,11 @@ public final class StructureImplOptions {
 
     }
 
-    public static Map<Type, List<DefaultImplOption>> getDefaultImplementations() {
+    public static Map<Type, Set<DefaultImplOption>> getDefaultImplementations() {
         if (!isInitialized) {
             initializeDefaultImpls();
             isInitialized = true;
         }
         return defaultImplementations;
     }
-
-    public static List<DefaultImplOption> getPacketHandlerImpls() {
-        if (!isInitialized) {
-            initializeDefaultImpls();
-            isInitialized = true;
-        }
-        return packetHandlerImpls;
-    }
-
 }

@@ -175,10 +175,9 @@ public final class DefaultImpl {
         }
     }
 
-
     public static class TestImpl implements Structure {
         private static final ResourceTokenStream resourceTokenStream = ResourceTokenStream.Builder.builder()
-                .terminate(new Terminators.BalancingSender());
+                .terminate(Terminators.balancingSender());
 
         public TestImpl(StructureControl structureControl) {
             structureControl.data().add(new NetworkStructData.BalancingData("Balancing data"));

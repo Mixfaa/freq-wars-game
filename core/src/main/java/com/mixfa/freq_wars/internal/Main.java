@@ -13,7 +13,10 @@ import com.mixfa.freq_wars.api.model.Timer;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeLoadingSystem;
 import com.mixfa.freq_wars.internal.logic.control.CameraControl;
-import com.mixfa.freq_wars.internal.logic.core.*;
+import com.mixfa.freq_wars.internal.logic.core.HeatMapService;
+import com.mixfa.freq_wars.internal.logic.core.LogicUpdateSupport;
+import com.mixfa.freq_wars.internal.logic.core.QolSystem;
+import com.mixfa.freq_wars.internal.logic.core.StructureFactory;
 import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.internal.logic.core.impl.WorkloadProviderImpl;
@@ -116,6 +119,7 @@ public class Main extends ApplicationAdapter {
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
         var damageSystem = new DamageSystem();
+        var codeLoadingSystem = new CodeLoadingSystem(codeExecSystem);
 
         var cameraControl = new CameraControl(camera, uiRenderingSystem);
         Gdx.input.setInputProcessor(cameraControl);
@@ -138,7 +142,7 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(new RadiusRenderer(camera, shapeRenderer));
         engine.addSystem(new TaskSystem(atlasManager, mapSystem));
         engine.addSystem(codeExecSystem);
-        engine.addSystem(new CodeLoadingSystem(codeExecSystem));
+        engine.addSystem(codeLoadingSystem);
         engine.addSystem(logicContextSystem);
         engine.addSystem(uiRenderingSystem);
         engine.addSystem(new QolSystem());
@@ -148,8 +152,10 @@ public class Main extends ApplicationAdapter {
         gameImpl = new GameImpl(engine);
         GameCtx.initialize(gameImpl, webSocketLogger);
         StructureFactory.initialize(engine);
-
         codeExecSystem.initVariables();
+
+        codeLoadingSystem.reloadProject();
+        codeLoadingSystem.startWatching();
     }
 
     private final Timer logicTimer = new Timer(1.f / GameConstants.TICKS_PER_SECOND);

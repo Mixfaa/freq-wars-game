@@ -11,7 +11,9 @@ import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public class StructureCreateMenu implements RenderableMenu {
     private final SystemsContainer sc;
@@ -21,14 +23,13 @@ public class StructureCreateMenu implements RenderableMenu {
     private final List<StructureImplOptions.DefaultImplOption> availiableImpls;
     private int implIndex = 0;
 
-
     public StructureCreateMenu(SystemsContainer sc, int x, int y, StructureImplOptions.Type type) {
         this.sc = sc;
         this.x = x;
         this.y = y;
         this.type = type;
 
-        this.availiableImpls = StructureImplOptions.getDefaultImplementations().getOrDefault(type, List.of());
+        this.availiableImpls = new ArrayList<>(StructureImplOptions.getDefaultImplementations().getOrDefault(type, Set.of()));
     }
 
     @Override

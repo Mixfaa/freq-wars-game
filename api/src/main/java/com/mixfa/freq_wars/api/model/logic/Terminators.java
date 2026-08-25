@@ -34,6 +34,11 @@ public interface Terminators {
     }
 
     class BalancingSender implements BiConsumer<ResourceToken, ResourceTokenStream.Context> {
+        public static final BalancingSender instance = new BalancingSender();
+
+        private BalancingSender() {
+        }
+
         @Override
         public void accept(ResourceToken token, ResourceTokenStream.Context context) {
             var structControl = context.structureControl();
@@ -59,9 +64,10 @@ public interface Terminators {
                 var key = cursor.key;
                 var value = cursor.value;
 
-                var tokenPart = token.take(
-                        (long) (initialAmount * value)
-                );
+                if (value < .01f)
+                    continue;
+
+                var tokenPart = token.take((long) (initialAmount * value));
 
                 var port = ports.findById(key);
                 if (port == null) {
@@ -74,5 +80,26 @@ public interface Terminators {
 
             structControl.putToken(token);
         }
+    }
+
+    class PutToStorage implements BiConsumer<ResourceToken, ResourceTokenStream.Context> {
+        public static final PutToStorage instance = new PutToStorage();
+
+        @Override
+        public void accept(ResourceToken token, ResourceTokenStream.Context context) {
+            context.structureControl().putToken(token);
+        }
+    }
+
+    static CircleSender circleSender() {
+        return new CircleSender();
+    }
+
+    static PutToStorage putToStorage() {
+        return PutToStorage.instance;
+    }
+
+    static BalancingSender balancingSender() {
+        return BalancingSender.instance;
     }
 }

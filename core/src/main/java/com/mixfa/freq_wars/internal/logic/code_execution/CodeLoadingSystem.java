@@ -20,12 +20,8 @@ public class CodeLoadingSystem extends LogicEntitySystem {
         Utils.createCodeStructure();
         this.codeExecutionSystem = codeExecutionSystem;
         this.srcDir = Path.of("./Code");
-
-        reloadProject();
-        startWatching();
     }
-
-    // Вызывай этот метод в основном игровом цикле (Main Thread)
+    
     @Override
     public void update(float deltaTime) {
         if (needsReload) {

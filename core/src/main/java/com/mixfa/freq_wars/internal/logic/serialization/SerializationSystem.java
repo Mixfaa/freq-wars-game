@@ -40,7 +40,7 @@ public class SerializationSystem extends EntitySystem {
 
     public SerializationSystem(CodeExecutionSystem codeExecutionSystem, MapSystem mapSystem) {
         this.mapSystem = mapSystem;
-        var classLoader = (ClassLoader) codeExecutionSystem.getObjectFromCode("ClassLoader", "new Object(){}.getClass().getClassLoader()");
+        var classLoader = codeExecutionSystem.classLoader();
         kryo.setClassLoader(classLoader);
         kryo.setInstantiatorStrategy(new DefaultInstantiatorStrategy(new StdInstantiatorStrategy()));
         kryo.setReferences(true);

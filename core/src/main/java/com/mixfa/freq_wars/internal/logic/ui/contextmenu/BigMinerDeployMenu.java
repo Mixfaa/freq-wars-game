@@ -13,7 +13,9 @@ import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public class BigMinerDeployMenu implements RenderableMenu {
     private final int x;
@@ -33,7 +35,7 @@ public class BigMinerDeployMenu implements RenderableMenu {
         this.y = y;
         this.sc = sc;
 
-        this.availiableImpls = StructureImplOptions.getDefaultImplementations().getOrDefault(StructureImplOptions.Type.MINER, List.of());
+        this.availiableImpls = new ArrayList<>(StructureImplOptions.getDefaultImplementations().getOrDefault(StructureImplOptions.Type.MINER, Set.of()));
     }
 
     private final Vector3 tempWorldMinVector = new Vector3();
