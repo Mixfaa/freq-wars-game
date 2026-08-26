@@ -89,16 +89,8 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(10, "NSData manager", (x, y) -> this.renderableMenu = new NSDataManager(x, y, sc)),
                 new ContextMenuOption(11, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc)),
                 new ContextMenuOption(12, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc)),
-                new ContextMenuOption(13, "save", (x, y) -> {
-                    sc.serializationSystem().save();
-                }),
-                new ContextMenuOption(14, "restore", (x, y) -> {
-                    GameCtx.instance().addTask(() -> {
-                        sc.serializationSystem().restore();
-                        sc.serializationSystem().restore2();
-                    });
-                    sc.serializationSystem().restore();
-                }),
+                new ContextMenuOption(13, "save", (x, y) -> this.renderableMenu = new SaveRecoverMenu(true, sc)),
+                new ContextMenuOption(14, "restore", (x, y) -> this.renderableMenu = new SaveRecoverMenu(false, sc)),
                 new ContextMenuOption(15, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc)),
                 new ContextMenuOption(16, "Create task", (x, y) -> GameCtx.instance().createTask(x, y)),
                 new ContextMenuOption(17, "Add radar", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.RADAR)),

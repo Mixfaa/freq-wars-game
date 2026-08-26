@@ -71,13 +71,13 @@ public class SerializationSystem extends EntitySystem {
         SerializationSupport.instance.init(engine);
     }
 
-    public void save() {
+    public void save(String filepath) {
         var entities = Arrays.stream(getEngine().getEntities().toArray(Entity.class))
                 .filter(Flags::isSerializable)
                 .toList();
 
         try {
-            try (var output = new Output(new FileOutputStream("save.px"))) {
+            try (var output = new Output(new FileOutputStream(filepath))) {
                 output.writeInt(mapSystem.getWorldMapComponent().seed);
                 output.writeInt(SeqIdGenerator.entityIdGenerator().idSequence);
                 output.writeInt(entities.size());
@@ -98,6 +98,11 @@ public class SerializationSystem extends EntitySystem {
      * entities size
      */
 
+    public void recover(String  filepath) {
+        restore();
+        restore2(filepath);
+    }
+
     public void restore() {
         for (Entity entity : getEngine().getEntities()) {
             if (!Flags.isSerializable(entity)) continue;
@@ -105,9 +110,9 @@ public class SerializationSystem extends EntitySystem {
         }
     }
 
-    public void restore2() {
+    public void restore2(String filepath) {
         try {
-            try (var input = new Input(new FileInputStream("save.px"))) {
+            try (var input = new Input(new FileInputStream(filepath))) {
                 var seed = input.readInt();
                 WorldGenerator.generateWorld(mapSystem, seed);
                 var idSeq = input.readInt();
