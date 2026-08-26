@@ -21,7 +21,7 @@ public class CodeLoadingSystem extends LogicEntitySystem {
         this.codeExecutionSystem = codeExecutionSystem;
         this.srcDir = Path.of("./Code");
     }
-    
+
     @Override
     public void update(float deltaTime) {
         if (needsReload) {
@@ -76,10 +76,11 @@ public class CodeLoadingSystem extends LogicEntitySystem {
         });
     }
 
-    public void reloadProject() {
-        try (Stream<Path> paths = Files.walk(srcDir)) {
-            List<String> sources = new ArrayList<>();
+    private final List<String> sources = new ArrayList<>();
 
+    public void reloadProject() {
+        sources.clear();
+        try (Stream<Path> paths = Files.walk(srcDir)) {
             paths.filter(Files::isRegularFile)
                     .filter(p -> p.toString().endsWith(".java"))
                     .forEach(p -> {
@@ -93,9 +94,6 @@ public class CodeLoadingSystem extends LogicEntitySystem {
                     });
 
             if (!sources.isEmpty()) {
-                // Если скомпилировать надо все разом:
-                // codeExecutionSystem.runCode(sources);
-                // Заглушка под твою текущую реализацию:
                 for (String src : sources) {
                     codeExecutionSystem.runCode(src);
                 }

@@ -1,6 +1,8 @@
 package com.mixfa.freq_wars.api.model.logic;
 
+import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 
 public interface Modificators {
     record Bufferer(int limit) implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
@@ -19,6 +21,18 @@ public interface Modificators {
             }
             return token;
         }
+    }
+
+    final class Logger<I extends NetworkPacket> implements BiFunctionToConsumer<I,I> {
+        @Override
+        public I apply(I packet, Context context) {
+            GameCtx.logger().println(packet);
+            return packet;
+        }
+    }
+
+    static <T extends NetworkPacket> Logger<T> logger() {
+        return new Logger<>();
     }
 
     static Bufferer bufferer(int limit) {

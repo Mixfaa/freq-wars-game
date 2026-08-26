@@ -2,6 +2,7 @@ package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
@@ -10,6 +11,7 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.logic.task.component.TaskComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
+import imgui.extension.implot.ImPlot;
 import imgui.type.ImString;
 
 
@@ -151,6 +153,23 @@ public class NetworkEditManipulationMenu {
             if (currentConvertion != null) {
                 Utils.renderImGuiResourceTableAndPerSecond("Convertion inputs", resourceProcessorComponent.conversionInputs.entrySet(), resourceProcessorComponent.timer.tickDuration());
                 Utils.renderImGuiResourceTableAndPerSecond("Convertion outputs", resourceProcessorComponent.conversionOutputs.entrySet(), resourceProcessorComponent.timer.tickDuration());
+            }
+            ImGui.treePop();
+        }
+        if (ImGui.treeNode("Show workload plot")) {
+
+            // Start the plot - Title is required
+            if (ImPlot.beginPlot("Example Plot")) {
+
+                // Render a line graph
+                // (Legend Name, X-axis data, Y-axis data)
+
+                float[] history = new float[10];
+                GameCtx.instance().getWorkloadProvider().historyOf(Flags.extractId(entity.flags), history);
+                ImPlot.plotLine("workload", history);
+
+                // End the plot context
+                ImPlot.endPlot();
             }
             ImGui.treePop();
         }

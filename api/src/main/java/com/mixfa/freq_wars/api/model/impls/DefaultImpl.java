@@ -9,6 +9,8 @@ import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
+import com.mixfa.freq_wars.api.model.logic.PacketStream;
+import com.mixfa.freq_wars.api.model.logic.Terminators;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 public final class DefaultImpl {
@@ -68,12 +70,9 @@ public final class DefaultImpl {
 
             return PacketReceivedResult.SKIPPED;
         }
-
     }
 
     private static class CloudStorageRouter implements Structure {
-
-
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
             if (!(packet instanceof ResourceToken token))

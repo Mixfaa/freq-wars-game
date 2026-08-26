@@ -43,6 +43,7 @@ import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import imgui.ImGui;
 import imgui.extension.imnodes.ImNodes;
+import imgui.extension.implot.ImPlot;
 import imgui.gl3.ImGuiImplGl3;
 import imgui.glfw.ImGuiImplGlfw;
 import lombok.Getter;
@@ -71,6 +72,7 @@ public class Main extends ApplicationAdapter {
         instance = this;
         ImGui.createContext();
         ImNodes.createContext();
+        ImPlot.createContext();
         imGuiGlfw = new ImGuiImplGlfw();
         imGuiGl3 = new ImGuiImplGl3();
 
@@ -188,6 +190,7 @@ public class Main extends ApplicationAdapter {
         imGuiGl3.shutdown();
         imGuiGlfw.shutdown();
         ImNodes.destroyContext();
+        ImPlot.destroyContext();
         ImGui.destroyContext();
     }
 }

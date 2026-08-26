@@ -7,9 +7,7 @@ import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 
 public interface Step<Input extends NetworkPacket, Output extends NetworkPacket> {
-
     Output process(Input input, Context ctx);
-
 
     record FilterStep<Input extends NetworkPacket>(
             BiPredicate<Input, Context> predicate

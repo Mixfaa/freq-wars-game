@@ -149,6 +149,11 @@ public class GameImpl implements Game {
     }
 
     @Override
+    public void registerCreator(String name, StructureCreators.Radar<?> radarCreator) {
+        StructureImplOptions.registerCreator(name, radarCreator);
+    }
+
+    @Override
     public void registerCreator(String name, StructureCreators.Processor<?> processorCreator) {
         StructureImplOptions.registerCreator(name, processorCreator);
     }

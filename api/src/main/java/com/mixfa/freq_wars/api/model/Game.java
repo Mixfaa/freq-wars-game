@@ -37,6 +37,8 @@ public interface Game {
 
     void addTask(Runnable task);
 
+    void registerCreator(String name, StructureCreators.Radar<?> radarCreator);
+
     void registerCreator(String name, StructureCreators.Processor<?> processorCreator);
 
     void registerCreator(String name, StructureCreators.SimpleStructure<?> structureCreator);

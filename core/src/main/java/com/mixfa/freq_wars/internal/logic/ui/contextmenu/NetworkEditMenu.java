@@ -43,11 +43,7 @@ public class NetworkEditMenu implements RenderableMenu {
 
     public static StructureControlImpl getNodeByEmptyPid(Iterable<StructureControlImpl> nodes, long emtyPinId) {
         var nodeId = PinIdGenerator.extractNodeIdFromEmptyPin(emtyPinId);
-        for (StructureControlImpl node : nodes) {
-            if (node.id() == nodeId)
-                return node;
-        }
-        return null;
+        return getNodeById(nodes, nodeId);
     }
 
     public static StructureControlImpl getNodeById(Iterable<StructureControlImpl> nodes, long id) {

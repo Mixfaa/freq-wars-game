@@ -33,17 +33,14 @@ public class StructureControlImpl implements StructureControl {
     private final PortsImpl ports;
     private final Set<NetworkStructData> data;
 
+    private transient final LazyConstant<Map<ResourceType, Long>> resourcesUnmidifiableMap = LazyConstant.of(this::getResourcesUnmodidiableMap);
     @Getter
     private int flags = 0;
     private final int x;
     private final int y;
-    private transient final LazyConstant<Map<ResourceType, Long>> resources = LazyConstant.of(this::getResources);
     private final NetworkModel networkModel;
     private final StructureSystem structureSystem;
 
-    private Map<ResourceType, Long> getResources() {
-        return Collections.unmodifiableMap(StructureComponent.mapper.get(entity).resources);
-    }
 
     public StructureControlImpl(Entity entity, NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
@@ -70,6 +67,10 @@ public class StructureControlImpl implements StructureControl {
         var posCmp = PositionComponent.mapper.get(entity);
         this.x = posCmp.tilePosX();
         this.y = posCmp.tilePosY();
+    }
+
+    private Map<ResourceType, Long> getResourcesUnmodidiableMap() {
+        return Collections.unmodifiableMap(StructureComponent.mapper.get(entity).resources);
     }
 
     @Override
@@ -150,7 +151,7 @@ public class StructureControlImpl implements StructureControl {
 
     @Override
     public Map<ResourceType, Long> resources() {
-        return resources.get();
+        return resourcesUnmidifiableMap.get();
     }
 
     @Override

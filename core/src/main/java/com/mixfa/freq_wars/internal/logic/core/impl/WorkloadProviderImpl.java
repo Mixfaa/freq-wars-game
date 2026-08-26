@@ -18,20 +18,21 @@ import java.util.Map;
 
 public class WorkloadProviderImpl extends LogicIteratingSystem implements WorkloadProvider {
 
-    @AllArgsConstructor
-    @NoArgsConstructor
     private static final class MutableInt {
-        public int value = 0;
+        public int value;
+
+        public MutableInt(int value) {
+            this.value = value;
+        }
     }
 
-    // Фиксируем максимальный размер истории (например, 10 секунд)
     private static final int HISTORY_SIZE = 10;
 
-    private final Map<Integer,CircularFifoQueue<MutableInt>> structMap = new HashMap<>(HISTORY_SIZE);
+    private final Map<Integer, CircularFifoQueue<MutableInt>> structMap = new HashMap<>();
     private int tickCounter = 0;
 
     public WorkloadProviderImpl() {
-        super(Family.all(ResourceProcessorComponent.class, StructureComponent.class).get());
+        super(Family.all(ResourceProcessorComponent.class).get());
     }
 
     @Override
@@ -39,37 +40,48 @@ public class WorkloadProviderImpl extends LogicIteratingSystem implements Worklo
         var queue = structMap.get(structId);
         if (queue == null || queue.isEmpty()) return 0.0f;
 
-        // Берём зафиксированный предыдущий тик
-        int lastTicks = queue.peek().value;
-        return lastTicks <= 0 ? 0.0f : (float) lastTicks / GameConstants.TICKS_PER_SECOND;
+        // Берем ТЕКУЩУЮ (последнюю) заполняемую секунду (хвост очереди)
+        int currentTicks = queue.get(queue.size() - 1).value;
+        return (float) Math.min(currentTicks, GameConstants.TICKS_PER_SECOND) / GameConstants.TICKS_PER_SECOND;
     }
 
     @Override
     public float[] historyOf(int structId) {
-        var queue = structMap.get(structId);
-        if (queue == null || queue.isEmpty()) return new float[0];
+        float[] history = new float[HISTORY_SIZE];
+        historyOf(structId, history);
+        return history;
+    }
 
-        var history = new float[queue.size()];
+    @Override
+    public void historyOf(int structId, float[] history) {
+        var queue = structMap.get(structId);
+        if (queue == null || queue.isEmpty()) return;
+
         int i = 0;
         for (var item : queue) {
+            if (i >= history.length) break;
             history[i++] = item.value <= 0 ? 0.0f : (float) item.value / GameConstants.TICKS_PER_SECOND;
         }
-        return history;
     }
 
     @Override
     public void processLogic(float deltaTime) {
         ++tickCounter;
 
-        // Сдвигаем интервал каждый 1 сек (GameConstants.TICKS_PER_SECOND)
+        // Сдвиг интервала каждую 1 секунду
         if (tickCounter >= GameConstants.TICKS_PER_SECOND) {
             tickCounter = 0;
-            for (var entry : structMap.entrySet()) {
-                entry.getValue().add(new MutableInt(0));
+
+            for (var queue : structMap.values()) {
+                if (queue.isFull()) {
+                    MutableInt recycled = queue.remove();
+                    recycled.value = 0;
+                    queue.add(recycled);
+                } else {
+                    queue.add(new MutableInt(0));
+                }
             }
         }
-
-        super.processLogic(deltaTime);
     }
 
     @Override
@@ -81,15 +93,14 @@ public class WorkloadProviderImpl extends LogicIteratingSystem implements Worklo
 
         var queue = structMap.computeIfAbsent(id, k -> {
             var q = new CircularFifoQueue<MutableInt>(HISTORY_SIZE);
-            q.add(new MutableInt(0)); // Начальный элемент для безопасной работы
+            q.add(new MutableInt(0));
             return q;
         });
 
-        // Увеличиваем счетчик активных тиков в текущем окне
+        // Инкрементируем счетчик тиков в текущем окне (хвост)
         queue.get(queue.size() - 1).value++;
     }
 
-    // Вызывать при уничтожении структуры
     public void onStructureRemoved(int structId) {
         structMap.remove(structId);
     }

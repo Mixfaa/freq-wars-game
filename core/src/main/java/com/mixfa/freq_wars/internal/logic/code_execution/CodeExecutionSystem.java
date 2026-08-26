@@ -19,6 +19,7 @@ import javax.lang.model.element.ElementKind;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.StructuredTaskScope;
 
 import static com.mixfa.freq_wars.internal.utils.Utils.toMonacoKind;
 
@@ -30,7 +31,7 @@ public class CodeExecutionSystem extends LogicEntitySystem {
     private final JShell jShell;
     private final WebSocketLoggerImpl webSocketLogger;
     @Getter
-    private final ClassLoader classLoader;
+    private ClassLoader classLoader;
 
     public CodeExecutionSystem(WebSocketLoggerImpl webSocketLogger) {
         this.webSocketLogger = webSocketLogger;
@@ -44,19 +45,29 @@ public class CodeExecutionSystem extends LogicEntitySystem {
                 .compilerOptions("--class-path", classpath, "--release", javaVersion, "--enable-preview")
                 .build();
 
-        jShell.addToClasspath(classpath);
-        jShell.eval("import com.mixfa.freq_wars.api.*;");
-        jShell.eval("import com.mixfa.freq_wars.api.model.*;");
-        jShell.eval("import com.mixfa.freq_wars.api.model.impls.DefaultImpl;");
 
-        jShell.eval("var classLoader = new Object(){}.getClass().getClassLoader();");
-        classLoader = getObjectFromCode("ClassLoader", "classLoader");
+        try (var scope = StructuredTaskScope.open()) {
+            scope.fork(() -> {
+                jShell.addToClasspath(classpath);
+                jShell.eval("import com.mixfa.freq_wars.api.*;");
+                jShell.eval("import com.mixfa.freq_wars.api.model.*;");
+                jShell.eval("import com.mixfa.freq_wars.api.model.impls.DefaultImpl;");
 
-        Javalin.create(config -> {
-            config.bundledPlugins.enableCors(cors -> cors.addRule(CorsPluginConfig.CorsRule::anyHost));
-            configureWebSocket(config);
-            configreCompletions(config);
-        }).start(8080);
+                jShell.eval("var classLoader = new Object(){}.getClass().getClassLoader();");
+                classLoader = getObjectFromCode("ClassLoader", "classLoader");
+            });
+            scope.fork(() -> {
+                Javalin.create(config -> {
+                    config.bundledPlugins.enableCors(cors -> cors.addRule(CorsPluginConfig.CorsRule::anyHost));
+                    configureWebSocket(config);
+                    configreCompletions(config);
+                }).start(8080)        ;
+            });
+
+            scope.join();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
     }
 
     public void initVariables() {
@@ -85,8 +96,6 @@ public class CodeExecutionSystem extends LogicEntitySystem {
                 }
             } else if (snippetEvent.value() != null && !snippetEvent.value().isEmpty()) {
                 webSocketLogger.println(snippetEvent.value());
-
-
             }
         }
 
@@ -216,9 +225,7 @@ public class CodeExecutionSystem extends LogicEntitySystem {
             });
             ws.onClose(webSocketLogger::onWsDisconnected);
 
-            ws.onMessage(it -> {
-                runCode(it.message());
-            });
+            ws.onMessage(it -> runCode(it.message()));
         });
     }
 

@@ -1,31 +1,31 @@
 package com.mixfa.freq_wars.api.model.logic;
 
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Stack;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
-import java.util.function.Consumer;
 
 public interface ResourceTokenStream {
 
     interface Step {
-        void process(ResourceToken token, Consumer<ResourceToken> sink, Context ctx);
+        void process(ResourceToken token, Context ctx);
 
         record FilterStep(BiPredicate<ResourceToken, Context> predicate) implements Step {
             @Override
-            public void process(ResourceToken token, Consumer<ResourceToken> sink, Context ctx) {
+            public void process(ResourceToken token, Context ctx) {
                 if (predicate.test(token, ctx))
-                    sink.accept(token);
+                    ctx.sink().accept(token);
             }
         }
 
         record ModifyStep(BiConsumer<ResourceToken, Context> modificator) implements Step {
             @Override
-            public void process(ResourceToken token, Consumer<ResourceToken> sink, Context ctx) {
+            public void process(ResourceToken token, Context ctx) {
                 modificator.accept(token, ctx);
             }
         }
@@ -33,7 +33,7 @@ public interface ResourceTokenStream {
         record TerminalStep(BiConsumer<ResourceToken, Context> terminal) implements Step {
 
             @Override
-            public void process(ResourceToken token, Consumer<ResourceToken> sink, Context ctx) {
+            public void process(ResourceToken token, Context ctx) {
                 terminal.accept(token, ctx);
             }
         }
@@ -82,29 +82,29 @@ public interface ResourceTokenStream {
 
     record ResourceTokenStreamImpl(List<Step> steps) implements ResourceTokenStream {
         @Override
-        public void start(ResourceToken token, StructureControl structureControl) {
+        public PacketReceivedResult start(ResourceToken token, StructureControl structureControl) {
 
-            var sink = new Stack<ResourceToken>();
             var tempSink = new ArrayList<ResourceToken>();
-            tempSink.add(token);
+            var sink = new ArrayList<ResourceToken>();
+            sink.add(token);
 
             var ctx = new Context.ContextImpl(structureControl, (packet -> {
                 if (packet instanceof ResourceToken rt)
-                    sink.add(rt);
+                    tempSink.add(rt);
             }));
 
             for (Step step : steps) {
-                for (ResourceToken resourceToken : tempSink)
-                    step.process(resourceToken, sink::add, ctx);
+                for (ResourceToken resourceToken : sink)
+                    step.process(resourceToken, ctx);
 
+                sink.clear();
+                sink.addAll(tempSink);
                 tempSink.clear();
-
-                while (!sink.isEmpty())
-                    tempSink.add(sink.pop());
             }
+
+            return sink.isEmpty() ? PacketReceivedResult.PROCESSED : PacketReceivedResult.SKIPPED;
         }
     }
 
-
-    void start(ResourceToken token, StructureControl structureControl);
+    PacketReceivedResult start(ResourceToken token, StructureControl structureControl);
 }

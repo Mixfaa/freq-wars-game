@@ -4,8 +4,6 @@ import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 public interface Terminators {
-
-
     class CircleSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
         private int index = 0;
 
