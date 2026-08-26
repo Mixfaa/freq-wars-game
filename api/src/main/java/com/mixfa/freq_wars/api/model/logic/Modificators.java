@@ -2,24 +2,22 @@ package com.mixfa.freq_wars.api.model.logic;
 
 import com.mixfa.freq_wars.api.model.ResourceToken;
 
-import java.util.function.BiConsumer;
-
 public interface Modificators {
-    record Bufferer(int limit) implements BiConsumer<ResourceToken, ResourceTokenStream.Context> {
+    record Bufferer(int limit) implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
+
         @Override
-        public void accept(ResourceToken token, ResourceTokenStream.Context context) {
+        public ResourceToken apply(ResourceToken token, Context context) {
             if (token.amount() >= limit) {
-                context.sink().accept(token);
-                return;
+                return token;
             }
 
             var remaining = limit - token.amount();
-            var availiable = context.structureControl().resources().getOrDefault(token.resourceType(), 0L);
+            var availiable = context.control().resources().getOrDefault(token.resourceType(), 0L);
             if (availiable >= remaining) {
-                var newToken = context.structureControl().obtainToken(token.resourceType(), remaining);
+                var newToken = context.control().obtainToken(token.resourceType(), remaining);
                 token.put(newToken);
             }
-            context.sink().accept(token);
+            return token;
         }
     }
 

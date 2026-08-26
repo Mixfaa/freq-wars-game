@@ -1,14 +1,12 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.mixfa.freq_wars.api.model.StructureCreators;
-import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
-import org.apache.commons.lang3.StringUtils;
-import org.reflections.Reflections;
-import org.reflections.util.ConfigurationBuilder;
+import com.mixfa.freq_wars.api.model.impls.DefaultImpl;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 public final class StructureImplOptions {
     private StructureImplOptions() {
@@ -29,7 +27,14 @@ public final class StructureImplOptions {
     }
 
     public enum Type {
-        MINER, BIGMINER, PROCESSOR, STRUCTURE, TRANSMITTER, JAMMER, HEALER, RADAR
+        MINER,
+        BIGMINER,
+        PROCESSOR,
+        STRUCTURE,
+        TRANSMITTER,
+        JAMMER,
+        HEALER,
+        RADAR
     }
 
     private static boolean isInitialized = false;
@@ -39,87 +44,37 @@ public final class StructureImplOptions {
         }
     }};
 
+    public static void registerCreator(String name, StructureCreators.SimpleStructure<?> creator) {
+        var implOption = new DefaultImplOption(name, creator);
+        defaultImplementations.get(Type.STRUCTURE).add(implOption);
+        defaultImplementations.get(Type.MINER).add(implOption);
+        defaultImplementations.get(Type.BIGMINER).add(implOption);
+
+        StructureCreators.Processor<?> processorCreator = (arg1, arg2) -> creator.create(arg1);
+        StructureCreators.Radar<?> radarCreator = (arg1, arg2) -> creator.create(arg1);
+        StructureCreators.Jammer<?> jammerCreator = (arg1, arg2) -> creator.create(arg1);
+
+        registerCreator(name, processorCreator);
+        registerCreator(name, radarCreator);
+        registerCreator(name, jammerCreator);
+    }
+
     public static void registerCreator(String name, StructureCreators.Processor<?> creator) {
         defaultImplementations.get(Type.PROCESSOR).add(new DefaultImplOption(name, creator));
 
     }
 
-    public static void registerCreator(String name, StructureCreators.SimpleStructure<?> creator) {
-        var implOption = new DefaultImplOption(name, creator);
-        defaultImplementations.get(Type.STRUCTURE).add(implOption);
-        defaultImplementations.get(Type.MINER).add(implOption);
+    public static void registerCreator(String name, StructureCreators.Radar<?> creator) {
+        defaultImplementations.get(Type.RADAR).add(new DefaultImplOption(name, creator));
     }
 
     public static void registerCreator(String name, StructureCreators.Jammer<?> creator) {
         defaultImplementations.get(Type.JAMMER).add(new DefaultImplOption(name, creator));
     }
 
-    private static Set<Type> getStructureTypeByReturnType(Class<?> returnType) {
-        if (returnType.isAssignableFrom(StructureCreators.SimpleStructure.class))
-            return Set.of(
-                    Type.MINER,
-                    Type.STRUCTURE,
-                    Type.TRANSMITTER,
-                    Type.HEALER
-            );
-        if (returnType.isAssignableFrom(StructureCreators.Jammer.class))
-            return Set.of(Type.JAMMER);
-
-        if (returnType.isAssignableFrom(StructureCreators.Processor.class))
-            return Set.of(Type.PROCESSOR);
-
-        if (returnType.isAssignableFrom(StructureCreators.Radar.class))
-            return Set.of(Type.RADAR);
-
-        throw new RuntimeException("Unhandled returnType: " + returnType);
-    }
 
     private static void initializeDefaultImpls() {
-        var reflections = new Reflections(
-                new ConfigurationBuilder()
-                        .forPackages("com.mixfa.freq_wars.api.model.impls")
-                        .addScanners(org.reflections.scanners.Scanners.MethodsAnnotated)
-        );
-        {
-            var structCreators = reflections.getMethodsAnnotatedWith(RegisterStructureCreator.class);
-
-            for (Method annotatedMethod : structCreators) {
-                var params = annotatedMethod.getParameterTypes();
-                if (params.length != 0)
-                    continue;
-
-                var returnType = annotatedMethod.getReturnType();
-
-                if (!returnType.isInterface()) continue;
-
-                if (!returnType.isAssignableFrom(StructureCreators.Processor.class) &&
-                        !returnType.isAssignableFrom(StructureCreators.Jammer.class) &&
-                        !returnType.isAssignableFrom(StructureCreators.SimpleStructure.class) &&
-                        !returnType.isAssignableFrom(StructureCreators.Radar.class))
-                    continue;
-
-                var name = annotatedMethod.getAnnotation(RegisterStructureCreator.class).name();
-                name = StringUtils.isBlank(name) ? annotatedMethod.getName() : name;
-
-                try {
-                    var creator = annotatedMethod.invoke(null);
-                    var types = getStructureTypeByReturnType(returnType);
-
-                    var implOption = new DefaultImplOption(name, creator);
-
-                    for (var type : types) {
-                        defaultImplementations.merge(type, new HashSet<>(List.of(implOption)), (list, newList) -> {
-                            list.addAll(newList);
-                            return list;
-                        });
-                    }
-
-                } catch (IllegalAccessException | InvocationTargetException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        }
-
+        DefaultImpl.init();
     }
 
     public static Map<Type, Set<DefaultImplOption>> getDefaultImplementations() {

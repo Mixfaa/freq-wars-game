@@ -1,7 +1,6 @@
 package com.mixfa.freq_wars.api.model.logic;
 
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
 
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -10,7 +9,7 @@ import java.util.function.BiPredicate;
 public interface Step<Input extends NetworkPacket, Output extends NetworkPacket> {
 
     Output process(Input input, Context ctx);
- 
+
 
     record FilterStep<Input extends NetworkPacket>(
             BiPredicate<Input, Context> predicate
@@ -41,11 +40,21 @@ public interface Step<Input extends NetworkPacket, Output extends NetworkPacket>
             return null; // Прерываем цепочку, если каст не удался
         }
     }
+
+    record TerminateStep<Input extends NetworkPacket>(
+            BiConsumer<Input, Context> terminator
+    ) implements Step<Input, NetworkPacket> {
+        @Override
+        public NetworkPacket process(Input input, Context ctx) {
+            terminator.accept(input, ctx);
+            return null;
+        }
+    }
+
     default <Next extends NetworkPacket> Step<Input, Next> andThen(Step<Output, Next> nextStep) {
         return (input, ctx) -> {
             // Выполняем текущий шаг
             Output intermediate = this.process(input, ctx);
-            // Если фильтр не прошел (или каст), прерываем цепочку
             if (intermediate == null) {
                 return null;
             }

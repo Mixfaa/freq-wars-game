@@ -1,21 +1,10 @@
 package com.mixfa.freq_wars.api.model.logic;
 
 import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
-import java.util.function.BiConsumer;
-import java.util.function.BiFunction;
-
 public interface Terminators {
-    interface BiFunctionToConsumer<T extends NetworkPacket, Out extends NetworkPacket> extends BiConsumer<T, Context>, BiFunction<T, Context, Out> {
-        @Override
-        default void accept(T t, Context context) {
-            var result = apply(t, context);
-            if (result != null)
-                context.sink().accept(result);
-        }
-    }
+
 
     class CircleSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
         private int index = 0;
@@ -93,7 +82,7 @@ public interface Terminators {
         }
     }
 
-    class PutToStorage implements BiFunctionToConsumer<ResourceToken,ResourceToken> {
+    class PutToStorage implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
         public static final PutToStorage instance = new PutToStorage();
 
 

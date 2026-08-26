@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.api.model.logic;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 
@@ -13,9 +14,11 @@ public interface ResourceTokenStreamV3<OriginalInput extends NetworkPacket, Curr
 
     <T extends NetworkPacket> ResourceTokenStreamV3<OriginalInput, T> modify(BiFunction<CurrentOutput, Context, T> modifier);
 
+    ResourceTokenStreamV3<OriginalInput, NetworkPacket> terminate(BiConsumer<CurrentOutput, Context> terminator);
+
     CurrentOutput start(OriginalInput packet, StructureControl control);
 
-    static ResourceTokenStreamV3<NetworkPacket, NetworkPacket> start() {
+    static ResourceTokenStreamV3<NetworkPacket, ?> start() {
         return new ResourceTokenStreamV3Impl<>((packet, ctx) -> packet);
     }
 
@@ -43,6 +46,11 @@ public interface ResourceTokenStreamV3<OriginalInput extends NetworkPacket, Curr
         @Override
         public <T extends NetworkPacket> ResourceTokenStreamV3<In, T> modify(BiFunction<Out, Context, T> modifier) {
             return append(new Step.ModifyStep<>(modifier));
+        }
+
+        @Override
+        public ResourceTokenStreamV3<In, NetworkPacket> terminate(BiConsumer<Out, Context> terminator) {
+            return append(new Step.TerminateStep<>(terminator));
         }
 
         @Override

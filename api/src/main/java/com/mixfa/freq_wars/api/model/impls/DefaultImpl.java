@@ -1,23 +1,32 @@
 package com.mixfa.freq_wars.api.model.impls;
 
+import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.Structure;
-import com.mixfa.freq_wars.api.model.StructureCreators;
-import com.mixfa.freq_wars.api.model.annotation.RegisterStructureCreator;
 import com.mixfa.freq_wars.api.model.control.JammerControlUnit;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
-import com.mixfa.freq_wars.api.model.logic.ResourceTokenStreamV3;
-import com.mixfa.freq_wars.api.model.logic.Terminators;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 public final class DefaultImpl {
     private DefaultImpl() {
     }
 
+    static {
+        var instance = GameCtx.instance();
+        instance.registerCreator("Circular router", CircularRouterImpl::new);
+        instance.registerCreator("Cloud storage router", _ -> new CloudStorageRouter());
+        instance.registerCreator("On demand router", OnDemandRouter::new);
+        instance.registerCreator("Nop router", _ -> new NopRouter());
+        instance.registerCreator("Simple Jammer", SimpleJammer::new);
+    }
+
+    public static void init() {
+
+    }
 
     private static class CircularRouterImpl implements Structure {
         private final NetworkStructData.ConnectionSelectData enabledOutputs;
@@ -63,9 +72,7 @@ public final class DefaultImpl {
     }
 
     private static class CloudStorageRouter implements Structure {
-        public CloudStorageRouter(StructureControl inv) {
 
-        }
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
@@ -134,8 +141,6 @@ public final class DefaultImpl {
     }
 
     private static class NopRouter implements Structure {
-        public NopRouter(StructureControl struct) {
-        }
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
@@ -174,79 +179,4 @@ public final class DefaultImpl {
             return PacketReceivedResult.SKIPPED;
         }
     }
-
-    public static class TestImpl implements Structure {
-
-        private static final ResourceTokenStreamV3<NetworkPacket, ?> stream = ResourceTokenStreamV3.start()
-                .cast(ResourceToken.class)
-                .modify(Terminators.balancingSender())
-                .modify(Terminators.putToStorage());
-
-        public TestImpl(StructureControl structureControl) {
-            structureControl.data().add(new NetworkStructData.BalancingData("Balancing data"));
-        }
-
-        @Override
-        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
-            stream.start(packet, structureControl);
-            return PacketReceivedResult.PROCESSED;
-        }
-    }
-
-    @RegisterStructureCreator(name = "Simple jammer")
-    public static StructureCreators.Jammer<?> simpleJammer() {
-        return SimpleJammer::new;
-    }
-
-    @RegisterStructureCreator(name = "On demand router")
-    public static StructureCreators.SimpleStructure<?> onDemandRouter() {
-        return OnDemandRouter::new;
-    }
-
-    @RegisterStructureCreator(name = "Circular router")
-    public static StructureCreators.SimpleStructure<?> circularRouter() {
-        return CircularRouterImpl::new;
-    }
-
-    @RegisterStructureCreator(name = "Cloud Storage router")
-    public static StructureCreators.SimpleStructure<?> cloudStorageRouter() {
-        return CloudStorageRouter::new;
-    }
-
-    @RegisterStructureCreator(name = "Circular jammer-router")
-    public static StructureCreators.Jammer<?> circularJammerRouter() {
-        return (arg1, _) -> new CircularRouterImpl(arg1);
-    }
-
-    @RegisterStructureCreator(name = "Circular resource processor")
-    public static StructureCreators.Processor<?> circularResourceProcessor() {
-        return (arg1, _) -> new CircularRouterImpl(arg1);
-    }
-
-    @RegisterStructureCreator(name = "Nop router")
-    public static StructureCreators.SimpleStructure<?> nopRouter() {
-        return NopRouter::new;
-    }
-
-    @RegisterStructureCreator(name = "Nop radar")
-    public static StructureCreators.Radar<?> nopRadar() {
-        return (a1, a2) -> new NopRouter(a1);
-    }
-
-    @RegisterStructureCreator(name = "Nop jammer router")
-    public static StructureCreators.Jammer<?> nopJammerRouter() {
-        return (a1, _) -> new NopRouter(a1);
-    }
-
-    @RegisterStructureCreator(name = "Nop processor router")
-    public static StructureCreators.Processor<?> nopProcessorRouter() {
-        return (a1, _) -> new NopRouter(a1);
-    }
-
-    @RegisterStructureCreator(name = "On demand processor")
-    public static StructureCreators.Processor<?> onDemandProcessor() {
-        return (a1, _) -> new OnDemandRouter(a1);
-    }
-
-
 }

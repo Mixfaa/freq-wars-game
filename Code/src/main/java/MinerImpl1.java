@@ -4,12 +4,15 @@ import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
-import com.mixfa.freq_wars.api.model.logic.ResourceTokenStreamV2;
+import com.mixfa.freq_wars.api.model.logic.ResourceTokenStreamV3;
 
 public class MinerImpl1 implements Structure {
-    private static final ResourceTokenStreamV2 resourceTokenStream = ResourceTokenStreamV2.newStream()
-            .cast(ResourceToken.class)
-            .terminate((token, ctx) -> GameCtx.logger().println(token));
+    private static final ResourceTokenStreamV3<NetworkPacket,?> stream = ResourceTokenStreamV3.start()
+    .cast(ResourceToken.class)
+    .modify((token, ctx) -> {
+        GameCtx.logger().println(token);
+        return null;
+    });
 
     public MinerImpl1(StructureControl structureControl) {
 
@@ -23,7 +26,7 @@ public class MinerImpl1 implements Structure {
     @Override
     public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet,
             StructureControl source, long flags) {
-        resourceTokenStream.start(packet, structureControl);
+        stream.start(packet, structureControl);
         return PacketReceivedResult.PROCESSED;
     }
 }

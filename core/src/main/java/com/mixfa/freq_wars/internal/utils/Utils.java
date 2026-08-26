@@ -6,7 +6,6 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.carrotsearch.hppc.ObjectLongHashMap;
-import com.carrotsearch.hppc.cursors.ObjectLongCursor;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.serializers.ImmutableCollectionsSerializers;
 import com.github.javafaker.Faker;
@@ -27,7 +26,6 @@ import imgui.flag.ImGuiCond;
 import javax.lang.model.element.ElementKind;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -50,13 +48,6 @@ public class Utils {
             {1, 1}, {-1, -1}, {1, -1}, {-1, 1}
     };
 
-    public static boolean isInOneTileRadius(int x1, int y1, int x2, int y2) {
-        int dx = Math.abs(x1 - x2);
-        int dy = Math.abs(y1 - y2);
-
-        return (dx + dy) <= 1;
-    }
-
     public static boolean checkHealthAndResourceConsumer(
             HealthComponent hc,
             ResourceConsumerComponent rcc) {
@@ -70,7 +61,6 @@ public class Utils {
     public static void renderImGuiResourceTableAndPerSecond(String name, Set<Map.Entry<ResourceType, Long>> entrySet, int tickDuration) {
         renderImGuiResourceTableAndPerSecond(name, entrySet, tickDuration, 0);
     }
-
 
     public static void renderImGuiResourceTableAndPerSecond(String name, ObjectLongHashMap<ResourceType> map, int tickDuration, int tableFlags) {
         ImGui.text(name);

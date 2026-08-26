@@ -5,7 +5,9 @@ import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureType;
-import com.mixfa.freq_wars.api.model.control.*;
+import com.mixfa.freq_wars.api.model.control.NetworkPacket;
+import com.mixfa.freq_wars.api.model.control.NetworkStructureLevel;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.impl.PortsImpl;
@@ -35,11 +37,15 @@ public class StructureControlImpl implements StructureControl {
     private int flags = 0;
     private final int x;
     private final int y;
+    private transient final LazyConstant<Map<ResourceType, Long>> resources = LazyConstant.of(this::getResources);
     private final NetworkModel networkModel;
     private final StructureSystem structureSystem;
 
-    public StructureControlImpl(Entity entity,
-                                NetworkModel networkModel, StructureSystem structureSystem) {
+    private Map<ResourceType, Long> getResources() {
+        return Collections.unmodifiableMap(StructureComponent.mapper.get(entity).resources);
+    }
+
+    public StructureControlImpl(Entity entity, NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
         this.data = new HashSet<>();
         this.ports = new PortsImpl();
@@ -123,7 +129,6 @@ public class StructureControlImpl implements StructureControl {
         return StructureComponent.mapper.get(entity).level;
     }
 
-
     public Entity entity() {
         return entity;
     }
@@ -145,7 +150,7 @@ public class StructureControlImpl implements StructureControl {
 
     @Override
     public Map<ResourceType, Long> resources() {
-        return structureSystem.resourcesOf(entity);
+        return resources.get();
     }
 
     @Override
