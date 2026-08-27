@@ -11,9 +11,9 @@ import com.mixfa.freq_wars.api.model.logic.Terminators;
 
 public class ProcessorImpl implements Structure {
     private static final ResourceTokenStream stream = ResourceTokenStream.Builder.builder()
-            .modify(Modificators.logger())
-            .terminate(Terminators.putToStorage())
+            .modify(Modificators.condition(((t, ctx) -> ctx.isSelfReceived()), Terminators.balancingSender(), Terminators.putToStorage()))
             .build();
+            
     static {
         GameCtx.instance().registerCreator("ProcessorImpl",
                 (StructureControl a, ResourceProcessingUnit b) -> new ProcessorImpl());
@@ -23,7 +23,7 @@ public class ProcessorImpl implements Structure {
     public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet,
             StructureControl source, long flags) {
         if (packet instanceof ResourceToken rt)
-            stream.start(rt, structureControl);
+            stream.start(rt, structureControl, source);
         return PacketReceivedResult.PROCESSED;
     }
 

@@ -61,7 +61,7 @@ public class CodeExecutionSystem extends LogicEntitySystem {
                     config.bundledPlugins.enableCors(cors -> cors.addRule(CorsPluginConfig.CorsRule::anyHost));
                     configureWebSocket(config);
                     configreCompletions(config);
-                }).start(8080)        ;
+                }).start(8080);
             });
 
             scope.join();
@@ -246,10 +246,10 @@ public class CodeExecutionSystem extends LogicEntitySystem {
                 Class<?> clazz = jshellClassLoader.loadClass(altFqcn);
                 java.lang.invoke.MethodHandles.lookup().ensureInitialized(clazz);
             } catch (Exception ex) {
-                throw new RuntimeException("Не удалось загрузить класс из JShell: " + snippet.name(), ex);
+                webSocketLogger.logException(ex);
             }
         } catch (Exception e) {
-            throw new RuntimeException("Ошибка инициализации static-блока для " + snippet.name(), e);
+            webSocketLogger.logException(e);
         }
     }
 

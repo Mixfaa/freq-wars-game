@@ -61,7 +61,6 @@ public class StructureSystem extends EntitySystem implements EntityListener {
     }
 
     private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, StructureControlImpl source, long flags) {
-
         var result = inventoryComponent.impl.onPacketReceived(
                 inventoryComponent.structControl,
                 packet,

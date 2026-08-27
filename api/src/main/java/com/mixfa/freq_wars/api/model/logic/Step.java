@@ -2,7 +2,6 @@ package com.mixfa.freq_wars.api.model.logic;
 
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 
-import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
 
@@ -39,13 +38,12 @@ public interface Step<Input extends NetworkPacket, Output extends NetworkPacket>
         }
     }
 
-    record TerminateStep<Input extends NetworkPacket>(
-            BiConsumer<Input, Context> terminator
-    ) implements Step<Input, NetworkPacket> {
+    record TerminateStep<Input extends NetworkPacket, Output extends NetworkPacket>(
+            BiFunction<Input, Context, Output> terminator
+    ) implements Step<Input, Output> {
         @Override
-        public NetworkPacket process(Input input, Context ctx) {
-            terminator.accept(input, ctx);
-            return null;
+        public Output process(Input input, Context ctx) {
+            return terminator.apply(input, ctx);
         }
     }
 

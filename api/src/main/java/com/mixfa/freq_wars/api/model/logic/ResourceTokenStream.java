@@ -82,7 +82,7 @@ public interface ResourceTokenStream {
 
     record ResourceTokenStreamImpl(List<Step> steps) implements ResourceTokenStream {
         @Override
-        public PacketReceivedResult start(ResourceToken token, StructureControl structureControl) {
+        public PacketReceivedResult start(ResourceToken token, StructureControl structureControl, StructureControl source) {
 
             var tempSink = new ArrayList<ResourceToken>();
             var sink = new ArrayList<ResourceToken>();
@@ -91,7 +91,7 @@ public interface ResourceTokenStream {
             var ctx = new Context.ContextImpl(structureControl, (packet -> {
                 if (packet instanceof ResourceToken rt)
                     tempSink.add(rt);
-            }));
+            }), structureControl == source);
 
             for (Step step : steps) {
                 for (ResourceToken resourceToken : sink)
@@ -106,5 +106,5 @@ public interface ResourceTokenStream {
         }
     }
 
-    PacketReceivedResult start(ResourceToken token, StructureControl structureControl);
+    PacketReceivedResult start(ResourceToken token, StructureControl structureControl, StructureControl source);
 }

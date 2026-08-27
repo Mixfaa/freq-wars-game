@@ -8,8 +8,10 @@ import java.util.function.Consumer;
 public interface Context {
     StructureControl control();
 
+    boolean isSelfReceived();
+
     Consumer<NetworkPacket> sink();
 
-    record ContextImpl(StructureControl control, Consumer<NetworkPacket> sink) implements Context {
+    record ContextImpl(StructureControl control, Consumer<NetworkPacket> sink, boolean isSelfReceived) implements Context {
     }
 }

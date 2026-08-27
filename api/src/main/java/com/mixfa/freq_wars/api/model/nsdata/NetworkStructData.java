@@ -26,7 +26,8 @@ public interface NetworkStructData {
         LIST(ListData::new),
         RESOURCE(NetworkStructData.ResourceData::new),
         STRING(StringData::new),
-        CONNECTIONS(ConnectionSelectData::new);
+        CONNECTIONS(ConnectionSelectData::new),
+        BALANCING(BalancingData::new);
 
         public final Function<String, NetworkStructData> creator;
     }

@@ -15,9 +15,10 @@ public interface PacketStream<OriginalInput extends NetworkPacket, CurrentOutput
 
     <T extends NetworkPacket> PacketStream<OriginalInput, T> modify(BiFunction<CurrentOutput, Context, T> modifier);
 
-    PacketStream<OriginalInput, NetworkPacket> terminate(BiConsumer<CurrentOutput, Context> terminator);
+    <T extends NetworkPacket> PacketStream<OriginalInput, T> terminate(BiFunction<CurrentOutput, Context, T> modifier);
 
-    PacketReceivedResult start(OriginalInput packet, StructureControl control);
+
+    PacketReceivedResult start(OriginalInput packet, StructureControl control, StructureControl source);
 
     static PacketStream<NetworkPacket, NetworkPacket> start() {
         return new ResourceTokenStreamV3Impl<>((packet, ctx) -> packet);
@@ -50,14 +51,15 @@ public interface PacketStream<OriginalInput extends NetworkPacket, CurrentOutput
         }
 
         @Override
-        public PacketStream<In, NetworkPacket> terminate(BiConsumer<Out, Context> terminator) {
+        public <T extends NetworkPacket> PacketStream<In, T> terminate(BiFunction<Out, Context, T> terminator) {
             return append(new Step.TerminateStep<>(terminator));
         }
 
         @Override
-        public PacketReceivedResult start(In packet, StructureControl control) {
-            var result = pipeline.process(packet, new Context.ContextImpl(control, _ -> {}));
-            return result == null ?  PacketReceivedResult.PROCESSED : PacketReceivedResult.SKIPPED;
+        public PacketReceivedResult start(In packet, StructureControl control, StructureControl source) {
+            var result = pipeline.process(packet, new Context.ContextImpl(control, _ -> {
+            }, control == source));
+            return result == null ? PacketReceivedResult.PROCESSED : PacketReceivedResult.SKIPPED;
         }
     }
 }
