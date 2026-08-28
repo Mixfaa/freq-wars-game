@@ -25,7 +25,7 @@ public class HealthSystem extends LogicIteratingSystem {
     }
 
     @Override
-    protected void processEntity(Entity entity, float deltaTime) {
+    public void processEntityLogic(Entity entity, float deltaTime) {
         var isEnemy = Flags.isEnemy(entity);
         var healingCmp = HealingComponent.mapper.get(entity);
         var posCmp = PositionComponent.mapper.get(entity);

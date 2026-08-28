@@ -3,14 +3,17 @@ package com.mixfa.freq_wars.internal.logic.core.impl;
 
 import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.nsdata.PortObjectMap;
 import com.mixfa.freq_wars.internal.logic.core.StructureFactory;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
+import com.mixfa.freq_wars.internal.logic.core.shared.PortObjectMapImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.task.TaskSystem;
 import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -24,6 +27,7 @@ public class GameImpl implements Game {
     private final ResourceProcessingSystem resourceProcessingSystem;
     private final TaskSystem taskSystem;
     private final WorkloadProviderImpl workloadProvider;
+    private final NetworkModel networkModel;
     private final Queue<Runnable> tasks = new LinkedList<>();
 
 
@@ -34,6 +38,7 @@ public class GameImpl implements Game {
         resourceProcessingSystem = eng.getSystem(ResourceProcessingSystem.class);
         taskSystem = eng.getSystem(TaskSystem.class);
         workloadProvider = eng.getSystem(WorkloadProviderImpl.class);
+        networkModel = eng.getSystem(NetworkModel.class);
     }
 
     @Override
@@ -166,6 +171,11 @@ public class GameImpl implements Game {
     @Override
     public void registerCreator(String name, StructureCreators.Jammer<?> jammerCreator) {
         StructureImplOptions.registerCreator(name, jammerCreator);
+    }
+
+    @Override
+    public <T> PortObjectMap<T> createPortObjectMap(int structId) {
+        return networkModel.createPortObjectMap(structId);
     }
 
     public void onTick(float deltaTime) {

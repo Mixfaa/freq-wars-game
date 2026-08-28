@@ -11,13 +11,14 @@ public class BalancingMiner implements Structure {
     private static final PacketStream<NetworkPacket, ?> stream = PacketStream.start()
             .cast(ResourceToken.class)
             .terminate(Terminators.balancingSender());
-
+        
+                
     public BalancingMiner(StructureControl structureControl) {
 
     }
 
     static {
-        GameCtx.instance().registerCreator("MinerImpl1", BalancingMiner::new);
+        GameCtx.instance().registerCreator("BalancingMiner", BalancingMiner::new);
     }
 
     @Override

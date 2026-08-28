@@ -104,7 +104,7 @@ public class MovingSystem extends LogicIteratingSystem {
     }
 
     @Override
-    protected void processEntity(Entity entity, float deltaTime) {
+    public void processEntityLogic(Entity entity, float deltaTime) {
         var positionComp = PositionComponent.mapper.get(entity);
         var movableComp = MovableComponent.mapper.get(entity);
         if (movableComp.targetReached)

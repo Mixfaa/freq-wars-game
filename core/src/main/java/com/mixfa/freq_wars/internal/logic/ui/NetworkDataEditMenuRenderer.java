@@ -37,7 +37,7 @@ public final class NetworkDataEditMenuRenderer {
         ImGui.combo("Data object type", newDataType, dataTypeNames);
         if (ImGui.button("Add data object")) {
             var type = dataTypes[newDataType.get()];
-            var nsData = type.creator.apply(newDataNameField.get());
+            var nsData = type.creator.apply(newDataNameField.get(), structControl.id());
 
             structControl.data().add(nsData);
         }
@@ -104,12 +104,17 @@ public final class NetworkDataEditMenuRenderer {
                             var balanceMap = entry.getValue();
 
                             if (ImGui.treeNode(resourceType.name())) {
-                                for (StructureControlImpl port : ports) {
-                                    var value = balanceMap.getOrDefault(port.id(), 0f);
+
+                                for (var port : ports) {
+                                    var key = port.id();
+                                    var value = balanceMap.getOrDefault(key, 0.f);
 
                                     tempFloat.set(value);
                                     if (ImGui.inputFloat(port.name(), tempFloat))
                                         balanceMap.put(port.id(), tempFloat.get());
+                                    ImGui.sameLine();
+                                    if (ImGui.button(Utils.makeImGuiId("Delete", key)))
+                                        balanceMap.delete(key);
                                 }
 
                                 ImGui.treePop();
@@ -122,11 +127,9 @@ public final class NetworkDataEditMenuRenderer {
             }
         }
 
-
         if (!dataToDelete.isEmpty()) {
             dataToDelete.forEach(structControl.data()::remove);
             dataToDelete.clear();
         }
-
     }
 }

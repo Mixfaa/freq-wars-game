@@ -3,14 +3,14 @@ package com.mixfa.freq_wars.api.model.impls;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.Structure;
+import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.control.JammerControlUnit;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
+import com.mixfa.freq_wars.api.model.control.radar.RadarControlUnit;
 import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
-import com.mixfa.freq_wars.api.model.logic.PacketStream;
-import com.mixfa.freq_wars.api.model.logic.Terminators;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 public final class DefaultImpl {
@@ -24,10 +24,31 @@ public final class DefaultImpl {
         instance.registerCreator("On demand router", OnDemandRouter::new);
         instance.registerCreator("Nop router", _ -> new NopRouter());
         instance.registerCreator("Simple Jammer", SimpleJammer::new);
+        instance.registerCreator("Radar broadcaster", RadarBroadcaster::new);
     }
 
     public static void init() {
 
+    }
+
+    private static class RadarBroadcaster implements Structure {
+        public RadarBroadcaster(StructureControl control, RadarControlUnit radarControlUnit) {
+        }
+
+        @Override
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
+            if (!(packet instanceof RadarEvent)) {
+                for (StructureControl port : structureControl.ports()) {
+                    if (port.structureType() != StructureType.JAMMER)
+                        continue;
+
+                    structureControl.send(port, packet, flags);
+                }
+                return PacketReceivedResult.PROCESSED;
+            }
+
+            return PacketReceivedResult.SKIPPED;
+        }
     }
 
     private static class CircularRouterImpl implements Structure {

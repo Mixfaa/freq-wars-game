@@ -8,6 +8,7 @@ import com.esotericsoftware.kryo.io.Output;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.impl.PortsImpl;
+import com.mixfa.freq_wars.internal.logic.core.shared.PortObjectMapImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
@@ -37,7 +38,8 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
     public StructureControlImpl read(Kryo kryo, Input input, Class<? extends StructureControlImpl> type) {
         var serializationSupport = SerializationSupport.instance;
 
-        var ent = serializationSupport.findById(input.readInt());
+        var entityId = input.readInt();
+        var ent = serializationSupport.findById(entityId);
         assert ent != null;
 
         var structureCmp = StructureComponent.mapper.get(ent);
@@ -52,6 +54,11 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         var y = input.readInt();
 
         var data = (Set<NetworkStructData>) kryo.readClassAndObject(input);
+
+        for (NetworkStructData datum : data)
+            if (datum instanceof NetworkStructData.BalancingData balancingData)
+                balancingData.getTable().values().forEach(table -> networkModel.onPortObjectMapDeserialized(entityId, (PortObjectMapImpl<?>) table));
+            
 
         var size = input.readInt();
         var entities = new Entity[size];

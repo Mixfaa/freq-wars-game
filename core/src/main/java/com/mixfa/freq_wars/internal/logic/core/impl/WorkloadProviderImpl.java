@@ -85,7 +85,7 @@ public class WorkloadProviderImpl extends LogicIteratingSystem implements Worklo
     }
 
     @Override
-    protected void processEntity(Entity entity, float deltaTime) {
+    public void processEntityLogic(Entity entity, float deltaTime) {
         var id = Flags.extractId(entity.flags);
 
         var processorCmp = ResourceProcessorComponent.mapper.get(entity);

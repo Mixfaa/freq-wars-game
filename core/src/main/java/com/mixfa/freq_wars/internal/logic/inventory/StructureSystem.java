@@ -1,9 +1,9 @@
 package com.mixfa.freq_wars.internal.logic.inventory;
 
-import com.badlogic.ashley.core.*;
+import com.badlogic.ashley.core.Entity;
+import com.badlogic.ashley.core.EntitySystem;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -13,19 +13,15 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
-import java.util.Collections;
 import java.util.Map;
 
-public class StructureSystem extends EntitySystem implements EntityListener {
-    private final NetworkModel networkModel;
+public class StructureSystem extends EntitySystem {
     private final MapSystem mapSystem;
-    private static final Family family = Family.all(StructureComponent.class).get();
 
-    public StructureSystem(NetworkModel networkModel, MapSystem mapSystem, StructureUpdateSystem structureUpdate) {
-        this.networkModel = networkModel;
+    public StructureSystem(MapSystem mapSystem, StructureUpdateSystem structureUpdate) {
+
         this.mapSystem = mapSystem;
 
         structureUpdate.registerUpdater(
@@ -37,10 +33,6 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         );
     }
 
-    @Override
-    public void addedToEngine(Engine engine) {
-        engine.addEntityListener(family, this);
-    }
 
     private void upgradeStructure(Entity ent) {
         var structCmp = StructureComponent.mapper.get(ent);
@@ -55,23 +47,6 @@ public class StructureSystem extends EntitySystem implements EntityListener {
         return new StructureComponent(type, inventory, impl);
     }
 
-    public Map<ResourceType, Long> resourcesOf(Entity entity) {
-        var inventory = StructureComponent.mapper.get(entity);
-        return Collections.unmodifiableMap(inventory.resources);
-    }
-
-    private void onResourceReceived(StructureComponent inventoryComponent, NetworkPacket packet, StructureControlImpl source, long flags) {
-        var result = inventoryComponent.impl.onPacketReceived(
-                inventoryComponent.structControl,
-                packet,
-                source,
-                flags
-        );
-
-        if (result == PacketReceivedResult.SKIPPED && packet instanceof ResourceToken token)
-            inventoryComponent.structControl.putToken(token);
-    }
-
     public void putUnsafe(ResourceType type, long amount, Entity entity) {
         if (!StructureComponent.mapper.has(entity))
             throw new GameException("Inventory not found for entity: " + entity);
@@ -83,7 +58,7 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
     public void sendUnsafe(Entity target, NetworkPacket packet, StructureControlImpl source, long flags) {
         var inventory = StructureComponent.mapper.get(target);
-        onResourceReceived(inventory, packet, source, flags);
+        inventory.structControl.receive(source, packet, flags);
     }
 
     public void tryTakeUnsafe(ResourceType type, long amount, Entity entity) {
@@ -178,17 +153,6 @@ public class StructureSystem extends EntitySystem implements EntityListener {
 
         token.consume();
         inventory.resources.merge(token.resourceType(), token.amount(), Long::sum);
-    }
-
-    @Override
-    public void entityAdded(Entity entity) {
-
-    }
-
-    @Override
-    public void entityRemoved(Entity entity) {
-        var structCmp = StructureComponent.mapper.get(entity);
-        networkModel.removeNode(structCmp.structControl);
     }
 
     private static boolean isTransmitter(Entity entity) {

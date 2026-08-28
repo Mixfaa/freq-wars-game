@@ -45,7 +45,7 @@ public class MinerSystem extends LogicIteratingSystem {
     private final ObjectLongHashMap<ResourceType> tempTokenTable = new ObjectLongHashMap<>();
 
     @Override
-    protected void processEntity(Entity entity, float deltaTime) {
+    public void processEntityLogic(Entity entity, float deltaTime) {
         var minerComp = MinerComponent.mapper.get(entity);
 
         var process = minerComp.timer.update();

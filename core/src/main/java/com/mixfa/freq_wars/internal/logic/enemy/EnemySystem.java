@@ -75,7 +75,7 @@ public class EnemySystem extends LogicIteratingSystem {
     }
 
     @Override
-    protected void processEntity(Entity entity, float deltaTime) {
+    public void processEntityLogic(Entity entity, float deltaTime) {
         var healthComp = HealthComponent.mapper.get(entity);
 
         if (healthComp.health == 0) {

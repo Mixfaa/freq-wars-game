@@ -17,7 +17,6 @@ public interface PacketStream<OriginalInput extends NetworkPacket, CurrentOutput
 
     <T extends NetworkPacket> PacketStream<OriginalInput, T> terminate(BiFunction<CurrentOutput, Context, T> modifier);
 
-
     PacketReceivedResult start(OriginalInput packet, StructureControl control, StructureControl source);
 
     static PacketStream<NetworkPacket, NetworkPacket> start() {

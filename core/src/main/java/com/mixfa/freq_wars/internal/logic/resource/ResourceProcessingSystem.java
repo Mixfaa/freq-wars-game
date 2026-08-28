@@ -53,7 +53,7 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
     }
 
     @Override
-    protected void processEntity(Entity entity, float deltaTime) {
+    public void processEntityLogic(Entity entity, float deltaTime) {
         var resourceProcComp = ResourceProcessorComponent.mapper.get(entity);
 
         if (!resourceProcComp.resourceProcessingUnit.isEnabled()) return;

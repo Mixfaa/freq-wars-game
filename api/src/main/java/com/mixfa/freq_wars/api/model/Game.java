@@ -1,5 +1,7 @@
 package com.mixfa.freq_wars.api.model;
 
+import com.mixfa.freq_wars.api.model.nsdata.PortObjectMap;
+
 import java.util.List;
 
 public interface Game {
@@ -44,4 +46,6 @@ public interface Game {
     void registerCreator(String name, StructureCreators.SimpleStructure<?> structureCreator);
 
     void registerCreator(String name, StructureCreators.Jammer<?> jammerCreator);
+
+    <T> PortObjectMap<T> createPortObjectMap(int structId);
 }

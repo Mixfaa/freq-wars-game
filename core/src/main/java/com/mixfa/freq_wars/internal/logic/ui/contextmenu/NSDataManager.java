@@ -200,7 +200,7 @@ public class NSDataManager implements RenderableMenu {
 
             if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || ImGui.button("Add")) {
                 if (onNewData != null)
-                    onNewData.accept(selectedDataOption.creator.apply(newObjectName.get()));
+                    onNewData.accept(selectedDataOption.creator.apply(newObjectName.get(), structCmp.structControl.id()));
                 resetAddDataMenu();
             }
 

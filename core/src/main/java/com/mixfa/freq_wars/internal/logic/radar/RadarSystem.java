@@ -83,7 +83,7 @@ public class RadarSystem extends LogicIteratingSystem {
     }
 
     @Override
-    protected void processEntity(Entity entity, float deltaTime) {
+    public void processEntityLogic(Entity entity, float deltaTime) {
         var radarCmp = RadarComponent.mapper.get(entity);
         if (!radarCmp.controlUnit.isEnabled()) return;
 
@@ -116,17 +116,7 @@ public class RadarSystem extends LogicIteratingSystem {
 
         if (targetsEvent.targets.isEmpty()) return;
 
-        var structCmp = StructureComponent.mapper.get(entity);
-
-        for (Entity port : structCmp.structControl.ports().getPorts()) {
-            if (port == null) continue;
-
-            networkModel.send(
-                    structCmp.structControl,
-                    StructureComponent.mapper.get(port).structControl,
-                    targetsEvent,
-                    0
-            );
-        }
+        var structCmp = StructureComponent.mapper.get(entity).structControl;
+        networkModel.sendInstant(structCmp, structCmp, targetsEvent, 0);
     }
 }

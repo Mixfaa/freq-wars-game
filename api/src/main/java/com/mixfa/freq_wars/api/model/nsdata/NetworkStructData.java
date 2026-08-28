@@ -1,9 +1,7 @@
 package com.mixfa.freq_wars.api.model.nsdata;
 
-import com.carrotsearch.hppc.IntFloatHashMap;
 import com.carrotsearch.hppc.IntHashSet;
 import com.mixfa.freq_wars.api.model.GameCtx;
-import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import lombok.*;
@@ -12,7 +10,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 
 public interface NetworkStructData {
     String name();
@@ -21,15 +19,15 @@ public interface NetworkStructData {
 
     @RequiredArgsConstructor
     enum DataType {
-        NUMBER(NumberData::new),
-        BOOLEAN(BooleanData::new),
-        LIST(ListData::new),
-        RESOURCE(NetworkStructData.ResourceData::new),
-        STRING(StringData::new),
-        CONNECTIONS(ConnectionSelectData::new),
+        NUMBER((name, id) -> new NumberData(name)),
+        BOOLEAN((name, id) -> new BooleanData(name)),
+        LIST((name, id) -> new ListData(name)),
+        RESOURCE((name, id) -> new ResourceData(name)),
+        STRING((name, id) -> new StringData(name)),
+        CONNECTIONS((name, id) -> new ConnectionSelectData(name)),
         BALANCING(BalancingData::new);
 
-        public final Function<String, NetworkStructData> creator;
+        public final BiFunction<String, Integer, NetworkStructData> creator;
     }
 
     @Setter
@@ -146,12 +144,15 @@ public interface NetworkStructData {
     @Getter
     @ToString
     class BalancingData extends NetworkStructDataImpl implements NetworkStructData {
-        private final Map<ResourceType, IntFloatHashMap> table = new HashMap<>() {{
-            for (ResourceType value : ResourceType.VALUES)
-                put(value, new IntFloatHashMap());
-        }};
-        public BalancingData(String name) {
+        private final Map<ResourceType, PortObjectMap<Float>> table = new HashMap<>();
+        private final int structId;
+
+        public BalancingData(String name, int structId) {
             super(name);
+            this.structId = structId;
+
+            for (ResourceType type : ResourceType.VALUES)
+                table.put(type, GameCtx.instance().createPortObjectMap(structId));
         }
     }
 }

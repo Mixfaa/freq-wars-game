@@ -7,6 +7,7 @@ import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.NetworkStructureLevel;
+import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -106,7 +107,10 @@ public class StructureControlImpl implements StructureControl {
             long flags
     ) {
         assert ports().contains(source);
-        impl().onPacketReceived(this, packet, source, flags);
+        var result = impl().onPacketReceived(this, packet, source, flags);
+
+        if (result == PacketReceivedResult.SKIPPED && packet instanceof ResourceToken token)
+            putToken(token);
     }
 
     @Override

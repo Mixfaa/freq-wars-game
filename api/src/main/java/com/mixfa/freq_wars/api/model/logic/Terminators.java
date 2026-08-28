@@ -43,40 +43,42 @@ public interface Terminators {
             var ports = structControl.ports();
 
             var balancingData = structControl.findFistDataOfClass(NetworkStructData.BalancingData.class);
-            if (balancingData == null) {
+            if (balancingData == null)
                 return token;
 
-            }
             var table = balancingData.getTable();
 
             var balancing = table.get(token.resourceType());
-            if (balancing == null) {
+            if (balancing == null)
                 return token;
-            }
 
             var initialAmount = token.amount();
+
 
             for (var cursor : balancing) {
                 var key = cursor.key;
                 var value = cursor.value;
 
-                if (value < .01f)
+                if (value < .01f || value > 1.f)
                     continue;
 
+                System.out.println(
+                        "Initial: " + initialAmount + "\n" +
+                                "Taking: " + initialAmount * value + "\n" +
+                                "Value: " + value
+                );
                 var tokenPart = token.take((long) (initialAmount * value));
 
                 var port = ports.findById(key);
                 if (port == null) {
-                    structControl.putToken(tokenPart);
+                    token.put(tokenPart);
                     continue;
                 }
 
                 structControl.send(port, tokenPart, 0);
             }
 
-            structControl.putToken(token);
-
-            return null;
+            return token;
         }
     }
 
