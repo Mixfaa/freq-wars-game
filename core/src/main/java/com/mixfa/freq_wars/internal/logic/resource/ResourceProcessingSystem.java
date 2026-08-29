@@ -21,7 +21,10 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
     private final CloudStorageSystem cloudStorageSystem;
 
     public ResourceProcessingSystem(StructureSystem structureSystem, StructureUpdateSystem structureUpdate, CloudStorageSystem cloudStorageSystem) {
-        super(Family.all(ResourceProcessorComponent.class, HealthComponent.class, StructureComponent.class,
+        super(Family.all(
+                ResourceProcessorComponent.class,
+                HealthComponent.class,
+                StructureComponent.class,
                 PositionComponent.class).get());
         this.structureSystem = structureSystem;
         this.cloudStorageSystem = cloudStorageSystem;

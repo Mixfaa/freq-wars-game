@@ -2,9 +2,9 @@ package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.gdx.Gdx;
 import com.carrotsearch.hppc.ObjectFloatHashMap;
-import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.ImVec4;
+import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
 import lombok.RequiredArgsConstructor;
@@ -17,9 +17,9 @@ public class NotificationDisplay {
 
     @RequiredArgsConstructor
     public enum Type {
-        GOOD(ImGui.colorConvertU32ToFloat4(0x39C44CFF)),
-        BAD(ImGui.colorConvertU32ToFloat4(0xD73030FF)),
-        INFO(ImGui.colorConvertU32ToFloat4(0xC0D730FF));
+        GOOD(ImGui.colorConvertU32ToFloat4(0xFF39C44C)),
+        BAD(ImGui.colorConvertU32ToFloat4(0xFF3030D7)),
+        INFO(ImGui.colorConvertU32ToFloat4(0xFF30D7C0));
 
         public final ImVec4 textColor;
     }
@@ -65,9 +65,15 @@ public class NotificationDisplay {
                     0.f, 0.f);
 
             ImGui.setNextWindowSize(windowWidth, windowHeight);
-            ImGui.begin(notification.title, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
+            var flags = ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoMove;
+            ImGui.begin(notification.title, flags);
             ImGui.separatorText(notification.title);
+            ImGui.pushStyleColor(
+                    ImGuiCol.Text,
+                    notification.type.textColor
+            );
             ImGui.textWrapped(notification.message);
+            ImGui.popStyleColor();
             ImGui.end();
 
             ++notificationCounter;

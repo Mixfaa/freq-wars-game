@@ -1,6 +1,8 @@
 package com.mixfa.freq_wars.internal.logic.core.impl;
 
+import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
+import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.WorkloadProvider;
@@ -8,16 +10,13 @@ import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
 import org.apache.commons.collections4.queue.CircularFifoQueue;
 
 import java.util.HashMap;
 import java.util.Map;
 
 
-public class WorkloadProviderImpl extends LogicIteratingSystem implements WorkloadProvider {
-
+public class WorkloadProviderImpl extends LogicIteratingSystem implements WorkloadProvider, EntityListener {
     private static final class MutableInt {
         public int value;
 
@@ -31,36 +30,45 @@ public class WorkloadProviderImpl extends LogicIteratingSystem implements Worklo
     private final Map<Integer, CircularFifoQueue<MutableInt>> structMap = new HashMap<>();
     private int tickCounter = 0;
 
+    private static final Family family = Family.all(StructureComponent.class, ResourceProcessorComponent.class).get();
+
     public WorkloadProviderImpl() {
-        super(Family.all(ResourceProcessorComponent.class).get());
+        super(family, 1000);
+    }
+
+    @Override
+    public void addedToEngine(Engine engine) {
+        engine.addEntityListener(family, this);
+        super.addedToEngine(engine);
     }
 
     @Override
     public float loadOf(int structId) {
         var queue = structMap.get(structId);
-        if (queue == null || queue.isEmpty()) return 0.0f;
+        if (queue == null || queue.size() < 2) return 0.0f;
 
-        // Берем ТЕКУЩУЮ (последнюю) заполняемую секунду (хвост очереди)
-        int currentTicks = queue.get(queue.size() - 1).value;
+        int currentTicks = queue.get(queue.size() - 2).value;
         return (float) Math.min(currentTicks, GameConstants.TICKS_PER_SECOND) / GameConstants.TICKS_PER_SECOND;
     }
 
-    @Override
-    public float[] historyOf(int structId) {
-        float[] history = new float[HISTORY_SIZE];
-        historyOf(structId, history);
-        return history;
-    }
 
     @Override
     public void historyOf(int structId, float[] history) {
         var queue = structMap.get(structId);
-        if (queue == null || queue.isEmpty()) return;
+        if (queue == null || queue.size() < 2) return;
 
-        int i = 0;
-        for (var item : queue) {
-            if (i >= history.length) break;
-            history[i++] = item.value <= 0 ? 0.0f : (float) item.value / GameConstants.TICKS_PER_SECOND;
+
+        int historyIndex = 0;
+        int queueIndex = 0;
+
+        while (historyIndex < history.length) {
+            var value = queue.get(queueIndex).value;
+            history[historyIndex] = value <= 0 ? 0.0f : (float) value / GameConstants.TICKS_PER_SECOND;
+
+            ++historyIndex;
+            var nextQueueIndex = queueIndex + 1;
+            if (nextQueueIndex != queue.size() - 1)
+                queueIndex = nextQueueIndex;
         }
     }
 
@@ -101,7 +109,14 @@ public class WorkloadProviderImpl extends LogicIteratingSystem implements Worklo
         queue.get(queue.size() - 1).value++;
     }
 
-    public void onStructureRemoved(int structId) {
-        structMap.remove(structId);
+    @Override
+    public void entityAdded(Entity entity) {
+
+    }
+
+    @Override
+    public void entityRemoved(Entity entity) {
+        var struct = StructureComponent.mapper.get(entity);
+        structMap.remove(struct.structControl.id());
     }
 }

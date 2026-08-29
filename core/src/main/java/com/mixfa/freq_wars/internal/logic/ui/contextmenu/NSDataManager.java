@@ -12,10 +12,11 @@ import imgui.ImGui;
 import imgui.flag.ImGuiChildFlags;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImDouble;
-import imgui.type.ImInt;
 import imgui.type.ImString;
 
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.Queue;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public class NSDataManager implements RenderableMenu {
@@ -60,13 +61,7 @@ public class NSDataManager implements RenderableMenu {
             ImGui.tableNextColumn();
 
             var renderTreeNode = ImGui.treeNode(Utils.makeImGuiId(data.name(), index));
-            if (data instanceof NetworkStructData.ListData listData) {
-                ImGui.sameLine();
-                if (ImGui.button(Utils.makeImGuiId("Add", index))) {
-                    showCreateMenu = true;
-                    onNewData = (nsData) -> listData.getValue().add(nsData);
-                }
-            }
+
             ImGui.sameLine();
             if (ImGui.button(Utils.makeImGuiId("Remove", index))) {
                 dataToRemove.add(data);
@@ -75,12 +70,10 @@ public class NSDataManager implements RenderableMenu {
             }
 
             if (renderTreeNode) {
-                if (data instanceof NetworkStructData.ListData listData) {
-                    renderTree(listData.getValue());
-                } else {
-                    resetSelected(data);
-                    selectedDataNameField.set(data.name());
-                }
+
+                resetSelected(data);
+                selectedDataNameField.set(data.name());
+
                 ImGui.treePop();
             }
         }
@@ -90,15 +83,7 @@ public class NSDataManager implements RenderableMenu {
     public boolean render() {
         while (!dataToRemove.isEmpty()) {
             var data = dataToRemove.poll();
-            if (!structCmp.structControl.data().remove(data)) {
-                for (NetworkStructData entry : structCmp.structControl.data()) {
-                    if (!(entry instanceof NetworkStructData.ListData listData))
-                        continue;
-
-                    if (listData.getValue().remove(data))
-                        break;
-                }
-            }
+            structCmp.structControl.data().remove(data);
         }
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
@@ -152,8 +137,7 @@ public class NSDataManager implements RenderableMenu {
                     ImGui.text("Consuming resources:");
 
                     for (ResourceType value : ResourceType.VALUES) {
-                        if (ImGui.checkbox(value.name(), resourcedata.getResourceTypes().contains(value)))
-                        {
+                        if (ImGui.checkbox(value.name(), resourcedata.getResourceTypes().contains(value))) {
                             if (resourcedata.getResourceTypes().contains(value))
                                 resourcedata.getResourceTypes().remove(value);
                             else

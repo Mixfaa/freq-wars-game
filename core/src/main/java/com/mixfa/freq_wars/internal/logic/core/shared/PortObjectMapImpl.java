@@ -46,4 +46,13 @@ public class PortObjectMapImpl<T> implements PortObjectMap<T>, Iterable<IntObjec
     public Iterator<IntObjectCursor<T>> iterator() {
         return map.iterator();
     }
+
+
+    @Override
+    public void copyTo(PortObjectMap<T> dst) {
+        if (dst instanceof PortObjectMapImpl<T> impl) {
+            impl.map.clear();
+            impl.map.putAll(map);
+        }
+    }
 }

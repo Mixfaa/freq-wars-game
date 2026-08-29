@@ -19,12 +19,11 @@ public interface NetworkStructData {
 
     @RequiredArgsConstructor
     enum DataType {
-        NUMBER((name, id) -> new NumberData(name)),
-        BOOLEAN((name, id) -> new BooleanData(name)),
-        LIST((name, id) -> new ListData(name)),
-        RESOURCE((name, id) -> new ResourceData(name)),
-        STRING((name, id) -> new StringData(name)),
-        CONNECTIONS((name, id) -> new ConnectionSelectData(name)),
+        NUMBER((name, _) -> new NumberData(name)),
+        BOOLEAN((name, _) -> new BooleanData(name)),
+        RESOURCE((name, _) -> new ResourceData(name)),
+        STRING((name, _) -> new StringData(name)),
+        CONNECTIONS((name, _) -> new ConnectionSelectData(name)),
         BALANCING(BalancingData::new);
 
         public final BiFunction<String, Integer, NetworkStructData> creator;
@@ -45,18 +44,24 @@ public interface NetworkStructData {
     @Getter
     @Setter
     @ToString
-    final class NumberData extends NetworkStructDataImpl implements NetworkStructData {
+    final class NumberData extends NetworkStructDataImpl implements NetworkStructData, Copyable<NumberData> {
         private Number value = 0;
 
         public NumberData(String name) {
             super(name);
+        }
+
+
+        @Override
+        public void copyTo(NumberData dst) {
+            dst.value = value;
         }
     }
 
     @Getter
     @Setter
     @ToString
-    class BooleanData extends NetworkStructDataImpl implements NetworkStructData {
+    class BooleanData extends NetworkStructDataImpl implements NetworkStructData, Copyable<BooleanData> {
         public boolean value;
 
         public BooleanData(String name) {
@@ -67,33 +72,35 @@ public interface NetworkStructData {
             super(name);
             this.value = value;
         }
-    }
 
-    @Getter
-    @ToString
-    class ListData extends NetworkStructDataImpl implements NetworkStructData {
-        private final Set<NetworkStructData> value = new HashSet<>();
-
-        public ListData(String name) {
-            super(name);
+        @Override
+        public void copyTo(BooleanData dst) {
+            dst.value = value;
         }
     }
+
 
     @Getter
     @Setter
     @ToString
-    class StringData extends NetworkStructDataImpl implements NetworkStructData {
+    class StringData extends NetworkStructDataImpl implements NetworkStructData, Copyable<StringData> {
         private String value;
 
         public StringData(String name) {
             super(name);
         }
+
+
+        @Override
+        public void copyTo(StringData dst) {
+            dst.value = value;
+        }
     }
 
     @Getter
     @Setter
     @ToString
-    class ResourceData extends NetworkStructDataImpl implements NetworkStructData {
+    class ResourceData extends NetworkStructDataImpl implements NetworkStructData, Copyable<ResourceData> {
         private Set<ResourceType> resourceTypes;
 
         public ResourceData(String name) {
@@ -104,11 +111,17 @@ public interface NetworkStructData {
             super(name);
             this.resourceTypes = new HashSet<>(resourceTypes);
         }
+
+
+        @Override
+        public void copyTo(ResourceData dst) {
+            dst.resourceTypes.addAll(resourceTypes);
+        }
     }
 
     @Getter
     @ToString
-    class ConnectionSelectData extends NetworkStructDataImpl implements NetworkStructData {
+    class ConnectionSelectData extends NetworkStructDataImpl implements NetworkStructData, Copyable<ConnectionSelectData> {
         @Setter
         private boolean isInverted = true;
         private final IntHashSet selectedConnections = new IntHashSet();
@@ -119,6 +132,14 @@ public interface NetworkStructData {
 
         public boolean isEnabled(StructureControl structure) {
             return isInverted != selectedConnections.contains(structure.id());
+        }
+
+
+        @Override
+        public void copyTo(ConnectionSelectData dst) {
+            dst.isInverted = isInverted;
+            dst.selectedConnections.clear();
+            dst.selectedConnections.addAll(selectedConnections);
         }
 
         public static final class AllEnabled extends ConnectionSelectData {
@@ -161,16 +182,20 @@ public interface NetworkStructData {
 
     @Getter
     @ToString
-    class BalancingData extends NetworkStructDataImpl implements NetworkStructData {
+    class BalancingData extends NetworkStructDataImpl implements NetworkStructData, Copyable<BalancingData> {
         private final Map<ResourceType, PortObjectMap<Float>> table = new HashMap<>();
-        private final int structId;
 
         public BalancingData(String name, int structId) {
             super(name);
-            this.structId = structId;
 
             for (ResourceType type : ResourceType.VALUES)
                 table.put(type, GameCtx.instance().createPortObjectMap(structId));
+        }
+
+        @Override
+        public void copyTo(BalancingData dst) {
+            dst.table.clear();
+            dst.table.putAll(table);
         }
     }
 }

@@ -4,6 +4,7 @@ import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
+import com.mixfa.freq_wars.internal.logic.core.shared.CopypasteBuffer;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
@@ -185,6 +186,10 @@ public class NetworkEditManipulationMenu {
         Utils.renderImGuiResourceTable("Task progress", taskComponent.progress.entrySet());
     }
 
+    private void renderCopyPasteBuffer() {
+        CopypasteBuffer.renderMenu();
+    }
+
     public void render() {
         if (ImGui.beginPopupModal("Manipulate node")) {
 
@@ -201,6 +206,11 @@ public class NetworkEditManipulationMenu {
                         case TASK_STORAGE -> renderTaskMenu();
                     }
 
+                    ImGui.endTabItem();
+                }
+
+                if (ImGui.beginTabItem("CopyPaste buffer")) {
+                    renderCopyPasteBuffer();
                     ImGui.endTabItem();
                 }
 

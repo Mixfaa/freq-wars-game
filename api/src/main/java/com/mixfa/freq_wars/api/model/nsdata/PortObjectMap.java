@@ -2,7 +2,7 @@ package com.mixfa.freq_wars.api.model.nsdata;
 
 import com.carrotsearch.hppc.cursors.IntObjectCursor;
 
-public interface PortObjectMap<T> extends Iterable<IntObjectCursor<T>> {
+public interface PortObjectMap<T> extends Iterable<IntObjectCursor<T>>, Copyable<PortObjectMap<T>> {
     T get(int structId);
 
     void put(int structId, T value);

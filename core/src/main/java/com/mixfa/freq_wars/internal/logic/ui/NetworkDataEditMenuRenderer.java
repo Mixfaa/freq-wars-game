@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.model.nsdata.Copyable;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.shared.CopypasteBuffer;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
@@ -33,7 +34,6 @@ public final class NetworkDataEditMenuRenderer {
         ImGui.textDisabled("Class:");
         ImGui.textDisabled(StructureComponent.mapper.get(structControl.entity).impl.getClass().getName());
 
-
         ImGui.inputText("New data object name", newDataNameField);
         ImGui.combo("Data object type", newDataType, dataTypeNames);
         if (ImGui.button("Add data object")) {
@@ -50,7 +50,13 @@ public final class NetworkDataEditMenuRenderer {
                 if (ImGui.button(Utils.makeImGuiId("delete data", i)))
                     dataToDelete.add(data);
 
-                CopypasteBuffer.renderImGui(data);
+                if (data instanceof Copyable<?> copyable) {
+                    ImGui.sameLine();
+                    CopypasteBuffer.renderCopy(copyable);
+                    ImGui.sameLine();
+                    CopypasteBuffer.renderPaste(copyable);
+                }
+
 
                 switch (data) {
                     case NetworkStructData.BooleanData booleanData -> {

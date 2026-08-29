@@ -228,7 +228,7 @@ public class Utils {
         sb.append(isInverted ? "disabled" : "enabled");
         sb.append(" Nodes:");
 
-        return sb.toString();
+        return sb.toString().intern();
     }
 
     public static String makeImGuiId(String prefix, int id) {
@@ -239,17 +239,7 @@ public class Utils {
         sb.append(prefix);
         sb.append(id);
 
-        return sb.toString();
-    }
-
-    public static String makeResourseString(ResourceType type, long amount) {
-        sb.delete(0, sb.length());
-
-        sb.append(type.name());
-        sb.append(": ");
-        sb.append(amount);
-
-        return sb.toString();
+        return sb.toString().intern();
     }
 
     public static String makePositionString(int x, int y) {
@@ -259,7 +249,7 @@ public class Utils {
         sb.append(" : ");
         sb.append(y);
 
-        return sb.toString();
+        return sb.toString().intern();
     }
 
     public static String makeConnectionName(StructureControlImpl node1, StructureControlImpl node2) {
@@ -268,7 +258,7 @@ public class Utils {
         sb.append(" - ");
         sb.append(node2.name());
 
-        return sb.toString();
+        return sb.toString().intern();
     }
 
     public static boolean isInWorldBounds(int x, int y) {

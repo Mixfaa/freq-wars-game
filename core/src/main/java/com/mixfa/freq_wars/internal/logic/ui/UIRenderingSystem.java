@@ -228,8 +228,8 @@ public class UIRenderingSystem extends EntitySystem {
         imGuiGlfw.newFrame();
         imGuiGl3.newFrame();
         ImGui.newFrame();
-
-        ImGui.showDemoWindow();
+//
+//        ImGui.showDemoWindow();
 
         if (!contextMenu.isOpened()) {
             if (Gdx.input.isButtonJustPressed(com.badlogic.gdx.Input.Buttons.LEFT)) {
@@ -292,7 +292,6 @@ public class UIRenderingSystem extends EntitySystem {
         }
 
         errorDisplay.update(deltaTime);
-        notificationDisplay.update(deltaTime);
         ImGui.begin("###poswindow", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
 
         TextEditor te = new TextEditor();
@@ -421,7 +420,7 @@ public class UIRenderingSystem extends EntitySystem {
         }
 
         ImGui.end();
-
+        notificationDisplay.update(deltaTime);
         ImGui.render();
         imGuiGl3.renderDrawData(ImGui.getDrawData());
     }
