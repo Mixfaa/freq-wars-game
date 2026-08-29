@@ -21,6 +21,7 @@ public record SystemsContainer(
         ResourceProcessingSystem resourceProcessingSystem,
         StructureUpdateSystem structureUpdateSystem,
         OrthographicCamera camera,
-        ErrorDisplay errorDisplay
+        ErrorDisplay errorDisplay,
+        NotificationDisplay notificationDisplay
 ) {
 }

@@ -11,6 +11,7 @@ import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.task.TaskSystem;
+import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
@@ -126,6 +127,9 @@ public class GameImpl implements Game {
     @Override
     public void createTask(int x, int y) {
         taskSystem.createRandomTask(x, y);
+        NotificationDisplay.instance.add("Hello world",
+                "i wish YouTube would recommend people this instead of benjixscarlett evil sprunki wenda song animated music video",
+                NotificationDisplay.Type.GOOD);
     }
 
     @Override

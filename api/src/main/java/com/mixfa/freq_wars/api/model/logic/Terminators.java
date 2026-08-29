@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.api.model.logic;
 
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 public interface Terminators {
@@ -9,25 +10,48 @@ public interface Terminators {
 
         @Override
         public ResourceToken apply(ResourceToken token, Context context) {
-            var selectedPorts = context.control().findFistDataOfClass(NetworkStructData.ConnectionSelectData.class);
+            var selectedPorts = context.control().findFirstDataOfClassOr(NetworkStructData.ConnectionSelectData.class, NetworkStructData.ConnectionSelectData.AllEnabled.instance);
 
             var structControl = context.control();
             var ports = structControl.ports();
 
             int size = ports.size();
-            if (size == 0) {
-                // Если нет подключенных портов, отправляем токен в дефолтный sink (например, в инвентарь или сброс)
+            if (size == 0)
                 return token;
-            }
 
-            index = index % size;
-            var targetPort = ports.get(index);
-            if (selectedPorts != null && selectedPorts.isEnabled(targetPort)) {
+            while (index < size) {
+                var targetPort = ports.get(index);
+                if (selectedPorts.isDisabled(targetPort))
+                    continue;
+
                 index = (index + 1) % size;
                 structControl.send(targetPort, token, 0);
+                return null;
             }
 
-            return null;
+            return token;
+        }
+    }
+
+    final class FirstPortSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
+        public static final FirstPortSender instance = new FirstPortSender();
+
+        private FirstPortSender() {
+        }
+
+        @Override
+        public ResourceToken apply(ResourceToken token, Context context) {
+            var ports = context.control().ports();
+            var enabledOutputs = context.control().findFirstDataOfClassOr(NetworkStructData.ConnectionSelectData.class, NetworkStructData.ConnectionSelectData.AllEnabled.instance);
+
+            for (StructureControl port : ports) {
+                if (enabledOutputs.isDisabled(port)) continue;
+
+                context.control().send(port, token, 0);
+                return null;
+            }
+
+            return token;
         }
     }
 
@@ -103,5 +127,9 @@ public interface Terminators {
 
     static BalancingSender balancingSender() {
         return BalancingSender.instance;
+    }
+
+    static FirstPortSender firstPortSender() {
+        return FirstPortSender.instance;
     }
 }

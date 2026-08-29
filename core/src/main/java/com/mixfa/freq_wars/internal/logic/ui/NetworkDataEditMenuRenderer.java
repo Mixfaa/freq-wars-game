@@ -2,6 +2,7 @@ package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
+import com.mixfa.freq_wars.internal.logic.core.shared.CopypasteBuffer;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -48,6 +49,8 @@ public final class NetworkDataEditMenuRenderer {
             if (ImGui.treeNode(Utils.makeImGuiId(data.name(), i))) {
                 if (ImGui.button(Utils.makeImGuiId("delete data", i)))
                     dataToDelete.add(data);
+
+                CopypasteBuffer.renderImGui(data);
 
                 switch (data) {
                     case NetworkStructData.BooleanData booleanData -> {

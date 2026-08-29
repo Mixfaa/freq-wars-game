@@ -45,6 +45,11 @@ public interface StructureControl  {
         return null;
     }
 
+    default <T extends NetworkStructData> T findFirstDataOfClassOr(Class<T> clazz, T defaultValue) {
+        var res = findFistDataOfClass(clazz);
+        return res == null ? defaultValue : res;
+    }
+
     default boolean containsDataOfClass(Class<? extends NetworkStructData> clazz) {
         for (NetworkStructData datum : data())
             if (datum.getClass().equals(clazz))

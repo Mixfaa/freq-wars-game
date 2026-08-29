@@ -113,7 +113,7 @@ public class NSDataManager implements RenderableMenu {
         if (dataList.isEmpty())
             ImGui.text("No data objects yet");
 
-        if (ImGui.button("Add") || Gdx.input.isKeyJustPressed(Input.Keys.N)) {
+        if (ImGui.button("Add")) {
             onNewData = nsData -> structCmp.structControl.data().add(nsData);
             showCreateMenu = true;
         }

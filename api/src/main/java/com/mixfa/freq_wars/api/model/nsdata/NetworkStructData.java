@@ -121,6 +121,24 @@ public interface NetworkStructData {
             return isInverted != selectedConnections.contains(structure.id());
         }
 
+        public static final class AllEnabled extends ConnectionSelectData {
+            public static final AllEnabled instance = new AllEnabled("all enabled");
+
+            private AllEnabled(String name) {
+                super(name);
+            }
+
+            @Override
+            public boolean isDisabled(StructureControl structure) {
+                return false;
+            }
+
+            @Override
+            public boolean isEnabled(StructureControl structure) {
+                return true;
+            }
+        }
+
         public ConnectionSelectData(String name) {
             super(name);
         }

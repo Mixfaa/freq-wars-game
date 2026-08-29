@@ -58,7 +58,6 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         for (NetworkStructData datum : data)
             if (datum instanceof NetworkStructData.BalancingData balancingData)
                 balancingData.getTable().values().forEach(table -> networkModel.onPortObjectMapDeserialized(entityId, (PortObjectMapImpl<?>) table));
-            
 
         var size = input.readInt();
         var entities = new Entity[size];

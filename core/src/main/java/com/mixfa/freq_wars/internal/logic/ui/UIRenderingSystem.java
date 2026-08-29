@@ -54,6 +54,7 @@ public class UIRenderingSystem extends EntitySystem {
 
     private final ContextMenu contextMenu = new ContextMenu();
     private final ErrorDisplay errorDisplay = new ErrorDisplay();
+    private final NotificationDisplay notificationDisplay = NotificationDisplay.instance;
 
     private class ContextMenu {
         private boolean opened = false;
@@ -113,6 +114,7 @@ public class UIRenderingSystem extends EntitySystem {
 
         public void copyCoords(int x, int y) {
             GLFW.glfwSetClipboardString(0, "%d, %d".formatted(x, y));
+            System.out.println("Copiing coords");
         }
 
         public void update(float selectionWindowX, float selectionWindowY) {
@@ -179,7 +181,6 @@ public class UIRenderingSystem extends EntitySystem {
         }
     }
 
-
     public UIRenderingSystem(
             ImGuiImplGlfw imGuiGlfw,
             ImGuiImplGl3 imGuiGl3,
@@ -207,7 +208,8 @@ public class UIRenderingSystem extends EntitySystem {
                 resourceProcessingSystem,
                 structureUpdateSystem,
                 camera,
-                errorDisplay
+                errorDisplay,
+                notificationDisplay
         );
     }
 
@@ -226,6 +228,8 @@ public class UIRenderingSystem extends EntitySystem {
         imGuiGlfw.newFrame();
         imGuiGl3.newFrame();
         ImGui.newFrame();
+
+        ImGui.showDemoWindow();
 
         if (!contextMenu.isOpened()) {
             if (Gdx.input.isButtonJustPressed(com.badlogic.gdx.Input.Buttons.LEFT)) {
@@ -288,6 +292,7 @@ public class UIRenderingSystem extends EntitySystem {
         }
 
         errorDisplay.update(deltaTime);
+        notificationDisplay.update(deltaTime);
         ImGui.begin("###poswindow", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
 
         TextEditor te = new TextEditor();

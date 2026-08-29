@@ -10,7 +10,7 @@ import com.mixfa.freq_wars.api.model.logic.Terminators;
 public class BalancingMiner implements Structure {
     private static final PacketStream<NetworkPacket, ?> stream = PacketStream.start()
             .cast(ResourceToken.class)
-            .terminate(Terminators.balancingSender());
+            .terminate(Terminators.circleSender());
         
                 
     public BalancingMiner(StructureControl structureControl) {
