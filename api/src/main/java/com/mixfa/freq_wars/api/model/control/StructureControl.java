@@ -6,11 +6,10 @@ import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public interface StructureControl  {
+public interface StructureControl {
     int id();
 
     int x();
@@ -26,7 +25,7 @@ public interface StructureControl  {
     void send(StructureControl dst, NetworkPacket packet, long flags);
 
     boolean trySendToTransmitter(NetworkPacket packet, long flags);
-    
+
     String name();
 
     StructureType structureType();
@@ -36,6 +35,10 @@ public interface StructureControl  {
     Ports<? extends StructureControl> ports();
 
     Set<NetworkStructData> data();
+
+    PacketHandlerWrapper[] packetHandlers();
+
+    PacketHandlerWrapper addPacketHandler(PacketHandler packetHandler);
 
     default <T extends NetworkStructData> T findFistDataOfClass(Class<T> clazz) {
         for (NetworkStructData datum : data())

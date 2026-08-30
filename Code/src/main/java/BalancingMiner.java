@@ -1,24 +1,23 @@
 import com.mixfa.freq_wars.api.model.GameCtx;
+import com.mixfa.freq_wars.api.model.Helper;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
+import com.mixfa.freq_wars.api.model.control.PacketHandler;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.logic.PacketStream;
 import com.mixfa.freq_wars.api.model.logic.Terminators;
 
-public class BalancingMiner implements Structure {
+public class BalancingMiner implements Structure, PacketHandler {
     private static final PacketStream<NetworkPacket, ?> stream = PacketStream.start()
             .cast(ResourceToken.class)
             .terminate(Terminators.circleSender());
-        
-                
-    public BalancingMiner(StructureControl structureControl) {
-
-    }
 
     static {
-        GameCtx.instance().registerCreator("BalancingMiner", BalancingMiner::new);
+        GameCtx.instance().registerCreator("BalancingMiner",
+                (ctrl) -> Helper.addHandlerAndReturn(ctrl, new BalancingMiner()));
+        GameCtx.instance().registerPacketHandler("BalancingMiner", (ctrl) -> new BalancingMiner());
     }
 
     @Override

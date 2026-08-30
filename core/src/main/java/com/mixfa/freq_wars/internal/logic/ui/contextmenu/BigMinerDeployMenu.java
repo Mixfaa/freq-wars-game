@@ -46,7 +46,6 @@ public class BigMinerDeployMenu implements RenderableMenu {
         if (availiableImpls.isEmpty())
             return true;
 
-
         switch (step) {
             case 0 -> {
                 option = Utils.handleContextMenuKeys(option, sideOptions.length);

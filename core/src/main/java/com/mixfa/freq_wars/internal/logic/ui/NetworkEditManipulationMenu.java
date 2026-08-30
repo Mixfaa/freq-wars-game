@@ -2,6 +2,9 @@ package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.model.control.PacketHandler;
+import com.mixfa.freq_wars.api.model.control.PacketHandlerWrapper;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
 import com.mixfa.freq_wars.internal.logic.core.shared.CopypasteBuffer;
@@ -14,6 +17,8 @@ import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.extension.implot.ImPlot;
 import imgui.type.ImString;
+
+import java.util.function.Function;
 
 
 public class NetworkEditManipulationMenu {
@@ -34,6 +39,8 @@ public class NetworkEditManipulationMenu {
 
     private final ImString nameImString = new ImString();
 
+    private static final float[] history = new float[10];
+
     public NetworkEditManipulationMenu(SystemsContainer sc, Entity entity) {
         this.sc = sc;
         this.entity = entity;
@@ -43,6 +50,74 @@ public class NetworkEditManipulationMenu {
         this.minerComponent = MinerComponent.mapper.get(entity);
         this.resourceProcessorComponent = ResourceProcessorComponent.mapper.get(entity);
         this.taskComponent = TaskComponent.mapper.get(entity);
+    }
+
+    private void renderPacketHandlerMenu() {
+        var packetHandlers = structureComponent.structControl.packetHandlers();
+
+        if (ImGui.button("Add new"))
+            ImGui.openPopup("add new packet handler");
+
+        if (ImGui.beginPopupContextItem("add new packet handler")) {
+            ImGui.separatorText("Select packet handler creator");
+
+            var packetHandlerCreators = StructureImplOptions.getPacketHandlerCreators();
+
+            for (var creatorOption : packetHandlerCreators) {
+                if (ImGui.selectable(creatorOption.text())) {
+                    var creator = (Function<StructureControl, PacketHandler>) creatorOption.creator();
+
+                    var handler = creator.apply(structureComponent.structControl);
+                    structureComponent.structControl.addPacketHandler(handler);
+                    NotificationDisplay.instance.add("Packet handler added", "Packet handler added: " + handler, NotificationDisplay.Type.INFO);
+                }
+            }
+
+            ImGui.endPopup();
+        }
+
+        var toDelete = -1;
+        for (int i = 0; i < packetHandlers.length; i++) {
+            var packetHandler = packetHandlers[i];
+
+            var handlerName = packetHandler.packetHandler.toString().intern();
+            ImGui.pushID(i);
+            ImGui.textLink(handlerName);
+            ImGui.popID();
+
+            if (ImGui.isItemActive() && !ImGui.isItemHovered()) {
+                int n_next = i + (ImGui.getMouseDragDelta(0).y < 0.0f ? -1 : 1);
+                if (n_next >= 0 && n_next < packetHandlers.length) {
+                    packetHandlers[i] = packetHandlers[n_next];
+
+                    packetHandlers[i] = packetHandlers[n_next];
+                    packetHandlers[n_next] = packetHandler;
+                    ImGui.resetMouseDragDelta();
+                }
+            }
+            ImGui.sameLine();
+            ImGui.pushID(100 + i);
+            if (ImGui.checkbox("Is enabled", packetHandler.enabled))
+                packetHandler.enabled ^= true;
+            ImGui.popID();
+
+            ImGui.sameLine();
+            ImGui.pushID(1000 + i);
+            if (ImGui.button("Delete"))
+                toDelete = i;
+            ImGui.popID();
+        }
+
+        if (toDelete != -1) {
+            var copy = new PacketHandlerWrapper[packetHandlers.length - 1];
+
+            System.arraycopy(packetHandlers, 0, copy, 0, toDelete);
+            int tailLength = packetHandlers.length - toDelete - 1;
+            if (tailLength > 0)
+                System.arraycopy(packetHandlers, toDelete + 1, copy, toDelete, tailLength);
+
+            structureComponent.structControl.packetHandlers(copy);
+        }
     }
 
     private void renderSharedMenu() {
@@ -165,7 +240,7 @@ public class NetworkEditManipulationMenu {
                 // Render a line graph
                 // (Legend Name, X-axis data, Y-axis data)
 
-                float[] history = new float[10];
+
                 GameCtx.instance().getWorkloadProvider().historyOf(Flags.extractId(entity.flags), history);
                 ImPlot.plotLine("workload", history);
 
@@ -196,6 +271,11 @@ public class NetworkEditManipulationMenu {
             if (ImGui.beginTabBar("Menus")) {
                 if (ImGui.beginTabItem("Shared")) {
                     renderSharedMenu();
+                    ImGui.endTabItem();
+                }
+
+                if (ImGui.beginTabItem("Packet handlers")) {
+                    renderPacketHandlerMenu();
                     ImGui.endTabItem();
                 }
 

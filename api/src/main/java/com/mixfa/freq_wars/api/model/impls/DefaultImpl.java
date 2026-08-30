@@ -4,11 +4,7 @@ import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureType;
-import com.mixfa.freq_wars.api.model.control.JammerControlUnit;
-import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
-import com.mixfa.freq_wars.api.model.control.radar.RadarControlUnit;
+import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
@@ -19,21 +15,21 @@ public final class DefaultImpl {
 
     static {
         var instance = GameCtx.instance();
-        instance.registerCreator("Circular router", CircularRouterImpl::new);
-        instance.registerCreator("Cloud storage router", _ -> new CloudStorageRouter());
-        instance.registerCreator("On demand router", OnDemandRouter::new);
-        instance.registerCreator("Nop router", _ -> new NopRouter());
+        instance.registerCreator("Nop creator", _ -> new NopRouter());
         instance.registerCreator("Simple Jammer", SimpleJammer::new);
-        instance.registerCreator("Radar broadcaster", RadarBroadcaster::new);
+
+        instance.registerPacketHandler("Circular router", CircularRouterImpl::new);
+        instance.registerPacketHandler("Cloud storage router", CloudStorageRouter::new);
+        instance.registerPacketHandler("On demand router", OnDemandRouter::new);
+        instance.registerPacketHandler("Radar broadcaster", RadarBroadcaster::new);
     }
 
     public static void init() {
 
     }
 
-    private static class RadarBroadcaster implements Structure {
-        public RadarBroadcaster(StructureControl control, RadarControlUnit radarControlUnit) {
-        }
+    private static class RadarBroadcaster implements PacketHandler {
+        public RadarBroadcaster(StructureControl structureControl) {}
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
@@ -51,7 +47,7 @@ public final class DefaultImpl {
         }
     }
 
-    private static class CircularRouterImpl implements Structure {
+    private static class CircularRouterImpl implements PacketHandler {
         private final NetworkStructData.ConnectionSelectData enabledOutputs;
 
         public CircularRouterImpl(StructureControl structControl) {
@@ -93,7 +89,9 @@ public final class DefaultImpl {
         }
     }
 
-    private static class CloudStorageRouter implements Structure {
+    private static class CloudStorageRouter implements PacketHandler {
+        public CloudStorageRouter(StructureControl structControl) {}
+
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
             if (!(packet instanceof ResourceToken token))
@@ -115,7 +113,7 @@ public final class DefaultImpl {
         }
     }
 
-    private static class OnDemandRouter implements Structure {
+    private static class OnDemandRouter implements PacketHandler {
         private final NetworkStructData.ConnectionSelectData enabledOutputs;
         private int lastUsedPortIndex = -1;
 
@@ -160,15 +158,14 @@ public final class DefaultImpl {
         }
     }
 
-    private static class NopRouter implements Structure {
-
+    private static class NopRouter implements Structure, PacketHandler {
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
             return PacketReceivedResult.SKIPPED;
         }
     }
 
-    private static class SimpleJammer implements Structure {
+    private static class SimpleJammer implements Structure,PacketHandler {
         private final JammerControlUnit jcu;
 
         private SimpleJammer(StructureControl structureControl, JammerControlUnit jcu) {

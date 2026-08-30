@@ -90,7 +90,6 @@ public interface NetworkStructData {
             super(name);
         }
 
-
         @Override
         public void copyTo(StringData dst) {
             dst.value = value;
@@ -126,6 +125,12 @@ public interface NetworkStructData {
         private boolean isInverted = true;
         private final IntHashSet selectedConnections = new IntHashSet();
 
+        public ConnectionSelectData(String name) {
+            super(name);
+        }
+
+
+
         public boolean isDisabled(StructureControl structure) {
             return !isEnabled(structure);
         }
@@ -133,7 +138,6 @@ public interface NetworkStructData {
         public boolean isEnabled(StructureControl structure) {
             return isInverted != selectedConnections.contains(structure.id());
         }
-
 
         @Override
         public void copyTo(ConnectionSelectData dst) {
@@ -160,9 +164,7 @@ public interface NetworkStructData {
             }
         }
 
-        public ConnectionSelectData(String name) {
-            super(name);
-        }
+
     }
 
     @Getter

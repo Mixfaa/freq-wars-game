@@ -16,11 +16,13 @@ public final class CopypasteBuffer {
     }
 
     public static void renderCopy(Copyable<?> object) {
-        if (ImGui.button(Utils.makeImGuiId("Copy object!", object.hashCode()))) {
+        ImGui.pushID(object.hashCode());
+        if (ImGui.button("Copy object!")) {
             storage.put(object.toString(), object);
             NotificationDisplay.instance
                     .add("Object copied!", String.format("Object: %s copied to buffer", object), NotificationDisplay.Type.INFO);
         }
+        ImGui.popID();
     }
 
     public static void renderMenu() {
@@ -44,16 +46,20 @@ public final class CopypasteBuffer {
             ImGui.tableSetColumnIndex(1);
             ImGui.text(object.getClass().getSimpleName());
             ImGui.tableSetColumnIndex(2);
-            if (ImGui.button(Utils.makeImGuiId("Delete", name.hashCode() + object.hashCode())))
+            ImGui.pushID(name.hashCode() + object.hashCode());
+            if (ImGui.button("Delete"))
                 iter.remove();
+            ImGui.popID();
         }
 
         ImGui.endTable();
     }
 
     public static <T> void renderPaste(Copyable<T> dst) {
-        if (ImGui.button(Utils.makeImGuiId("Paste", dst.hashCode())))
+        ImGui.pushID(dst.hashCode());
+        if (ImGui.button("Paste"))
             ImGui.openPopup("Paste object");
+        ImGui.popID();
         if (ImGui.beginPopupContextItem("Paste object")) {
             ImGui.separatorText("Select object to copy from");
             for (var entry : storage.entrySet()) {

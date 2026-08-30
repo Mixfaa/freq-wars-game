@@ -1,14 +1,11 @@
 package com.mixfa.freq_wars.internal.logic.inventory;
 
 import com.badlogic.ashley.core.Entity;
+import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureType;
-import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.control.NetworkStructureLevel;
-import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
+import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.impl.PortsImpl;
@@ -32,6 +29,7 @@ public class StructureControlImpl implements StructureControl {
     public final Entity entity;
 
     private final PortsImpl ports;
+    private PacketHandlerWrapper[] packetHandlers;
     private final Set<NetworkStructData> data;
 
     private transient final LazyConstant<Map<ResourceType, Long>> resourcesUnmidifiableMap = LazyConstant.of(this::getResourcesUnmodidiableMap);
@@ -42,11 +40,11 @@ public class StructureControlImpl implements StructureControl {
     private final NetworkModel networkModel;
     private final StructureSystem structureSystem;
 
-
     public StructureControlImpl(Entity entity, NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
         this.data = new HashSet<>();
         this.ports = new PortsImpl();
+        this.packetHandlers = new PacketHandlerWrapper[0];
         this.structureSystem = structureSystem;
         this.networkModel = networkModel;
 
@@ -57,10 +55,12 @@ public class StructureControlImpl implements StructureControl {
 
     public StructureControlImpl(Entity entity,
                                 PortsImpl ports,
+                                PacketHandlerWrapper[] packetHandlers,
                                 List<NetworkStructData> data,
                                 NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
         this.data = new HashSet<>(data);
+        this.packetHandlers = Arrays.copyOf(packetHandlers, packetHandlers.length);
         this.ports = ports;
         this.structureSystem = structureSystem;
         this.networkModel = networkModel;
@@ -90,15 +90,29 @@ public class StructureControlImpl implements StructureControl {
     }
 
     @Override
+    public PacketHandlerWrapper[] packetHandlers() {
+        return packetHandlers;
+    }
+
+    @Override
+    public PacketHandlerWrapper addPacketHandler(PacketHandler packetHandler) {
+        var wrapper = new PacketHandlerWrapper(packetHandler);
+
+        var copy = new PacketHandlerWrapper[packetHandlers.length + 1];
+        System.arraycopy(packetHandlers, 0, copy, 0, packetHandlers.length);
+        copy[packetHandlers.length] = wrapper;
+
+        this.packetHandlers = copy;
+        return wrapper;
+    }
+
+
+    @Override
     public void send(StructureControl dst, NetworkPacket packet, long flags) {
         var target = Utils.castNetworkNode(dst);
 
         assert ports().contains(target);
         networkModel.send(this, target, packet, flags);
-    }
-
-    private Structure impl() {
-        return StructureComponent.mapper.get(entity).impl;
     }
 
     public void receive(
@@ -107,9 +121,22 @@ public class StructureControlImpl implements StructureControl {
             long flags
     ) {
         assert ports().contains(source);
-        var result = impl().onPacketReceived(this, packet, source, flags);
 
-        if (result == PacketReceivedResult.SKIPPED && packet instanceof ResourceToken token)
+        for (PacketHandlerWrapper packetHandler : packetHandlers) {
+            if (!packetHandler.enabled) continue;
+
+            var result = PacketReceivedResult.SKIPPED;
+            try {
+                result = packetHandler.onPacketReceived(this, packet, source, flags);
+            } catch (Exception ex) {
+                GameCtx.logger().logException(ex);
+            }
+
+            if (result == PacketReceivedResult.PROCESSED)
+                return;
+        }
+
+        if (packet instanceof ResourceToken token)
             putToken(token);
     }
 
@@ -172,5 +199,4 @@ public class StructureControlImpl implements StructureControl {
     public boolean trySendToTransmitter(NetworkPacket packet, long flags) {
         return structureSystem.trySendToTransmitter(entity, packet, flags);
     }
-
 }

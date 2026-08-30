@@ -229,7 +229,7 @@ public class UIRenderingSystem extends EntitySystem {
         imGuiGl3.newFrame();
         ImGui.newFrame();
 //
-//        ImGui.showDemoWindow();
+        ImGui.showDemoWindow();
 
         if (!contextMenu.isOpened()) {
             if (Gdx.input.isButtonJustPressed(com.badlogic.gdx.Input.Buttons.LEFT)) {

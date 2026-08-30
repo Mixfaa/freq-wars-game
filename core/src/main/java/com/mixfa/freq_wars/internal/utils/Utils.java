@@ -231,6 +231,12 @@ public class Utils {
         return sb.toString().intern();
     }
 
+    public static long makeId(String str, int id) {
+        long hashPart = (long) (str != null ? str.hashCode() : 0) << 32;
+        long idPart = id & 0xFFFFFFFFL; // Очищаем возможный знаковый битовый сдвиг для int
+        return hashPart | idPart;
+    }
+
     public static String makeImGuiId(String prefix, int id) {
         sb.setLength(0);
 

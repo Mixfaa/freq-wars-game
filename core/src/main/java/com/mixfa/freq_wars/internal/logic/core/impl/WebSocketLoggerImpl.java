@@ -16,6 +16,7 @@ public class WebSocketLoggerImpl implements Logger {
     private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
     private final PrintStream printStream = new PrintStream(baos);
 
+    @Override
     public void logException(Exception e) {
         e.printStackTrace(printStream);
         println(baos.toString());

@@ -10,6 +10,7 @@ import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
@@ -130,29 +131,29 @@ public class StructureSystem extends EntitySystem {
     public void release(ResourceToken token, Entity entity) {
         Utils.checkToken(token);
 
-        var inventory = StructureComponent.mapper.get(entity);
+        var structureCmp = StructureComponent.mapper.get(entity);
 
         var inventoryId = Flags.extractId(entity.flags);
         if (token.inventoryId() != inventoryId)
             throw new GameException("Token does not belong to this inventory");
 
         long totalSlots = 0;
-        for (Long value : inventory.resources.values())
+        for (Long value : structureCmp.resources.values())
             totalSlots += value;
 
-        if (inventory.inventoryLimit == totalSlots) {
-            GameCtx.logger().println("Resources burned: " + token);
+        if (structureCmp.inventoryLimit == totalSlots) {
+            NotificationDisplay.instance.add("Resource burned", "Resource burned: " + token, NotificationDisplay.Type.BAD);
             token.consume();
             return;
-        } else if ((token.amount() + totalSlots) > inventory.inventoryLimit) {
+        } else if ((token.amount() + totalSlots) > structureCmp.inventoryLimit) {
             // split
-            var amountToBurn = (token.amount() + totalSlots) - inventory.inventoryLimit;
+            var amountToBurn = (token.amount() + totalSlots) - structureCmp.inventoryLimit;
             token.drop(amountToBurn);
-            GameCtx.logger().println("Resources burned: " + amountToBurn);
+            NotificationDisplay.instance.add("Resource burned", "Resource burned: " + token.resourceType() + " Amount: " + amountToBurn, NotificationDisplay.Type.BAD);
         }
 
         token.consume();
-        inventory.resources.merge(token.resourceType(), token.amount(), Long::sum);
+        structureCmp.resources.merge(token.resourceType(), token.amount(), Long::sum);
     }
 
     private static boolean isTransmitter(Entity entity) {

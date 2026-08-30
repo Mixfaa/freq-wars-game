@@ -1,12 +1,16 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.mixfa.freq_wars.api.model.StructureCreators;
+import com.mixfa.freq_wars.api.model.control.PacketHandler;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.impls.DefaultImpl;
+import lombok.Getter;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 public final class StructureImplOptions {
     private StructureImplOptions() {
@@ -43,6 +47,13 @@ public final class StructureImplOptions {
             put(value, new HashSet<>());
         }
     }};
+
+    @Getter
+    private static final Set<DefaultImplOption> packetHandlerCreators = new HashSet<>();
+
+    public static void registerPacketHandlerCreator(String name, Function<StructureControl, PacketHandler> packetHandlerCreator) {
+        packetHandlerCreators.add(new DefaultImplOption(name, packetHandlerCreator));
+    }
 
     public static void registerCreator(String name, StructureCreators.SimpleStructure<?> creator) {
         var implOption = new DefaultImplOption(name, creator);

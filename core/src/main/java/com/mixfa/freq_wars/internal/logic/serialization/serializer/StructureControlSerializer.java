@@ -5,6 +5,7 @@ import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.Serializer;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
+import com.mixfa.freq_wars.api.model.control.PacketHandlerWrapper;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.impl.PortsImpl;
@@ -32,6 +33,11 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         output.writeInt(ports.size());
         for (Entity port : ports)
             output.writeInt(Flags.extractId(port.flags));
+
+        var handlers = object.packetHandlers();
+        output.writeInt(handlers.length);
+        for (PacketHandlerWrapper handler : handlers)
+            kryo.writeClassAndObject(output, handler);
     }
 
     @Override
@@ -66,10 +72,17 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
             entities[i] = serializationSupport.findById(id);
         }
 
+        var handlersSize = input.readInt();
+        var handlers = new PacketHandlerWrapper[handlersSize];
+        for (int i = 0; i < handlers.length; i++) {
+            handlers[i] = (PacketHandlerWrapper) kryo.readClassAndObject(input);
+        }
+
         var ports = new PortsImpl(entities);
 
         return new StructureControlImpl(ent,
                 ports,
+                handlers,
                 data,
                 flags, x, y, networkModel, structSystem);
     }

@@ -4,6 +4,7 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
+import com.mixfa.freq_wars.api.model.control.PacketHandler;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -13,17 +14,16 @@ import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
-import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
-
-import java.util.Collections;
-import java.util.Map;
 
 public class CloudStorageSystem extends LogicEntitySystem {
     private final Entity cloudStorageEntity;
     private final StructureSystem structureSystem;
 
-    private static final class CloudStorageStructureImpl implements Structure {
+    private static final class CloudStorageStructureImpl implements Structure, PacketHandler {
+        public CloudStorageStructureImpl(StructureControl control) {
+            control.addPacketHandler(this);
+        }
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
@@ -40,17 +40,13 @@ public class CloudStorageSystem extends LogicEntitySystem {
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));
         var inventory = new StructureControlImpl(cloudStorageEntity, networkModel, structureSystem);
-        var inventoryComp = structureSystem.createComponent(cloudStorageEntity, inventory, StructureType.CLOUD_STORAGE, new CloudStorageStructureImpl());
+        var inventoryComp = structureSystem.createComponent(cloudStorageEntity, inventory, StructureType.CLOUD_STORAGE, new CloudStorageStructureImpl(inventory));
         cloudStorageEntity.add(inventoryComp);
 
         cloudStorageEntity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.EVIL_CORE));
 
         for (ResourceType value : ResourceType.values())
             structureSystem.putUnsafe(value, 500, cloudStorageEntity);
-    }
-
-    public Map<ResourceType, Long> getStorage() {
-        return Collections.unmodifiableMap(StructureComponent.mapper.get(cloudStorageEntity).resources);
     }
 
     @Override

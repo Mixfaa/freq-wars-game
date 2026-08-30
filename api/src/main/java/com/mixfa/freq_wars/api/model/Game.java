@@ -1,8 +1,11 @@
 package com.mixfa.freq_wars.api.model;
 
+import com.mixfa.freq_wars.api.model.control.PacketHandler;
+import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.nsdata.PortObjectMap;
 
 import java.util.List;
+import java.util.function.Function;
 
 public interface Game {
     void putToCloudStorage(ResourceToken ot);
@@ -46,6 +49,8 @@ public interface Game {
     void registerCreator(String name, StructureCreators.SimpleStructure<?> structureCreator);
 
     void registerCreator(String name, StructureCreators.Jammer<?> jammerCreator);
+
+    void registerPacketHandler(String name, Function<StructureControl, PacketHandler> packetHandlerCreator);
 
     <T> PortObjectMap<T> createPortObjectMap(int structId);
 }
