@@ -36,6 +36,7 @@ public class TokenTable {
     private final LongStack consumedTokensIds = new LongStack();
 
     public ResourceToken createToken(ResourceType resourceType, int inventoryId, long amount) {
+        assert amount > 0;
         var id = Long.MIN_VALUE;
         if (!consumedTokensIds.isEmpty()) {
             id = consumedTokensIds.pop();
@@ -56,6 +57,7 @@ public class TokenTable {
     }
 
     public ResourceToken take(ResourceToken token, long amount) {
+        assert amount > 0;
         if (!(token instanceof ResourceTokenImpl(long id)))
             throw new IllegalStateException("Token must be instance of ResourceTokenImpl");
 
@@ -65,9 +67,13 @@ public class TokenTable {
         if (consumed)
             throw new GameException("Token is already consumed");
         if (tokenAmount < amount)
-            throw new GameException("Token does not have enough resources");
+            amount = tokenAmount;
 
-        setAmount(id, tokenAmount - amount);
+        var newAmount = tokenAmount - amount;
+        if (newAmount == 0)
+            setConsumed(id, true);
+        else
+            setAmount(id, newAmount);
 
         var inventoryId = getInventoryId(id);
         var resourceType = getResourceType(id);
@@ -80,6 +86,9 @@ public class TokenTable {
                 long otherTokenId
         )))
             throw new IllegalStateException("Token must be instance of ResourceTokenImpl");
+
+        if (token.resourceType() != other.resourceType())
+            throw new GameException("Token must have same resource type");
 
         if (getConsumed(tokenId) || getConsumed(otherTokenId)) throw new GameException("Token is already consumed");
 

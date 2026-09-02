@@ -1,5 +1,7 @@
 package com.mixfa.freq_wars.api.model.logic;
 
+import com.mixfa.freq_wars.api.model.GameCtx;
+import com.mixfa.freq_wars.api.model.NotificationType;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
@@ -19,16 +21,14 @@ public interface Terminators {
             if (size == 0)
                 return token;
 
-            while (index < size) {
+            for (int i = 0; i < size; i++) {
                 var targetPort = ports.get(index);
-                if (selectedPorts.isDisabled(targetPort))
-                    continue;
-
                 index = (index + 1) % size;
-                structControl.send(targetPort, token, 0);
-                return null;
+                if (!selectedPorts.isDisabled(targetPort)) {
+                    structControl.send(targetPort, token, 0);
+                    return null;
+                }
             }
-
             return token;
         }
     }
@@ -67,8 +67,10 @@ public interface Terminators {
             var ports = structControl.ports();
 
             var balancingData = structControl.findFistDataOfClass(NetworkStructData.BalancingData.class);
-            if (balancingData == null)
+            if (balancingData == null) {
+                GameCtx.instance().addNotification("Balancing data not found", "Please add balancing data to structure: " + structControl.name(), NotificationType.BAD);
                 return token;
+            }
 
             var table = balancingData.getTable();
 
@@ -78,7 +80,6 @@ public interface Terminators {
 
             var initialAmount = token.amount();
 
-
             for (var cursor : balancing) {
                 var key = cursor.key;
                 var value = cursor.value;
@@ -86,11 +87,6 @@ public interface Terminators {
                 if (value < .01f || value > 1.f)
                     continue;
 
-                System.out.println(
-                        "Initial: " + initialAmount + "\n" +
-                                "Taking: " + initialAmount * value + "\n" +
-                                "Value: " + value
-                );
                 var tokenPart = token.take((long) (initialAmount * value));
 
                 var port = ports.findById(key);
@@ -102,7 +98,7 @@ public interface Terminators {
                 structControl.send(port, tokenPart, 0);
             }
 
-            return token;
+            return token.consumed() ? null : token;
         }
     }
 

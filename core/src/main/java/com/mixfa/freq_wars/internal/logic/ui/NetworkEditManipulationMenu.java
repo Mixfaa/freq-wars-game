@@ -69,7 +69,7 @@ public class NetworkEditManipulationMenu {
 
                     var handler = creator.apply(structureComponent.structControl);
                     structureComponent.structControl.addPacketHandler(handler);
-                    NotificationDisplay.instance.add("Packet handler added", "Packet handler added: " + handler, NotificationDisplay.Type.INFO);
+                    NotificationDisplay.instance.add("Packet handler added", "Packet handler added: " + handler, NotificationType.INFO);
                 }
             }
 

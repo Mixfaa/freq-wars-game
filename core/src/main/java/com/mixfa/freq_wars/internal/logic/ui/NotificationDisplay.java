@@ -1,42 +1,37 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.gdx.Gdx;
-import com.carrotsearch.hppc.ObjectFloatHashMap;
+import com.mixfa.freq_wars.api.model.NotificationType;
+import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
-import imgui.ImVec4;
 import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
-import lombok.RequiredArgsConstructor;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class NotificationDisplay {
     public static final NotificationDisplay instance = new NotificationDisplay();
-
-    @RequiredArgsConstructor
-    public enum Type {
-        GOOD(ImGui.colorConvertU32ToFloat4(0xFF39C44C)),
-        BAD(ImGui.colorConvertU32ToFloat4(0xFF3030D7)),
-        INFO(ImGui.colorConvertU32ToFloat4(0xFF30D7C0));
-
-        public final ImVec4 textColor;
-    }
-
-    public ObjectFloatHashMap<Notification> notifications = new ObjectFloatHashMap<>();
-
     public static final float DEFAULT_TIME = 3.5f;
 
-    public record Notification(String title, String message, Type type, float time) {
+    private static class MutableFloat {
+        public float value = 0.f;
     }
 
-    public void add(String title, String message, Type type) {
+    private final Map<Notification, MutableFloat> notifications = new HashMap<>();
+
+    public record Notification(String title, String message, NotificationType type, float time) {
+    }
+
+    public void add(String title, String message, NotificationType type) {
         add(new Notification(title, message, type, DEFAULT_TIME));
     }
 
     public void add(Notification notification) {
-        notifications.put(notification, 0f);
+        notifications.put(notification, new MutableFloat());
     }
 
     private final List<Notification> deleteQueue = new ArrayList<>();
@@ -50,11 +45,12 @@ public class NotificationDisplay {
 
         var windowWidth = 300;
         var windowHeight = 100;
-        for (var cursor : notifications) {
-            var notification = cursor.key;
-            cursor.value += deltaTime;
-            notifications.put(notification, cursor.value);
-            if (cursor.value >= notification.time) deleteQueue.add(notification);
+
+        for (var entry : notifications.entrySet()) {
+            var notification = entry.getKey();
+            var timer = entry.getValue();
+            timer.value += deltaTime;
+            if (timer.value >= notification.time) deleteQueue.add(notification);
 
             // render notification
 
@@ -70,7 +66,7 @@ public class NotificationDisplay {
             ImGui.separatorText(notification.title);
             ImGui.pushStyleColor(
                     ImGuiCol.Text,
-                    notification.type.textColor
+                    Utils.notificationTypeToColor(notification.type)
             );
             ImGui.textWrapped(notification.message);
             ImGui.popStyleColor();
@@ -80,7 +76,7 @@ public class NotificationDisplay {
         }
 
         if (!deleteQueue.isEmpty()) {
-            notifications.removeAll(deleteQueue::contains);
+            deleteQueue.forEach(notifications::remove);
             deleteQueue.clear();
         }
     }

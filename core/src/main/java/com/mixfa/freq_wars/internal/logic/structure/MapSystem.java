@@ -206,12 +206,10 @@ public class MapSystem extends EntitySystem implements EntityListener {
             try {
                 var result = handler.handleStructure(entity, engine, structComp, position.tilePosX(),
                         position.tilePosY());
-                switch (result) {
-                    case CONTINUE:
-                        continue;
-                    case BREAK:
-                        break;
-                }
+                if (result == StructureHandlerResult.CONTINUE)
+                    continue;
+                else if (result == StructureHandlerResult.BREAK)
+                    break;
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -238,7 +236,6 @@ public class MapSystem extends EntitySystem implements EntityListener {
     private void addRemoveEntity(Entity entity, boolean remove) {
         if (!StructureComponent.mapper.has(entity))
             return;
-
 
 
         var posComp = PositionComponent.mapper.get(entity);

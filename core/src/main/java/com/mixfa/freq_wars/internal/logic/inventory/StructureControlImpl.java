@@ -120,7 +120,7 @@ public class StructureControlImpl implements StructureControl {
             NetworkPacket packet,
             long flags
     ) {
-        assert ports().contains(source);
+        assert source == null || ports().contains(source);
 
         for (PacketHandlerWrapper packetHandler : packetHandlers) {
             if (!packetHandler.enabled) continue;

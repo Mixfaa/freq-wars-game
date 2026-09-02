@@ -44,6 +44,8 @@ public class PortsImpl implements Ports<StructureControlImpl> {
     public void connect(StructureControlImpl node) {
         if (!hasFreePorts())
             throw new GameException("No free ports");
+        if (contains(node))
+            throw new GameException("Duplicate port");
 
         ports.add(node.entity());
     }

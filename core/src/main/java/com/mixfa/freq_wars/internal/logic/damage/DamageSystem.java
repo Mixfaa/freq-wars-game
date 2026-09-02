@@ -63,7 +63,7 @@ public class DamageSystem extends LogicEntitySystem {
         for (Entity entity : entities) {
             if (!Flags.isPlayerOrEnemy(entity)) continue;
 
-            var isEnemy = Flags.isPlayerEntity(entity);
+            var isEnemy = Flags.isEnemy(entity);
 
             if (isEnemy)
                 enemies.add(entity);

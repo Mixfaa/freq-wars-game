@@ -1,13 +1,15 @@
 package com.mixfa.freq_wars.internal.logic.core.shared;
 
+import com.mixfa.freq_wars.api.model.NotificationType;
 import com.mixfa.freq_wars.api.model.nsdata.Copyable;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
-import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiTableFlags;
 
 import java.util.HashMap;
 import java.util.Map;
+
+import static com.mixfa.freq_wars.api.model.NotificationType.INFO;
 
 public final class CopypasteBuffer {
     public static final Map<String, Copyable<?>> storage = new HashMap<>();
@@ -20,7 +22,7 @@ public final class CopypasteBuffer {
         if (ImGui.button("Copy object!")) {
             storage.put(object.toString(), object);
             NotificationDisplay.instance
-                    .add("Object copied!", String.format("Object: %s copied to buffer", object), NotificationDisplay.Type.INFO);
+                    .add("Object copied!", String.format("Object: %s copied to buffer", object), INFO);
         }
         ImGui.popID();
     }
@@ -69,12 +71,10 @@ public final class CopypasteBuffer {
                 if (src.getClass().isInstance(dst))
                     if (ImGui.selectable(name)) {
                         src.copyTo((T) dst);
-                        NotificationDisplay.instance.add("Object pasted!", "Object pasted from buffer", NotificationDisplay.Type.INFO);
+                        NotificationDisplay.instance.add("Object pasted!", "Object pasted from buffer", NotificationType.INFO);
                     }
             }
             ImGui.endPopup();
         }
-
-
     }
 }

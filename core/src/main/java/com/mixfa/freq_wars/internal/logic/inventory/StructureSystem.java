@@ -49,12 +49,13 @@ public class StructureSystem extends EntitySystem {
     }
 
     public void putUnsafe(ResourceType type, long amount, Entity entity) {
-        if (!StructureComponent.mapper.has(entity))
+        var structCmp = StructureComponent.mapper.get(entity);
+        if (structCmp == null)
             throw new GameException("Inventory not found for entity: " + entity);
 
         var inventoryId = Flags.extractId(entity.flags);
         var token = TokenTable.getInstance().createToken(type, inventoryId, amount);
-        sendUnsafe(entity, token, null, 0);
+        sendUnsafe(entity, token, structCmp.structControl, 0);
     }
 
     public void sendUnsafe(Entity target, NetworkPacket packet, StructureControlImpl source, long flags) {
@@ -142,18 +143,18 @@ public class StructureSystem extends EntitySystem {
             totalSlots += value;
 
         if (structureCmp.inventoryLimit == totalSlots) {
-            NotificationDisplay.instance.add("Resource burned", "Resource burned: " + token, NotificationDisplay.Type.BAD);
+            NotificationDisplay.instance.add("Resource burned", "Resource burned: " + token, NotificationType.BAD);
             token.consume();
             return;
         } else if ((token.amount() + totalSlots) > structureCmp.inventoryLimit) {
             // split
             var amountToBurn = (token.amount() + totalSlots) - structureCmp.inventoryLimit;
             token.drop(amountToBurn);
-            NotificationDisplay.instance.add("Resource burned", "Resource burned: " + token.resourceType() + " Amount: " + amountToBurn, NotificationDisplay.Type.BAD);
+            NotificationDisplay.instance.add("Resource burned", "Resource burned: " + token.resourceType() + " Amount: " + amountToBurn, NotificationType.BAD);
         }
 
-        token.consume();
         structureCmp.resources.merge(token.resourceType(), token.amount(), Long::sum);
+        token.consume();
     }
 
     private static boolean isTransmitter(Entity entity) {
@@ -165,7 +166,7 @@ public class StructureSystem extends EntitySystem {
         var posCmp = PositionComponent.mapper.get(entity);
 
         var transmitters = mapSystem.findStructuresAround(
-                posCmp.tilePosX(), posCmp.tilePosX(),
+                posCmp.tilePosX(), posCmp.tilePosY(),
                 TransmitterComponent.RADIUS_TILES, true,
                 StructureSystem::isTransmitter);
 

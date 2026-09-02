@@ -1,8 +1,5 @@
 package com.mixfa.freq_wars.internal.logic.enemy;
 
-import java.util.List;
-import java.util.Random;
-
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.model.EnemyType;
@@ -20,6 +17,9 @@ import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
 
+import java.util.List;
+import java.util.Random;
+
 public class EnemySystem extends LogicIteratingSystem {
     private final AtlasManagerSystem atlasManagerSystem;
     private final MapSystem mapSystem;
@@ -33,7 +33,8 @@ public class EnemySystem extends LogicIteratingSystem {
 
     public EnemySystem(AtlasManagerSystem atlasManagerSystem, MapSystem mapSystem, HeatMapService heatMapService,
                        LogicContextSystem logicContextSystem) {
-        var family = Family.all(EnemyComponent.class,
+        var family = Family.all(
+                EnemyComponent.class,
                 PositionComponent.class,
                 MovableComponent.class,
                 DamageComponent.class,
@@ -45,9 +46,7 @@ public class EnemySystem extends LogicIteratingSystem {
         this.logicContextSystem = logicContextSystem;
     }
 
-    private void createEnemy(
-            EnemyType enemyType,
-            int x, int y) {
+    private void createEnemy(EnemyType enemyType, int x, int y) {
         var gameCoords = Utils.tileToGamePos(x, y);
         var ent = enemyFactory.createEnemyEntity(enemyType, gameCoords.x, gameCoords.y, atlasManagerSystem);
         getEngine().addEntity(ent);
@@ -61,7 +60,7 @@ public class EnemySystem extends LogicIteratingSystem {
         if (spawnTimer.update())
             enemiesToSpawn = 4;
 
-        if (enemiesToSpawn <= 0 || spawnTimer2.update())
+        if (enemiesToSpawn <= 0 || !spawnTimer2.update())
             return;
 
         --enemiesToSpawn;

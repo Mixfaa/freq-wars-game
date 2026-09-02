@@ -17,7 +17,9 @@ import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceCon
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 
 import java.util.ArrayList;
@@ -27,27 +29,9 @@ public class RadarSystem extends LogicIteratingSystem {
     private boolean isTimerTicked = false;
     private final NetworkModel networkModel;
 
-    @Getter
     @Accessors(fluent = true)
-    private static final class RadarTargetImpl implements RadarTarget, Pool.Poolable {
-        public float posX;
-        public float posY;
-        public float distance;
-
-        public RadarTargetImpl setup(float posX, float posY, float distance) {
-            this.posX = posX;
-            this.posY = posY;
-            this.distance = distance;
-            return this;
-        }
-
-        @Override
-        public void reset() {
-
-        }
+    private record RadarTargetImpl(float posX, float posY, float distance) implements RadarTarget {
     }
-
-    private final Pool<RadarTargetImpl> radarTargetPool = new DefaultPool<>(RadarTargetImpl::new);
 
     public RadarSystem(NetworkModel networkModel) {
         super(Family.all(RadarComponent.class, PositionComponent.class, ResourceConsumerComponent.class).get());
@@ -102,10 +86,9 @@ public class RadarSystem extends LogicIteratingSystem {
                 (ent) -> Flags.isEnemy(ent) && PositionComponent.mapper.has(ent) && HealthComponent.mapper.has(ent),
                 (ent, dist) -> {
                     var enemyPos = PositionComponent.mapper.get(ent);
-                    var healthCmp = HealthComponent.mapper.get(ent);
 
                     targetsEvent.targets.add(
-                            radarTargetPool.obtain().setup(
+                            new RadarTargetImpl(
                                     enemyPos.x,
                                     enemyPos.y,
                                     dist

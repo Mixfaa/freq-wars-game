@@ -42,7 +42,7 @@ public interface StructureControl {
 
     default <T extends NetworkStructData> T findFistDataOfClass(Class<T> clazz) {
         for (NetworkStructData datum : data())
-            if (datum.getClass().equals(clazz))
+            if (clazz.isInstance(datum))
                 return (T) datum;
 
         return null;
@@ -55,7 +55,7 @@ public interface StructureControl {
 
     default boolean containsDataOfClass(Class<? extends NetworkStructData> clazz) {
         for (NetworkStructData datum : data())
-            if (datum.getClass().equals(clazz))
+            if (clazz.isInstance(datum))
                 return true;
 
         return false;

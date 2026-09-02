@@ -21,6 +21,7 @@ import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import imgui.ImGui;
+import imgui.ImVec4;
 import imgui.flag.ImGuiCond;
 
 import javax.lang.model.element.ElementKind;
@@ -229,6 +230,18 @@ public class Utils {
         sb.append(" Nodes:");
 
         return sb.toString().intern();
+    }
+
+    private static final ImVec4 GOOD_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF39C44C);
+    private static final ImVec4 BAD_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF3030D7);
+    private static final ImVec4 INFO_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF30D7C0);
+
+    public static ImVec4 notificationTypeToColor(NotificationType type) {
+        return switch (type) {
+            case GOOD -> GOOD_TYPE_COLOR;
+            case BAD -> BAD_TYPE_COLOR;
+            case INFO -> INFO_TYPE_COLOR;
+        };
     }
 
     public static long makeId(String str, int id) {

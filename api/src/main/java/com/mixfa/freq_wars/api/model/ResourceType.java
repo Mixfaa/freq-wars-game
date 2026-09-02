@@ -39,6 +39,16 @@ public enum ResourceType {
         };
     }
 
+    public ResourceType uninfected() {
+        return switch (this) {
+            case INFECTED_CRYPTO_HASH -> CRYPTO_HASH;
+            case INFECTED_SEALED_IDENTITIES -> SEALED_IDENTITIES;
+            case INFECTED_EXECUTABLE_CODE ->  EXECUTABLE_CODE;
+            case INFECTED_RAW_TRAFFIC ->  RAW_TRAFFIC;
+            default -> this;
+        };
+    }
+
     public static final ResourceType[] VALUES = values();
 
     public Map<ResourceType, Long> makeCost(long cost) {

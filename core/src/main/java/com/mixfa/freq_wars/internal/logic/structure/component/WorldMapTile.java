@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceType;
 
+import java.util.Map;
 import java.util.Objects;
 
 public sealed interface WorldMapTile {
@@ -129,13 +130,15 @@ public sealed interface WorldMapTile {
 
     final class OreDeposit implements WorldMapTile, EntityContainer, EntityContainerControl {
         public Entity entity = null;
-        private static final Color[] baseColors = new Color[]{
-                new Color(0.8f, 0.2f, 0.2f, 1), // HARDWARE_SCRAP
-                new Color(0.2f, 0.2f, 0.8f, 1), // RAW_TRAFFIC
-                new Color(0.2f, 0.8f, 0.2f, 1), // EXECUTABLES
-                new Color(0.8f, 0.8f, 0.2f, 1), // CRYPTO_HASHES
-                new Color(0.8f, 0.2f, 0.8f, 1), // SEALED_IDENTITIES
-        };
+        private static final Map<ResourceType, Color> baseColors =
+                Map.of(
+                        ResourceType.HARDWARE_SCRAP, new Color(0.8f, 0.2f, 0.2f, 1),
+                        ResourceType.RAW_TRAFFIC, new Color(0.2f, 0.2f, 0.8f, 1),
+                        ResourceType.EXECUTABLE_CODE, new Color(0.2f, 0.8f, 0.2f, 1),
+                        ResourceType.CRYPTO_HASH, new Color(0.8f, 0.8f, 0.2f, 1),
+                        ResourceType.SEALED_IDENTITIES, new Color(0.8f, 0.2f, 0.8f, 1)
+                );
+
         public final ResourceType oreType;
         public final float amountSpeedMultiplier;
         private final Color color;
@@ -147,7 +150,7 @@ public sealed interface WorldMapTile {
         }
 
         private static Color calculateColor(ResourceType oreType, float amount) {
-            Color base = baseColors[oreType.ordinal()];
+            Color base = baseColors.getOrDefault(oreType.uninfected(), Color.WHITE);
             float factor = 0.3f + 0.7f * ((amount - 0.5f) / 1.5f);
             return new Color(base.r * factor, base.g * factor, base.b * factor, 1f);
         }

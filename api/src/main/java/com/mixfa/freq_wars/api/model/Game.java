@@ -52,5 +52,8 @@ public interface Game {
 
     void registerPacketHandler(String name, Function<StructureControl, PacketHandler> packetHandlerCreator);
 
+    void addNotification(String title, String message, NotificationType type);
+
+
     <T> PortObjectMap<T> createPortObjectMap(int structId);
 }

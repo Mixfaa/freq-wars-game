@@ -7,8 +7,6 @@ import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.stream.Stream;
-
 
 public record ResourceTokenImpl(long id) implements ResourceToken {
     public void checkConsumed() {
@@ -43,8 +41,14 @@ public record ResourceTokenImpl(long id) implements ResourceToken {
         if (amount <= 0) return;
 
         var currentAmount = this.amount();
-        if (currentAmount < amount)
-            TokenTable.getInstance().setAmount(id, currentAmount - amount);
+        var newAmount = currentAmount - amount;
+        if (newAmount < 0)
+        {
+            consume();
+            return;
+        }
+
+        TokenTable.getInstance().setAmount(id, newAmount);
     }
 
     @Override
