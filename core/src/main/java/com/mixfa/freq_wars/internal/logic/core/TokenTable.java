@@ -1,8 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.core;
 
 
-import com.badlogic.gdx.utils.DefaultPool;
-import com.badlogic.gdx.utils.Pool;
 import com.carrotsearch.hppc.LongStack;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceToken;
@@ -17,6 +15,14 @@ import java.lang.invoke.VarHandle;
 
 public class TokenTable {
     private static final int TOTAL_ELEMENTS = 10_000_000;
+    private static final ResourceTokenImpl[] TOKENS = new ResourceTokenImpl[TOTAL_ELEMENTS];
+
+    static {
+        for (int i = 0; i < TOKENS.length; i++)
+            TOKENS[i] = new ResourceTokenImpl(i);
+
+    }
+
     private final Arena arena = Arena.ofAuto();
 
     private final MemoryLayout elementLayout = MemoryLayout.structLayout(
@@ -37,7 +43,6 @@ public class TokenTable {
     private long idCounter = 0;
     private final LongStack consumedTokensIds = new LongStack();
 
-    private final Pool<ResourceTokenImpl> resourceTokenPool = new DefaultPool<>(() -> new ResourceTokenImpl(0));
 
     public ResourceToken createToken(ResourceType resourceType, int inventoryId, long amount) {
         assert amount > 0;
@@ -57,7 +62,7 @@ public class TokenTable {
         }
 
         setToken(id, amount, inventoryId, (char) resourceType.ordinal(), (char) 0);
-        return resourceTokenPool.obtain().setup(id);
+        return TOKENS[Math.toIntExact(id)];
     }
 
     public ResourceToken take(ResourceToken token, long amount) {
@@ -77,7 +82,7 @@ public class TokenTable {
 
         var newAmount = tokenAmount - amount;
         if (newAmount == 0)
-            setConsumed(id, true, impl);
+            setConsumed(id, true);
         else
             setAmount(id, newAmount);
 
@@ -121,14 +126,12 @@ public class TokenTable {
         amountVH.set(segment, index * layoutSize, amount);
     }
 
-    public void setConsumed(long index, boolean consumed, ResourceTokenImpl token) {
+    public void setConsumed(long index, boolean consumed) {
         consumedVH.set(segment, index * layoutSize, (char) (consumed ? 1 : 0));
 
         if (consumed)
-        {
             consumedTokensIds.push(index);
-            resourceTokenPool.free(token);
-        }
+
     }
 
     public long getAmount(long index) {
@@ -144,7 +147,7 @@ public class TokenTable {
     }
 
     public ResourceType getResourceType(long index) {
-        return ResourceType.values()[((char) resourceTypeVH.get(segment, index * layoutSize))];
+        return ResourceType.VALUES[((char) resourceTypeVH.get(segment, index * layoutSize))];
     }
 
     public boolean getConsumed(long index) {

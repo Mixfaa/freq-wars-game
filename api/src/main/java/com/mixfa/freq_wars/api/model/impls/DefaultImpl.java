@@ -170,6 +170,7 @@ public final class DefaultImpl {
 
         private SimpleJammer(StructureControl structureControl, JammerControlUnit jcu) {
             this.jcu = jcu;
+            structureControl.addPacketHandler(this);
         }
 
         @Override

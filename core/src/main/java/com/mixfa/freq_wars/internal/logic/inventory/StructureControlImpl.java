@@ -114,7 +114,7 @@ public class StructureControlImpl implements StructureControl {
         var target = Utils.castNetworkNode(dst);
 
         assert ports().contains(target);
-        log.info("Node {} sent packet {} to {}", this.name(), packet, target.name());
+//        log.info("Node {} sent packet {} to {}", this.name(), packet, target.name());
         networkModel.send(this, target, packet, flags);
     }
 
@@ -125,7 +125,7 @@ public class StructureControlImpl implements StructureControl {
     ) {
         assert source == null || ports().contains(source);
 
-        log.info("Node {} received packet {} from {}", this.name(), packet, source == null ? "null" : source.name());
+//        log.info("Node {} received packet {} from {}", this.name(), packet, source == null ? "null" : source.name());
 
         for (PacketHandlerWrapper packetHandler : packetHandlers) {
             if (!packetHandler.enabled) continue;

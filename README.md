@@ -1,3 +1,3 @@
 TODO:
-modules store
-better logic building: can be built using packet hanlders
+FIX: resource token consumed
+FIX: enemies not damaging structures` 

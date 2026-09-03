@@ -1,22 +1,14 @@
 package com.mixfa.freq_wars.internal.logic.resource;
 
 
-import com.badlogic.gdx.utils.Pool;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Objects;
 
-
-public final class ResourceTokenImpl implements ResourceToken, Pool.Poolable {
-    private long id;
-
-    public ResourceTokenImpl(long id) {
-        this.id = id;
-    }
+public record ResourceTokenImpl(long id) implements ResourceToken {
 
     public void checkConsumed() {
         if (consumed())
@@ -72,18 +64,13 @@ public final class ResourceTokenImpl implements ResourceToken, Pool.Poolable {
     @Override
     public void consume() {
         checkConsumed();
-        TokenTable.getInstance().setConsumed(id, true, this);
+        TokenTable.getInstance().setConsumed(id, true);
     }
 
     @NotNull
     @Override
     public String toString() {
         return String.format("ResourceToken[id=%d amount=%d type=%s]", id, amount(), resourceType().name());
-    }
-
-    @Override
-    public long id() {
-        return id;
     }
 
     @Override
@@ -94,18 +81,4 @@ public final class ResourceTokenImpl implements ResourceToken, Pool.Poolable {
         return this.id == that.id;
     }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
-    }
-
-    public ResourceTokenImpl setup(long id) {
-        this.id = id;
-        return this;
-    }
-
-    @Override
-    public void reset() {
-        this.id = 0;
-    }
 }
