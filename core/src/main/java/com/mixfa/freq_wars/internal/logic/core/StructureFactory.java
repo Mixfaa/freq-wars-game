@@ -94,7 +94,6 @@ public final class StructureFactory {
 
         engine.addEntity(ent);
 
-
         cloudStorageSystem.tryPayFor(StructurePrice.RADAR);
 
         return impl;

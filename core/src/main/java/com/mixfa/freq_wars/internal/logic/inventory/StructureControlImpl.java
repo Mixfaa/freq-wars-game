@@ -19,9 +19,11 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.*;
 
+@Slf4j
 @Accessors(fluent = true)
 @Setter
 @AllArgsConstructor
@@ -112,6 +114,7 @@ public class StructureControlImpl implements StructureControl {
         var target = Utils.castNetworkNode(dst);
 
         assert ports().contains(target);
+        log.info("Node {} sent packet {} to {}", this.name(), packet, target.name());
         networkModel.send(this, target, packet, flags);
     }
 
@@ -121,6 +124,8 @@ public class StructureControlImpl implements StructureControl {
             long flags
     ) {
         assert source == null || ports().contains(source);
+
+        log.info("Node {} received packet {} from {}", this.name(), packet, source == null ? "null" : source.name());
 
         for (PacketHandlerWrapper packetHandler : packetHandlers) {
             if (!packetHandler.enabled) continue;
@@ -136,8 +141,12 @@ public class StructureControlImpl implements StructureControl {
                 return;
         }
 
-        if (packet instanceof ResourceToken token)
-            putToken(token);
+        if (packet instanceof ResourceToken token && !token.consumed())
+            try {
+                putToken(token);
+            } catch (Exception e) {
+                GameCtx.logger().logException(e);
+            }
     }
 
     @Override

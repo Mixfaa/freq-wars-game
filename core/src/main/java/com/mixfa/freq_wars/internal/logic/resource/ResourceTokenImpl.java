@@ -1,14 +1,23 @@
 package com.mixfa.freq_wars.internal.logic.resource;
 
 
+import com.badlogic.gdx.utils.Pool;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Objects;
 
-public record ResourceTokenImpl(long id) implements ResourceToken {
+
+public final class ResourceTokenImpl implements ResourceToken, Pool.Poolable {
+    private long id;
+
+    public ResourceTokenImpl(long id) {
+        this.id = id;
+    }
+
     public void checkConsumed() {
         if (consumed())
             throw new GameException("Can`t use consumed token");
@@ -42,8 +51,7 @@ public record ResourceTokenImpl(long id) implements ResourceToken {
 
         var currentAmount = this.amount();
         var newAmount = currentAmount - amount;
-        if (newAmount < 0)
-        {
+        if (newAmount < 0) {
             consume();
             return;
         }
@@ -64,12 +72,40 @@ public record ResourceTokenImpl(long id) implements ResourceToken {
     @Override
     public void consume() {
         checkConsumed();
-        TokenTable.getInstance().setConsumed(id, true);
+        TokenTable.getInstance().setConsumed(id, true, this);
     }
 
     @NotNull
     @Override
     public String toString() {
         return String.format("ResourceToken[id=%d amount=%d type=%s]", id, amount(), resourceType().name());
+    }
+
+    @Override
+    public long id() {
+        return id;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (obj == this) return true;
+        if (obj == null || obj.getClass() != this.getClass()) return false;
+        var that = (ResourceTokenImpl) obj;
+        return this.id == that.id;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    public ResourceTokenImpl setup(long id) {
+        this.id = id;
+        return this;
+    }
+
+    @Override
+    public void reset() {
+        this.id = 0;
     }
 }

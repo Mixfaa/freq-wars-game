@@ -71,15 +71,6 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
             return;
         }
 
-        if (!resourceProcComp.timer.isActive()) {
-            if (!structureSystem.tryTakeMulti(resourceProcComp.conversionInputs, entity)) {
-                resourceProcComp.timer.reset();
-                return;
-            }
-
-            resourceProcComp.timer.start();
-        }
-
         if (resourceProcComp.timer.update()) {
             for (Map.Entry<ResourceType, Long> entry : resourceProcComp.conversionOutputs.entrySet()) {
                 var type = entry.getKey();
@@ -88,5 +79,13 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
             }
         }
 
+        if (!resourceProcComp.timer.isActive()) {
+            if (!structureSystem.tryTakeMulti(resourceProcComp.conversionInputs, entity)) {
+                resourceProcComp.timer.reset();
+                return;
+            }
+
+            resourceProcComp.timer.start();
+        }
     }
 }

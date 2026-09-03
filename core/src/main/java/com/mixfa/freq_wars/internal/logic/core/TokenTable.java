@@ -1,6 +1,8 @@
 package com.mixfa.freq_wars.internal.logic.core;
 
 
+import com.badlogic.gdx.utils.DefaultPool;
+import com.badlogic.gdx.utils.Pool;
 import com.carrotsearch.hppc.LongStack;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceToken;
@@ -35,6 +37,8 @@ public class TokenTable {
     private long idCounter = 0;
     private final LongStack consumedTokensIds = new LongStack();
 
+    private final Pool<ResourceTokenImpl> resourceTokenPool = new DefaultPool<>(() -> new ResourceTokenImpl(0));
+
     public ResourceToken createToken(ResourceType resourceType, int inventoryId, long amount) {
         assert amount > 0;
         var id = Long.MIN_VALUE;
@@ -53,13 +57,15 @@ public class TokenTable {
         }
 
         setToken(id, amount, inventoryId, (char) resourceType.ordinal(), (char) 0);
-        return new ResourceTokenImpl(id);
+        return resourceTokenPool.obtain().setup(id);
     }
 
     public ResourceToken take(ResourceToken token, long amount) {
         assert amount > 0;
-        if (!(token instanceof ResourceTokenImpl(long id)))
+        if (!(token instanceof ResourceTokenImpl impl))
             throw new IllegalStateException("Token must be instance of ResourceTokenImpl");
+
+        var id = impl.id();
 
         var consumed = getConsumed(id);
         var tokenAmount = getAmount(id);
@@ -71,7 +77,7 @@ public class TokenTable {
 
         var newAmount = tokenAmount - amount;
         if (newAmount == 0)
-            setConsumed(id, true);
+            setConsumed(id, true, impl);
         else
             setAmount(id, newAmount);
 
@@ -82,10 +88,11 @@ public class TokenTable {
     }
 
     public void put(ResourceToken token, ResourceToken other) {
-        if (!(token instanceof ResourceTokenImpl(long tokenId)) || !(other instanceof ResourceTokenImpl(
-                long otherTokenId
-        )))
+        if (!(token instanceof ResourceTokenImpl tokenImpl) || !(other instanceof ResourceTokenImpl otherImpl))
             throw new IllegalStateException("Token must be instance of ResourceTokenImpl");
+
+        var tokenId = tokenImpl.id();
+        var otherTokenId = otherImpl.id();
 
         if (token.resourceType() != other.resourceType())
             throw new GameException("Token must have same resource type");
@@ -114,11 +121,14 @@ public class TokenTable {
         amountVH.set(segment, index * layoutSize, amount);
     }
 
-    public void setConsumed(long index, boolean consumed) {
+    public void setConsumed(long index, boolean consumed, ResourceTokenImpl token) {
         consumedVH.set(segment, index * layoutSize, (char) (consumed ? 1 : 0));
 
         if (consumed)
+        {
             consumedTokensIds.push(index);
+            resourceTokenPool.free(token);
+        }
     }
 
     public long getAmount(long index) {
