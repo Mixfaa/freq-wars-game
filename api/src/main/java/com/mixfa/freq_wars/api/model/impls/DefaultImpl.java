@@ -33,7 +33,7 @@ public final class DefaultImpl {
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
-            if (!(packet instanceof RadarEvent)) {
+            if (packet instanceof RadarEvent) {
                 for (StructureControl port : structureControl.ports()) {
                     if (port.structureType() != StructureType.JAMMER)
                         continue;

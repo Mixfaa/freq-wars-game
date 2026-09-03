@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal;
 
 import com.badlogic.ashley.core.Engine;
+import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -22,7 +23,6 @@ import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.internal.logic.core.impl.WorkloadProviderImpl;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
-import com.mixfa.freq_wars.internal.logic.event.EventSystem;
 import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.health.HealthSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
@@ -48,6 +48,9 @@ import imgui.gl3.ImGuiImplGl3;
 import imgui.glfw.ImGuiImplGlfw;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class Main extends ApplicationAdapter {
     private ImGuiImplGlfw imGuiGlfw;
@@ -97,7 +100,6 @@ public class Main extends ApplicationAdapter {
 
         camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 
-        var eventSystem = new EventSystem();
         var networkModel = new NetworkModel();
         var groupSystem = new GroupSystem();
         var logicContextSystem = new LogicContextSystem();
@@ -131,7 +133,6 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(groupSystem);
         engine.addSystem(mapSystem);
         engine.addSystem(healthSystem);
-        engine.addSystem(eventSystem);
         engine.addSystem(enemySystem);
         engine.addSystem(movingSystem);
         engine.addSystem(damageSystem);
@@ -151,7 +152,23 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(structureUpdateSystem);
         engine.addSystem(serializationSystem);
         engine.addSystem(new WorkloadProviderImpl());
-        gameImpl = new GameImpl(engine);
+
+        var renderingSystems = new ArrayList<>(List.of(
+                engine.getSystem(EntityRenderingSystem.class),
+                engine.getSystem(RadiusRenderer.class),
+                engine.getSystem(UIRenderingSystem.class),
+                engine.getSystem(EntityRenderingSystem.class)
+        ));
+
+        gameImpl = new GameImpl(engine, (paused) -> {
+            for (EntitySystem system : engine.getSystems()) {
+                if (renderingSystems.contains(system)) continue;
+
+                system.setProcessing(paused);
+            }
+            for (EntitySystem renderingSystem : renderingSystems)
+                renderingSystem.setProcessing(paused);
+        });
         GameCtx.initialize(gameImpl, webSocketLogger);
         StructureFactory.initialize(engine);
         codeExecSystem.initVariables();
@@ -168,10 +185,8 @@ public class Main extends ApplicationAdapter {
 
         var deltaTime = Gdx.graphics.getDeltaTime();
         LogicUpdateSupport.logicDeltaTime += deltaTime;
-        if (logicTimer.update(deltaTime) > 0) {
+        if (logicTimer.update(deltaTime) > 0)
             LogicUpdateSupport.updateLogic = true;
-            gameImpl.onTick(LogicUpdateSupport.logicDeltaTime);
-        }
 
         try {
             engine.update(deltaTime);

@@ -33,6 +33,24 @@ public interface Modificators {
         }
     }
 
+    final class TakeAll implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
+        public static final TakeAll INSTANCE = new TakeAll();
+
+        @Override
+        public ResourceToken apply(ResourceToken token, Context context) {
+            var type = token.resourceType();
+
+            var ctrl = context.control();
+            var available = ctrl.resources().getOrDefault(type, 0L);
+
+            if (available != 0) {
+                token.put(ctrl.obtainToken(type, available));
+            }
+
+            return token;
+        }
+    }
+
     record Conditional(BiPredicate<ResourceToken, Context> condition,
                        BiFunctionToConsumer<ResourceToken, ResourceToken> ifTrue,
                        BiFunctionToConsumer<ResourceToken, ResourceToken> ifFalse) implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
@@ -41,7 +59,6 @@ public interface Modificators {
             var result = condition.test(token, context);
             return result ? ifTrue.apply(token, context) : ifFalse.apply(token, context);
         }
-
 
         public static Builder builder() {
             return new Builder();
@@ -88,5 +105,9 @@ public interface Modificators {
 
     static Bufferer bufferer(int limit) {
         return new Bufferer(limit);
+    }
+
+    static TakeAll takeAll() {
+        return TakeAll.INSTANCE;
     }
 }

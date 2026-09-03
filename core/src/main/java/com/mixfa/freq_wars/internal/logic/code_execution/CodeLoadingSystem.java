@@ -87,7 +87,6 @@ public class CodeLoadingSystem extends LogicEntitySystem {
                         try {
                             var data = Files.readAllBytes(p);
                             sources.add(new String(data, StandardCharsets.UTF_8));
-                            System.out.println("Code loaded: " + p.getFileName());
                         } catch (Exception e) {
                             e.printStackTrace();
                         }

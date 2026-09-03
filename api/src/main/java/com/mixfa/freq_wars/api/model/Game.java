@@ -40,8 +40,6 @@ public interface Game {
 
     WorkloadProvider getWorkloadProvider();
 
-    void addTask(Runnable task);
-
     void registerCreator(String name, StructureCreators.Radar<?> radarCreator);
 
     void registerCreator(String name, StructureCreators.Processor<?> processorCreator);
@@ -54,6 +52,9 @@ public interface Game {
 
     void addNotification(String title, String message, NotificationType type);
 
-
     <T> PortObjectMap<T> createPortObjectMap(int structId);
+
+    void pause(boolean paused);
+
+    boolean isPaused();
 }

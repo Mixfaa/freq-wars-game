@@ -53,7 +53,6 @@ public class NotificationDisplay {
             if (timer.value >= notification.time) deleteQueue.add(notification);
 
             // render notification
-
             ImGui.setNextWindowPos(
                     screenWidth - (windowWidth + 15),
                     screenHeight - (((windowHeight + 5) * notificationCounter) + 15),

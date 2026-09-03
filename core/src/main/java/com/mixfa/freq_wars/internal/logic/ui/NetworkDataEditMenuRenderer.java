@@ -119,7 +119,7 @@ public final class NetworkDataEditMenuRenderer {
                                     var value = balanceMap.getOrDefault(key, 0.f);
 
                                     tempFloat.set(value);
-                                    if (ImGui.inputFloat(port.name(), tempFloat))
+                                    if (ImGui.inputFloat(Utils.makeImGuiId(port.name(), key), tempFloat))
                                         balanceMap.put(port.id(), tempFloat.get());
                                     ImGui.sameLine();
                                     if (ImGui.button(Utils.makeImGuiId("Delete", key)))

@@ -74,6 +74,8 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
 
         var handlersSize = input.readInt();
         var handlers = new PacketHandlerWrapper[handlersSize];
+        System.out.println(kryo.getClassLoader());
+        System.out.println(kryo.getClassLoader().getClass());
         for (int i = 0; i < handlers.length; i++) {
             handlers[i] = (PacketHandlerWrapper) kryo.readClassAndObject(input);
         }

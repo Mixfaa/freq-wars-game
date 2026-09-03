@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.internal.logic.core.function.StructureFinder;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureHandler;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureHandlerResult;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
@@ -214,23 +213,6 @@ public class MapSystem extends EntitySystem implements EntityListener {
                 e.printStackTrace();
             }
         }
-    }
-
-    public Entity findStructure(StructureFinder finder) {
-        var engine = getEngine();
-        var entities = engine.getEntitiesFor(structTileFamily);
-
-        for (Entity entity : entities) {
-            var posComp = PositionComponent.mapper.get(entity);
-            var structComp = StructureComponent.mapper.get(entity);
-            try {
-                if (finder.check(entity, engine, structComp, posComp.tilePosX(), posComp.tilePosY()))
-                    return entity;
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-        return null;
     }
 
     private void addRemoveEntity(Entity entity, boolean remove) {

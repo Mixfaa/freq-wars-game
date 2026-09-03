@@ -6,12 +6,14 @@ import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.PacketHandler;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
+import com.mixfa.freq_wars.api.model.logic.Modificators;
 import com.mixfa.freq_wars.api.model.logic.PacketStream;
 import com.mixfa.freq_wars.api.model.logic.Terminators;
 
 public class BalancingMiner implements Structure, PacketHandler {
     private static final PacketStream<NetworkPacket, ?> stream = PacketStream.start()
             .cast(ResourceToken.class)
+            .modify(Modificators.takeAll())
             .terminate(Terminators.circleSender());
 
     static {

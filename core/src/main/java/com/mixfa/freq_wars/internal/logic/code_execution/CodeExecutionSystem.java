@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.code_execution;
 import com.mixfa.freq_wars.api.model.JShellObjectStore;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
+import com.mixfa.freq_wars.internal.logic.serialization.serializer.JShellNameClassResolver;
 import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
 import io.javalin.plugin.bundled.CorsPluginConfig;
@@ -16,9 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.lang.model.element.ElementKind;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.StructuredTaskScope;
 
 import static com.mixfa.freq_wars.internal.utils.Utils.toMonacoKind;
@@ -32,6 +31,12 @@ public class CodeExecutionSystem extends LogicEntitySystem {
     private final WebSocketLoggerImpl webSocketLogger;
     @Getter
     private ClassLoader classLoader;
+
+    private final Map<String, Class<?>> jshellClassToId = new HashMap<>();
+
+    public JShellNameClassResolver resolver() {
+        return new JShellNameClassResolver(classLoader, jshellClassToId);
+    }
 
     public CodeExecutionSystem(WebSocketLoggerImpl webSocketLogger) {
         this.webSocketLogger = webSocketLogger;
@@ -99,8 +104,12 @@ public class CodeExecutionSystem extends LogicEntitySystem {
             }
         }
 
-        for (var s : classesToInit)
+        for (var s : classesToInit) {
+            System.out.printf(
+                    "Loading class: %s %s\n", s.id(), s.name()
+            );
             loadAndInitializeJShellClass(s, classLoader);
+        }
         classesToInit.clear();
     }
 
@@ -229,20 +238,24 @@ public class CodeExecutionSystem extends LogicEntitySystem {
         });
     }
 
+    private static String makeJShellClassName(String id, String name) {
+        return "REPL.$JShell$" + id + "$" + name;
+    }
+
     private void loadAndInitializeJShellClass(TypeDeclSnippet snippet, ClassLoader jshellClassLoader) {
-        String fqcn = "REPL.$JShell$" + snippet.id() + "$" + snippet.name();
+        String fqcn = makeJShellClassName(snippet.id(), snippet.name());
 
         try {
             // 2. Загружаем класс через ClassLoader сессии
             Class<?> clazz = jshellClassLoader.loadClass(fqcn);
-
+            jshellClassToId.put(snippet.name(), clazz);
             // 3. ПРИНУДИТЕЛЬНО запускаем static-блок (MethodHandles гарантирует инициализацию)
             java.lang.invoke.MethodHandles.lookup().ensureInitialized(clazz);
 
         } catch (ClassNotFoundException e) {
             // Фолбэк: если JShell использовал точку вместо '$' между ID и именем
             try {
-                String altFqcn = "REPL.$JShell$" + snippet.id() + "." + snippet.name();
+                String altFqcn = makeJShellClassName(snippet.id(), snippet.name());
                 Class<?> clazz = jshellClassLoader.loadClass(altFqcn);
                 java.lang.invoke.MethodHandles.lookup().ensureInitialized(clazz);
             } catch (Exception ex) {

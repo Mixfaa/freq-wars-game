@@ -7,14 +7,11 @@ import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
 import com.esotericsoftware.kryo.util.DefaultInstantiatorStrategy;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
-import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
+import com.esotericsoftware.kryo.util.MapReferenceResolver;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.SeqIdGenerator;
-import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
-import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.component.TextureComponent;
@@ -24,7 +21,6 @@ import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.WorldGenerator;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
-import com.mixfa.freq_wars.internal.logic.task.component.TaskComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import org.objenesis.strategy.StdInstantiatorStrategy;
 
@@ -33,7 +29,7 @@ import java.io.FileOutputStream;
 import java.util.Arrays;
 
 public class SerializationSystem extends EntitySystem {
-    private final Kryo kryo = new Kryo();
+    private final Kryo kryo;
 
 
     private final MapSystem mapSystem;
@@ -41,6 +37,8 @@ public class SerializationSystem extends EntitySystem {
     public SerializationSystem(CodeExecutionSystem codeExecutionSystem, MapSystem mapSystem) {
         this.mapSystem = mapSystem;
         var classLoader = codeExecutionSystem.classLoader();
+        var classResolver = codeExecutionSystem.resolver();
+        kryo = new Kryo(classResolver, new MapReferenceResolver());
         kryo.setClassLoader(classLoader);
         kryo.setInstantiatorStrategy(new DefaultInstantiatorStrategy(new StdInstantiatorStrategy()));
         kryo.setReferences(true);
@@ -61,8 +59,6 @@ public class SerializationSystem extends EntitySystem {
         kryo.addDefaultSerializer(StructureComponent.class, new StructureComponentSerializer());
         kryo.addDefaultSerializer(StructureControlImpl.class, structControlSerializer);
         kryo.addDefaultSerializer(ResourceConsumerComponent.class, new ResourceConsumerCompSerializer());
-
-        // 5. Регистрируем явные компоненты
 
     }
 
@@ -85,7 +81,6 @@ public class SerializationSystem extends EntitySystem {
                     output.writeInt(Flags.clearFlag(entity.flags, Flags.DESERIALIZATION));
                 for (Entity entity : entities)
                     kryo.writeClassAndObject(output, entity);
-
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -98,7 +93,7 @@ public class SerializationSystem extends EntitySystem {
      * entities size
      */
 
-    public void recover(String  filepath) {
+    public void recover(String filepath) {
         restore();
         restore2(filepath);
     }
@@ -141,7 +136,6 @@ public class SerializationSystem extends EntitySystem {
                     var tile = wm[positionCmp.tilePosX()][positionCmp.tilePosY()];
                     if (tile instanceof WorldMapTile.EntityContainerControl containerControl) {
                         containerControl.set(entity);
-                        System.out.println("Entity placed");
                     }
                 }
             }

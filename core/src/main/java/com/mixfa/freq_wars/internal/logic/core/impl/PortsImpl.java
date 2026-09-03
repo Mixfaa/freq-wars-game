@@ -6,6 +6,7 @@ import com.mixfa.freq_wars.api.model.Ports;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.utils.IterableMapper;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
@@ -19,6 +20,7 @@ import java.util.List;
 public class PortsImpl implements Ports<StructureControlImpl> {
     @Getter
     private final List<Entity> ports = new ArrayList<>();
+
     private static final int MAX_PORTS = 10;
 
     public PortsImpl(Entity[] ports) {
@@ -78,21 +80,14 @@ public class PortsImpl implements Ports<StructureControlImpl> {
         return null;
     }
 
+    private transient final IterableMapper<Entity, StructureControlImpl> iterableMapper = new IterableMapper<>(
+            ports::iterator,
+            ent -> StructureComponent.mapper.get(ent).structControl
+    );
+
     @NotNull
     @Override
     public Iterator<StructureControlImpl> iterator() {
-        return new Iterator<>() {
-            private final Iterator<Entity> iterator = ports.iterator();
-
-            @Override
-            public boolean hasNext() {
-                return iterator.hasNext();
-            }
-
-            @Override
-            public StructureControlImpl next() {
-                return StructureComponent.mapper.get(iterator.next()).structControl;
-            }
-        };
+        return iterableMapper.iterator();
     }
 }

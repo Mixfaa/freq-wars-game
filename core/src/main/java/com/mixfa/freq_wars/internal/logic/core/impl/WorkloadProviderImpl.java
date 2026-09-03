@@ -75,7 +75,6 @@ public class WorkloadProviderImpl extends LogicIteratingSystem implements Worklo
     @Override
     public void processLogic(float deltaTime) {
         ++tickCounter;
-
         // Сдвиг интервала каждую 1 секунду
         if (tickCounter >= GameConstants.TICKS_PER_SECOND) {
             tickCounter = 0;
@@ -116,7 +115,6 @@ public class WorkloadProviderImpl extends LogicIteratingSystem implements Worklo
 
     @Override
     public void entityRemoved(Entity entity) {
-        var struct = StructureComponent.mapper.get(entity);
-        structMap.remove(struct.structControl.id());
+        structMap.remove(Flags.extractId(entity.flags));
     }
 }

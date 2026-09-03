@@ -108,11 +108,13 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
         transferRequestQueue.add(request);
     }
 
+    private transient final IterableMapper<Entity, StructureControlImpl> nodesIterable = new IterableMapper<>(
+            () -> getEngine().getEntitiesFor(structureComponentFamily).iterator(),
+            (ent) -> StructureComponent.mapper.get(ent).structControl
+    );
+
     public Iterable<StructureControlImpl> getNodes() {
-        return new IterableMapper<>(
-                getEngine().getEntitiesFor(structureComponentFamily),
-                (ent) -> StructureComponent.mapper.get(ent).structControl
-        );
+        return nodesIterable;
     }
 
     public void connectNodes(StructureControlImpl node1, StructureControlImpl node2) {
@@ -124,7 +126,6 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
         node1.ports().disconnect(node2);
         node2.ports().disconnect(node1);
     }
-
 
     public void onPortObjectMapDeserialized(int structId, PortObjectMapImpl<?> portObjectMap) {
         var contains = portObjectMaps.containsKey(structId);

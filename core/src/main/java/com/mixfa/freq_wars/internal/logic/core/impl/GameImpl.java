@@ -2,6 +2,7 @@ package com.mixfa.freq_wars.internal.logic.core.impl;
 
 
 import com.badlogic.ashley.core.Engine;
+import com.github.javafaker.Bool;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.PacketHandler;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class GameImpl implements Game {
@@ -31,10 +33,10 @@ public class GameImpl implements Game {
     private final TaskSystem taskSystem;
     private final WorkloadProviderImpl workloadProvider;
     private final NetworkModel networkModel;
-    private final Queue<Runnable> tasks = new LinkedList<>();
+    private transient boolean paused = false;
+    private final Consumer<Boolean> onPause;
 
-
-    public GameImpl(Engine eng) {
+    public GameImpl(Engine eng, Consumer<Boolean> onPause) {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
         mapSystem = eng.getSystem(MapSystem.class);
         structureUpdate = eng.getSystem(StructureUpdateSystem.class);
@@ -42,6 +44,18 @@ public class GameImpl implements Game {
         taskSystem = eng.getSystem(TaskSystem.class);
         workloadProvider = eng.getSystem(WorkloadProviderImpl.class);
         networkModel = eng.getSystem(NetworkModel.class);
+        this.onPause = onPause;
+    }
+
+    @Override
+    public void pause(boolean paused) {
+        this.paused = paused;
+        onPause.accept(paused);
+    }
+
+    @Override
+    public boolean isPaused() {
+        return paused;
     }
 
     @Override
@@ -152,11 +166,6 @@ public class GameImpl implements Game {
     }
 
     @Override
-    public void addTask(Runnable task) {
-        tasks.add(task);
-    }
-
-    @Override
     public void registerCreator(String name, StructureCreators.Radar<?> radarCreator) {
         StructureImplOptions.registerCreator(name, radarCreator);
     }
@@ -189,11 +198,5 @@ public class GameImpl implements Game {
     @Override
     public <T> PortObjectMap<T> createPortObjectMap(int structId) {
         return networkModel.createPortObjectMap(structId);
-    }
-
-    public void onTick(float deltaTime) {
-        while (!tasks.isEmpty()) {
-            tasks.poll().run();
-        }
     }
 }
