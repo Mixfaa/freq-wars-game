@@ -3,8 +3,8 @@ package com.mixfa.freq_wars.api.model.logic;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
+import lombok.RequiredArgsConstructor;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -80,12 +80,14 @@ public interface ResourceTokenStream {
         }
     }
 
-    record ResourceTokenStreamImpl(List<Step> steps) implements ResourceTokenStream {
+    @RequiredArgsConstructor
+    final class ResourceTokenStreamImpl implements ResourceTokenStream {
+        private final List<Step> steps;
+        private final List<ResourceToken> tempSink = new ArrayList<>();
+        private final List<ResourceToken> sink = new ArrayList<>();
+
         @Override
         public PacketReceivedResult start(ResourceToken token, StructureControl structureControl, StructureControl source) {
-
-            var tempSink = new ArrayList<ResourceToken>();
-            var sink = new ArrayList<ResourceToken>();
             sink.add(token);
 
             var ctx = new Context.ContextImpl(structureControl, (packet -> {
@@ -102,7 +104,10 @@ public interface ResourceTokenStream {
                 tempSink.clear();
             }
 
-            return sink.isEmpty() ? PacketReceivedResult.PROCESSED : PacketReceivedResult.SKIPPED;
+            var isEmpty = sink.isEmpty();
+            sink.clear();
+            tempSink.clear();
+            return isEmpty ? PacketReceivedResult.PROCESSED : PacketReceivedResult.SKIPPED;
         }
     }
 

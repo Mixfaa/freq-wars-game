@@ -9,7 +9,6 @@ import org.jetbrains.annotations.NotNull;
 
 
 public record ResourceTokenImpl(long id) implements ResourceToken {
-
     public void checkConsumed() {
         if (consumed())
             throw new GameException("Can`t use consumed token");
@@ -43,7 +42,7 @@ public record ResourceTokenImpl(long id) implements ResourceToken {
 
         var currentAmount = this.amount();
         var newAmount = currentAmount - amount;
-        if (newAmount < 0) {
+        if (newAmount <= 0) {
             consume();
             return;
         }

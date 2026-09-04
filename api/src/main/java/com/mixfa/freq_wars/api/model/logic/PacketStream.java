@@ -56,8 +56,7 @@ public interface PacketStream<OriginalInput extends NetworkPacket, CurrentOutput
 
         @Override
         public PacketReceivedResult start(In packet, StructureControl control, StructureControl source) {
-            var result = pipeline.process(packet, new Context.ContextImpl(control, _ -> {
-            }, control == source));
+            var result = pipeline.process(packet, new Context.ContextImpl(control, _ -> {}, control == source));
             return result == null ? PacketReceivedResult.PROCESSED : PacketReceivedResult.SKIPPED;
         }
     }

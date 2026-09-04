@@ -87,7 +87,7 @@ public interface Terminators {
                 if (value < .01f || value > 1.f)
                     continue;
 
-                var tokenPart = token.take((long) (initialAmount * value));
+                var tokenPart = token.take((long) (initialAmount * value) - 1);
 
                 var port = ports.findById(key);
                 if (port == null) {

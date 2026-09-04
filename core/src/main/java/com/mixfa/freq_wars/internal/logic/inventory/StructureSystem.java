@@ -153,8 +153,10 @@ public class StructureSystem extends EntitySystem {
             NotificationDisplay.instance.add("Resource burned", "Resource burned: " + token.resourceType() + " Amount: " + amountToBurn, NotificationType.BAD);
         }
 
-        structureCmp.resources.merge(token.resourceType(), token.amount(), Long::sum);
-        token.consume();
+        if (!token.consumed()) {
+            structureCmp.resources.merge(token.resourceType(), token.amount(), Long::sum);
+            token.consume();
+        }
     }
 
     private static boolean isTransmitter(Entity entity) {

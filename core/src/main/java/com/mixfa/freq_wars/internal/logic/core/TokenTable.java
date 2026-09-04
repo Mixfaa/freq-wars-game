@@ -67,10 +67,8 @@ public class TokenTable {
 
     public ResourceToken take(ResourceToken token, long amount) {
         assert amount > 0;
-        if (!(token instanceof ResourceTokenImpl impl))
+        if (!(token instanceof ResourceTokenImpl(long id)))
             throw new IllegalStateException("Token must be instance of ResourceTokenImpl");
-
-        var id = impl.id();
 
         var consumed = getConsumed(id);
         var tokenAmount = getAmount(id);
@@ -93,24 +91,22 @@ public class TokenTable {
     }
 
     public void put(ResourceToken token, ResourceToken other) {
-        if (!(token instanceof ResourceTokenImpl tokenImpl) || !(other instanceof ResourceTokenImpl otherImpl))
+        if (!(token instanceof ResourceTokenImpl(long tokenId)) || !(other instanceof ResourceTokenImpl(
+                long otherTokenId
+        )))
             throw new IllegalStateException("Token must be instance of ResourceTokenImpl");
-
-        var tokenId = tokenImpl.id();
-        var otherTokenId = otherImpl.id();
 
         if (token.resourceType() != other.resourceType())
             throw new GameException("Token must have same resource type");
 
         if (getConsumed(tokenId) || getConsumed(otherTokenId)) throw new GameException("Token is already consumed");
 
-        other.consume();
-
         var tokenAmount = getAmount(tokenId);
         var otherAmount = getAmount(otherTokenId);
 
         setAmount(tokenId, tokenAmount + otherAmount);
         setAmount(otherTokenId, 0);
+        other.consume();
     }
 
     public void setToken(long index, long amount, int inventoryId, char resourceType, char consumed) {
@@ -131,7 +127,6 @@ public class TokenTable {
 
         if (consumed)
             consumedTokensIds.push(index);
-
     }
 
     public long getAmount(long index) {

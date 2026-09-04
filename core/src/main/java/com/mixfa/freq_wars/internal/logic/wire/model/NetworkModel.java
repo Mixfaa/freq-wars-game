@@ -74,12 +74,17 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
             var requiredCooldown = 1.f / request.src.structureLevel().throughput;
 
             if (totalTime - lastTransferredTime > requiredCooldown) {
-                if (request.packet instanceof ResourceToken token)
-                    TokenTable.getInstance().setInventoryId(token.id(), Flags.extractId(request.dst.entity.flags));
+                var shouldReceive = true;
+                if (request.packet instanceof ResourceToken token) {
+                    if (token.consumed())
+                        shouldReceive = false;
+                    else
+                        TokenTable.getInstance().setInventoryId(token.id(), Flags.extractId(request.dst.entity.flags));
+                }
+                if (shouldReceive)
+                    request.dst.receive(request.src, request.packet, request.flags);
 
-                request.dst.receive(request.src, request.packet, request.flags);
                 transferRequestPool.free(request);
-
                 nodeLastSendTime.put(request.src, totalTime);
             } else
                 untransferedRequestQueue.add(request);
