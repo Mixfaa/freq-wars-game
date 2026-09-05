@@ -14,6 +14,7 @@ public class BalancingRedirector  implements Structure, PacketHandler {
     private static final PacketStream<NetworkPacket, ?> stream = PacketStream.start()
             .cast(ResourceToken.class)
             .modify(Modificators.takeAll())
+            .modify(Modificators.bufferer(50))
             .terminate(Terminators.balancingSender());
 
     static {

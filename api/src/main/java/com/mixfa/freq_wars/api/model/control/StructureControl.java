@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 public interface StructureControl {
     int id();
@@ -51,6 +52,15 @@ public interface StructureControl {
     default <T extends NetworkStructData> T findFirstDataOfClassOr(Class<T> clazz, T defaultValue) {
         var res = findFistDataOfClass(clazz);
         return res == null ? defaultValue : res;
+    }
+
+    default <T extends NetworkStructData> T findFirstDataOfClassOrPut(Class<T> clazz, Function<StructureControl, T> defaultValue) {
+        var res = findFistDataOfClass(clazz);
+        if (res == null) {
+            res = defaultValue.apply(this);
+            data().add(res);
+        }
+        return res;
     }
 
     default boolean containsDataOfClass(Class<? extends NetworkStructData> clazz) {

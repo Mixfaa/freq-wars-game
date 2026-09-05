@@ -8,10 +8,10 @@ public final class Flags {
     // [ 24 бита под ID ] [ 8 бит под Флаги ]
 
     // --- ФЛАГИ (Только от 1 << 0 до 1 << 7) ---
-    public static final int ENEMY_ENTITY  = (1 << 0); // 1
+    public static final int ENEMY_ENTITY = (1 << 0); // 1
     public static final int PLAYER_ENTITY = (1 << 1); // 2
     public static final int CLOUD_STORAGE = (1 << 2); // 4 (Поправил пропуск)
-    public static final int SERIALIZABLE  = (1 << 3); // 8
+    public static final int SERIALIZABLE = (1 << 3); // 8
     public static final int DESERIALIZATION = (1 << 5);
     // Место еще для 4 флагов: (1<<4), (1<<5), (1<<6), (1<<7)
 
@@ -77,7 +77,7 @@ public final class Flags {
     }
 
     public static boolean isPlayerOrEnemy(Entity entity) {
-        return hasFlag(entity.flags, PLAYER_ENTITY | ENEMY_ENTITY);
+        return hasFlag(entity.flags, PLAYER_ENTITY) || hasFlag(entity.flags, ENEMY_ENTITY);
     }
 
     public static boolean isSerializable(Entity entity) {

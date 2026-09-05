@@ -47,7 +47,7 @@ public final class NetworkDataEditMenuRenderer {
         for (NetworkStructData data : structControl.data()) {
             ++i;
             if (ImGui.treeNode(Utils.makeImGuiId(data.name(), i))) {
-                if (ImGui.button(Utils.makeImGuiId("delete data", i)))
+                if (ImGui.button(Utils.makeImGuiId("Delete data", i)))
                     dataToDelete.add(data);
 
                 if (data instanceof Copyable<?> copyable) {
@@ -113,7 +113,6 @@ public final class NetworkDataEditMenuRenderer {
                             var balanceMap = entry.getValue();
 
                             if (ImGui.treeNode(resourceType.name())) {
-
                                 for (var port : ports) {
                                     var key = port.id();
                                     var value = balanceMap.getOrDefault(key, 0.f);

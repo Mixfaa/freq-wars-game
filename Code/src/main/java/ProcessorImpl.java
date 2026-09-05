@@ -13,6 +13,7 @@ import com.mixfa.freq_wars.api.model.logic.Terminators;
 public class ProcessorImpl implements Structure, PacketHandler {
     private static final ResourceTokenStream stream = ResourceTokenStream.Builder.builder()
             .modify(Modificators.takeAll())
+            .modify(Modificators.bufferer(50))
             .modify(Modificators.condition(((t, ctx) -> ctx.isSelfReceived()), Terminators.balancingSender(),Terminators.putToStorage()))
             .build();
 

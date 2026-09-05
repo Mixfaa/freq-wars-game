@@ -81,6 +81,8 @@ public interface Terminators {
             var initialAmount = token.amount();
 
             for (var cursor : balancing) {
+                if (token.consumed()) return null;
+
                 var key = cursor.key;
                 var value = cursor.value;
 

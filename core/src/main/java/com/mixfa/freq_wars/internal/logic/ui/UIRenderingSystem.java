@@ -343,6 +343,13 @@ public class UIRenderingSystem extends EntitySystem {
                     ImGui.sameLine();
                     ImGui.text(String.valueOf(sc.networkModel().backpressure(entity)));
 
+                    var healthCmp  = HealthComponent.mapper.get(entity);
+                    if (healthCmp != null) {
+                        ImGui.text("Health:");
+                        ImGui.sameLine();
+                        ImGui.progressBar(healthCmp.health / healthCmp.maxHealth);
+                    }
+
                     var structCmp = StructureComponent.mapper.get(entity);
                     if (structCmp != null) {
                         ImGui.text("Structure type:");
@@ -399,12 +406,6 @@ public class UIRenderingSystem extends EntitySystem {
                         ImGui.sameLine();
                         ImGui.text(String.valueOf(resourceConsumerCmp.isWorking));
                         Utils.renderImGuiResourceTableAndPerSecond("Consuming resources", resourceConsumerCmp.resources.entrySet(), resourceConsumerCmp.clock.tickDuration());
-                    }
-
-                    var healthCmp = HealthComponent.mapper.get(entity);
-                    if (healthCmp != null) {
-                        ImGui.separatorText("Health:");
-                        ImGui.text(String.valueOf(healthCmp.health));
                     }
 
                     var taskCmp = TaskComponent.mapper.get(entity);

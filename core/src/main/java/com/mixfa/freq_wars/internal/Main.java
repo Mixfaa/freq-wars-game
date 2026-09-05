@@ -153,21 +153,20 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(serializationSystem);
         engine.addSystem(new WorkloadProviderImpl());
 
-        var renderingSystems = new ArrayList<>(List.of(
-                engine.getSystem(EntityRenderingSystem.class),
+        var renderingSystems = List.of(
+                engine.getSystem(MapSystem.class),
                 engine.getSystem(RadiusRenderer.class),
                 engine.getSystem(UIRenderingSystem.class),
                 engine.getSystem(EntityRenderingSystem.class)
-        ));
+        );
 
         gameImpl = new GameImpl(engine, (paused) -> {
             for (EntitySystem system : engine.getSystems()) {
                 if (renderingSystems.contains(system)) continue;
 
-                system.setProcessing(paused);
+                system.setProcessing(!paused);
+                System.out.println(system.getClass().getSimpleName() + (paused ? "Disabled" : "enabled"));
             }
-            for (EntitySystem renderingSystem : renderingSystems)
-                renderingSystem.setProcessing(paused);
         });
         GameCtx.initialize(gameImpl, webSocketLogger);
         StructureFactory.initialize(engine);

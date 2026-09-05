@@ -5,7 +5,6 @@ import com.badlogic.gdx.Input;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
-import imgui.flag.ImGuiInputTextFlags;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImInt;
 import imgui.type.ImString;
@@ -66,7 +65,7 @@ public class SaveRecoverMenu implements RenderableMenu {
             if (ImGui.button("Save!")) {
                 // Ensure we get the absolute path combining our dir and filename
                 String fullPath = Path.of(PATH, saveFile.get()).toAbsolutePath().toString();
-                sc.serializationSystem().save(fullPath);
+                sc.serializationSystem().saveGameTo(fullPath);
                 closeMenu = true;
             }
 

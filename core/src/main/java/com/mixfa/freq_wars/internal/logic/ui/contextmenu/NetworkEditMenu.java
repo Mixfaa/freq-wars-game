@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.carrotsearch.hppc.ObjectLongHashMap;
+import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -24,6 +25,10 @@ import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImLong;
 import lombok.RequiredArgsConstructor;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 @RequiredArgsConstructor
 public class NetworkEditMenu implements RenderableMenu {
     private final SystemsContainer sc;
@@ -38,6 +43,12 @@ public class NetworkEditMenu implements RenderableMenu {
     private static final int NODE_FLAG_POSITIONED = (1 << 0);
 
     private final ObjectLongHashMap<ResourceType> miningTable = new ObjectLongHashMap<>();
+    private final List<StructureControlImpl> portsTempArray = new ArrayList<>();
+
+    private final Comparator<StructureControlImpl> nodePosYComparator = (ctrl1, ctrl2) -> Float.compare(
+            NodeEditor.getNodePositionY(ctrl1.id()),
+            NodeEditor.getNodePositionY(ctrl2.id())
+    );
 
     private NetworkEditManipulationMenu currentNetworkEditManipulationMenu;
 
@@ -60,8 +71,8 @@ public class NetworkEditMenu implements RenderableMenu {
         return switch (type) {
             case CLOUD_STORAGE -> "Cloud storage";
             case RADAR -> "radar";
-            case JAMMER ->  "jammer";
-            case HEALER ->  "healer";
+            case JAMMER -> "jammer";
+            case HEALER -> "healer";
             case MINER -> "miner";
             case OTHER -> "structure";
             case PROCESSOR -> "processor";
@@ -107,21 +118,25 @@ public class NetworkEditMenu implements RenderableMenu {
         // 1. Отрисовка нод
         for (var node : nodes) {
             var nodeId = node.id();
-            float nodeX = node.x() * GRID_SCALE_X;
-            float nodeY = -node.y() * GRID_SCALE_Y;
-            nodeX -= 64 * GRID_SCALE_X;
-            nodeY -= 64 * GRID_SCALE_Y;
+
 
             if (!Flags.hasFlag(node.flags(), NODE_FLAG_POSITIONED)) {
+                float nodeX = node.x() * GRID_SCALE_X;
+                float nodeY = -node.y() * GRID_SCALE_Y;
+                nodeX -= 64 * GRID_SCALE_X;
+                nodeY -= 64 * GRID_SCALE_Y;
                 node.flags(Flags.setFlag(node.flags(), NODE_FLAG_POSITIONED));
                 NodeEditor.setNodePosition(nodeId, nodeX, nodeY);
             }
 
-            NodeEditor.beginNode(nodeId);
-            ImGui.text(node.name());
-            ImGui.textColored(getNodeColor(node), getNodeType(node));
-            ImGui.spacing();
+            var nodeX = NodeEditor.getNodePositionX(nodeId);
+            var nodeY = NodeEditor.getNodePositionY(nodeId);
 
+            NodeEditor.beginNode(nodeId);
+            var nodeColor = getNodeColor(node);
+            ImGui.textColored(nodeColor, node.name());
+            ImGui.textColored(nodeColor, getNodeType(node));
+            ImGui.spacing();
 
             var resourceProcessorComponent = ResourceProcessorComponent.mapper.get(node.entity);
             if (resourceProcessorComponent != null) {
@@ -165,20 +180,51 @@ public class NetworkEditMenu implements RenderableMenu {
             if (renderPins) {
                 if (node.ports().isEmpty()) {
                     NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
-                    ImGui.text("No connections");
+                    ImGui.bullet();
                     NodeEditor.endPin();
+                    ImGui.sameLine();
+                    ImGui.text("No connections");
                 } else {
-                    for (var connection : node.ports()) {
+                    portsTempArray.clear();
+                    for (var port : node.ports())
+                        portsTempArray.add(port);
+
+                    portsTempArray.sort(nodePosYComparator);
+
+                    for (StructureControlImpl connection : portsTempArray) {
                         var attrid = PinIdGenerator.makeAttributeId(node.id(), connection.id());
 
-                        NodeEditor.beginPin(attrid, NodeEditorPinKind.Input);
-                        ImGui.text(Utils.makeConnectionName(node, connection));
-                        NodeEditor.endPin();
+                        var connectionNodeX = NodeEditor.getNodePositionX(connection.id());
+
+                        var isOnLeft = connectionNodeX < nodeX;
+
+                        if (isOnLeft) {
+                            NodeEditor.beginPin(attrid, NodeEditorPinKind.Input);
+                            ImGui.bullet();
+                            NodeEditor.endPin();
+                            ImGui.sameLine();
+                            ImGui.textColored(nodeColor, node.name());
+                            ImGui.sameLine();
+                            ImGui.text(" -> ");
+                            ImGui.sameLine();
+                            ImGui.textColored(getNodeColor(connection), connection.name());
+
+                        } else {
+                            ImGui.textColored(nodeColor, node.name());
+                            ImGui.sameLine();
+                            ImGui.text(" -> ");
+                            ImGui.sameLine();
+                            ImGui.textColored(getNodeColor(connection), connection.name());
+                            ImGui.sameLine();
+                            NodeEditor.beginPin(attrid, NodeEditorPinKind.Output);
+                            ImGui.bullet();
+                            NodeEditor.endPin();
+                        }
                     }
 
                     if (node.ports().hasFreePorts()) {
                         NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
-                        ImGui.text("Connect to next node");
+                        ImGui.bulletText("Connect to next node");
                         NodeEditor.endPin();
                     }
                 }
@@ -215,7 +261,11 @@ public class NetworkEditMenu implements RenderableMenu {
                         var endNode = getNodeByEmptyPid(nodes, endPin.get());
 
                         if (startNode != null && endNode != null)
-                            networkModel.connectNodes(startNode, endNode);
+                            try {
+                                networkModel.connectNodes(startNode, endNode);
+                            } catch (Exception e) {
+                                GameCtx.logger().logException(e);
+                            }
                     }
                 }
             }
@@ -235,7 +285,11 @@ public class NetworkEditMenu implements RenderableMenu {
                 var node2 = getNodeById(nodes, node2Id);
                 if (node1 != null && node2 != null) {
                     if (NodeEditor.acceptDeletedItem())
-                        networkModel.disconnectNodes(node1, node2);
+                        try {
+                            networkModel.disconnectNodes(node1, node2);
+                        } catch (Exception e) {
+                            GameCtx.logger().logException(e);
+                        }
                 }
             }
         }

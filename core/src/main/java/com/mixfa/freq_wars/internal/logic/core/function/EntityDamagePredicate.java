@@ -27,7 +27,6 @@ public sealed interface EntityDamagePredicate {
     final class JammerDamagePredicate implements EntityDamagePredicate {
         public static final EntityDamagePredicate instance = new JammerDamagePredicate();
 
-
         private JammerDamagePredicate() {
         }
 

@@ -9,6 +9,8 @@ import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
+import java.util.function.Function;
+
 public final class DefaultImpl {
     private DefaultImpl() {
     }
@@ -17,6 +19,9 @@ public final class DefaultImpl {
         var instance = GameCtx.instance();
         instance.registerCreator("Nop creator", _ -> new NopRouter());
         instance.registerCreator("Simple Jammer", SimpleJammer::new);
+        instance.registerCreator("Circular router", ctrl -> packetHandlerAdapter(ctrl, CircularRouterImpl::new));
+        instance.registerCreator("Radar boradcaster", (ctrl) -> packetHandlerAdapter(ctrl, RadarBroadcaster::new));
+        instance.registerCreator("OnDemandRouter", ctrl -> packetHandlerAdapter(ctrl, OnDemandRouter::new));
 
         instance.registerPacketHandler("Circular router", CircularRouterImpl::new);
         instance.registerPacketHandler("Cloud storage router", CloudStorageRouter::new);
@@ -28,8 +33,16 @@ public final class DefaultImpl {
 
     }
 
+    private static Structure packetHandlerAdapter(StructureControl structureControl, Function<StructureControl, PacketHandler> packetHandlerCreator) {
+        var structImpl = new NopStructrue();
+        structureControl.addPacketHandler(packetHandlerCreator.apply(structureControl));
+
+        return structImpl;
+    }
+
     private static class RadarBroadcaster implements PacketHandler {
-        public RadarBroadcaster(StructureControl structureControl) {}
+        public RadarBroadcaster(StructureControl structureControl) {
+        }
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
@@ -50,9 +63,11 @@ public final class DefaultImpl {
     private static class CircularRouterImpl implements PacketHandler {
         private final NetworkStructData.ConnectionSelectData enabledOutputs;
 
-        public CircularRouterImpl(StructureControl structControl) {
-            this.enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs " + structControl.name());
-            structControl.data().add(enabledOutputs);
+        private CircularRouterImpl(StructureControl structControl) {
+            this.enabledOutputs = structControl.findFirstDataOfClassOrPut(
+                    NetworkStructData.ConnectionSelectData.class,
+                    ctrl -> new NetworkStructData.ConnectionSelectData("Enabled outputs " + ctrl.name())
+            );
         }
 
         private int lastUsedPortIndex = -1;
@@ -90,7 +105,8 @@ public final class DefaultImpl {
     }
 
     private static class CloudStorageRouter implements PacketHandler {
-        public CloudStorageRouter(StructureControl structControl) {}
+        public CloudStorageRouter(StructureControl structControl) {
+        }
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
@@ -118,8 +134,10 @@ public final class DefaultImpl {
         private int lastUsedPortIndex = -1;
 
         public OnDemandRouter(StructureControl struct) {
-            this.enabledOutputs = new NetworkStructData.ConnectionSelectData("Enabled outputs " + struct.name());
-            struct.data().add(enabledOutputs);
+            this.enabledOutputs = struct.findFirstDataOfClassOrPut(
+                    NetworkStructData.ConnectionSelectData.class,
+                    ctrl -> new NetworkStructData.ConnectionSelectData("Enabled outputs " + ctrl.name())
+            );
         }
 
         @Override
@@ -158,6 +176,10 @@ public final class DefaultImpl {
         }
     }
 
+    private static class NopStructrue implements Structure {
+
+    }
+
     private static class NopRouter implements Structure, PacketHandler {
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
@@ -165,7 +187,7 @@ public final class DefaultImpl {
         }
     }
 
-    private static class SimpleJammer implements Structure,PacketHandler {
+    private static class SimpleJammer implements Structure, PacketHandler {
         private final JammerControlUnit jcu;
 
         private SimpleJammer(StructureControl structureControl, JammerControlUnit jcu) {
