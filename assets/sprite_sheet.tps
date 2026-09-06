@@ -4,7 +4,7 @@
         <key>fileFormatVersion</key>
         <int>6</int>
         <key>texturePackerVersion</key>
-        <string>8.2.0</string>
+        <string>8.2.2</string>
         <key>autoSDSettings</key>
         <array>
             <struct type="AutoSDSettings">
@@ -184,6 +184,7 @@
             <key type="filename">textures/food-bot.png</key>
             <key type="filename">textures/healer.png</key>
             <key type="filename">textures/jammer.png</key>
+            <key type="filename">textures/portable-jammer.png</key>
             <key type="filename">textures/processor.png</key>
             <key type="filename">textures/radar.png</key>
             <key type="filename">textures/robot.png</key>
@@ -226,6 +227,7 @@
                     <filename>textures/healer.png</filename>
                     <filename>textures/task-storage.png</filename>
                     <filename>textures/database.png</filename>
+                    <filename>textures/portable-jammer.png</filename>
                 </array>
             </struct>
         </map>

@@ -77,26 +77,26 @@ public class UIRenderingSystem extends EntitySystem {
             void accept(int x, int y);
         }
 
+        private int idSeq = 0;
         private final List<ContextMenuOption> contextMenuOptions = new ArrayList<>(List.of(
-                new ContextMenuOption(1, "Delete", this::delete),
-                new ContextMenuOption(2, "Copy coordinates", this::copyCoords),
-                new ContextMenuOption(3, "Add miner", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.MINER)),
-                new ContextMenuOption(4, "Add processor", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.PROCESSOR)),
-                new ContextMenuOption(5, "Add structure", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.STRUCTURE)),
-                new ContextMenuOption(6, "Add transmitter", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.TRANSMITTER)),
-                new ContextMenuOption(7, "Add jammer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.JAMMER)),
-                new ContextMenuOption(8, "Add healer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.HEALER)),
-                new ContextMenuOption(9, "Upgrade", (x, y) -> this.renderableMenu = new UpgradeStructureMenu(x, y)),
-                new ContextMenuOption(10, "NSData manager", (x, y) -> this.renderableMenu = new NSDataManager(x, y, sc)),
-                new ContextMenuOption(11, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc)),
-                new ContextMenuOption(12, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc)),
-                new ContextMenuOption(13, "save", (x, y) -> this.renderableMenu = new SaveRecoverMenu(true, sc)),
-                new ContextMenuOption(14, "restore", (x, y) -> this.renderableMenu = new SaveRecoverMenu(false, sc)),
-                new ContextMenuOption(15, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc)),
-                new ContextMenuOption(16, "Create task", (x, y) -> GameCtx.instance().createTask(x, y)),
-                new ContextMenuOption(17, "Add radar", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.RADAR)),
-                new ContextMenuOption(18, "Add big miner", (x, y) -> this.renderableMenu = new BigMinerDeployMenu(sc, x, y)),
-                new ContextMenuOption(19, "Pause", (_,_) -> {
+                new ContextMenuOption(++idSeq, "Delete", this::delete),
+                new ContextMenuOption(++idSeq, "Copy coordinates", this::copyCoords),
+                new ContextMenuOption(++idSeq, "Add miner", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.MINER)),
+                new ContextMenuOption(++idSeq, "Add processor", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.PROCESSOR)),
+                new ContextMenuOption(++idSeq, "Add structure", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.STRUCTURE)),
+                new ContextMenuOption(++idSeq, "Add transmitter", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.TRANSMITTER)),
+                new ContextMenuOption(++idSeq, "Add jammer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.JAMMER)),
+                new ContextMenuOption(++idSeq, "Add healer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.HEALER)),
+                new ContextMenuOption(++idSeq, "Upgrade", (x, y) -> this.renderableMenu = new UpgradeStructureMenu(x, y)),
+                new ContextMenuOption(++idSeq, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc)),
+                new ContextMenuOption(++idSeq, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc)),
+                new ContextMenuOption(++idSeq, "save", (x, y) -> this.renderableMenu = new SaveRecoverMenu(true, sc)),
+                new ContextMenuOption(++idSeq, "restore", (x, y) -> this.renderableMenu = new SaveRecoverMenu(false, sc)),
+                new ContextMenuOption(++idSeq, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc)),
+                new ContextMenuOption(++idSeq, "Create task", (x, y) -> GameCtx.instance().createTask(x, y)),
+                new ContextMenuOption(++idSeq, "Add radar", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.RADAR)),
+                new ContextMenuOption(++idSeq, "Add big miner", (x, y) -> this.renderableMenu = new BigMinerDeployMenu(sc, x, y)),
+                new ContextMenuOption(++idSeq, "Pause", (_,_) -> {
                     var game = GameCtx.instance();
                     game.pause(!game.isPaused());
                 })

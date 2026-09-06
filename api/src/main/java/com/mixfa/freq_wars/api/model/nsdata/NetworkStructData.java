@@ -5,12 +5,12 @@ import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import lombok.*;
+import org.apache.commons.lang3.function.TriFunction;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.BiFunction;
 
 public interface NetworkStructData {
     String name();
@@ -23,14 +23,14 @@ public interface NetworkStructData {
 
     @RequiredArgsConstructor
     enum DataType {
-        NUMBER((name, _) -> new NumberData(name)),
-        BOOLEAN((name, _) -> new BooleanData(name)),
-        RESOURCE((name, _) -> new ResourceData(name)),
-        STRING((name, _) -> new StringData(name)),
-        CONNECTIONS((name, _) -> new ConnectionSelectData(name)),
+        NUMBER((name, tag, _) -> new NumberData(name, tag)),
+        BOOLEAN((name, tag, _) -> new BooleanData(name, tag)),
+        RESOURCE((name, tag, _) -> new ResourceData(name, tag)),
+        STRING((name, tag, _) -> new StringData(name, tag)),
+        CONNECTIONS((name, tag, _) -> new ConnectionSelectData(name, tag)),
         BALANCING(BalancingData::new);
 
-        public final BiFunction<String, Integer, NetworkStructData> creator;
+        public final TriFunction<String, String, Integer, NetworkStructData> creator;
     }
 
     @Setter
@@ -54,8 +54,6 @@ public interface NetworkStructData {
         public String tag() {
             return tag;
         }
-
-
     }
 
     @Getter
@@ -136,6 +134,10 @@ public interface NetworkStructData {
             this(name, new HashSet<>());
         }
 
+        public ResourceData(String name, String tag) {
+            this(name, tag, new HashSet<>());
+        }
+
         public ResourceData(String name, String tag, Set<ResourceType> resourceTypes) {
             super(name, tag);
             this.resourceTypes = resourceTypes;
@@ -149,6 +151,7 @@ public interface NetworkStructData {
         @Override
         public void copyTo(ResourceData dst) {
             dst.resourceTypes.addAll(resourceTypes);
+            dst.setTag(tag());
         }
     }
 
@@ -180,6 +183,7 @@ public interface NetworkStructData {
             dst.isInverted = isInverted;
             dst.selectedConnections.clear();
             dst.selectedConnections.addAll(selectedConnections);
+            dst.setTag(tag());
         }
 
         public static final class AllEnabled extends ConnectionSelectData {
@@ -236,6 +240,7 @@ public interface NetworkStructData {
         public void copyTo(BalancingData dst) {
             dst.table.clear();
             dst.table.putAll(table);
+            dst.setTag(tag());
         }
     }
 }

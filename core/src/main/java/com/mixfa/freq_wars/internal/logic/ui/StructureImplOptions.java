@@ -58,12 +58,13 @@ public final class StructureImplOptions {
     public static void registerCreator(String name, StructureCreators.SimpleStructure<?> creator) {
         var implOption = new DefaultImplOption(name, creator);
         defaultImplementations.get(Type.STRUCTURE).add(implOption);
+        defaultImplementations.get(Type.HEALER).add(implOption);
         defaultImplementations.get(Type.MINER).add(implOption);
         defaultImplementations.get(Type.BIGMINER).add(implOption);
 
-        StructureCreators.Processor<?> processorCreator = (arg1, arg2) -> creator.create(arg1);
-        StructureCreators.Radar<?> radarCreator = (arg1, arg2) -> creator.create(arg1);
-        StructureCreators.Jammer<?> jammerCreator = (arg1, arg2) -> creator.create(arg1);
+        StructureCreators.Processor<?> processorCreator = (arg1, _) -> creator.create(arg1);
+        StructureCreators.Radar<?> radarCreator = (arg1, _) -> creator.create(arg1);
+        StructureCreators.Jammer<?> jammerCreator = (arg1, _) -> creator.create(arg1);
 
         registerCreator(name, processorCreator);
         registerCreator(name, radarCreator);

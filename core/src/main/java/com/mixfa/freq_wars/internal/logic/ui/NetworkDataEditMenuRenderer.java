@@ -21,6 +21,7 @@ public final class NetworkDataEditMenuRenderer {
     private static final ImDouble selectedDataNumberField = new ImDouble();
     private static final ImString selectedDataStringField = new ImString();
     private static final ImString newDataNameField = new ImString();
+    private static final ImString newDataTagField = new ImString();
     private static final ImInt newDataType = new ImInt(0);
     private static final NetworkStructData.DataType[] dataTypes = NetworkStructData.DataType.values();
     private static final String[] dataTypeNames = Arrays.stream(dataTypes).map(Enum::name).toArray(String[]::new);
@@ -35,10 +36,11 @@ public final class NetworkDataEditMenuRenderer {
         ImGui.textDisabled(StructureComponent.mapper.get(structControl.entity).impl.getClass().getName());
 
         ImGui.inputText("New data object name", newDataNameField);
+        ImGui.inputText("New data object tag", newDataTagField);
         ImGui.combo("Data object type", newDataType, dataTypeNames);
         if (ImGui.button("Add data object")) {
             var type = dataTypes[newDataType.get()];
-            var nsData = type.creator.apply(newDataNameField.get(), structControl.id());
+            var nsData = type.creator.apply(newDataNameField.get(), newDataTagField.get(), structControl.id());
 
             structControl.data().add(nsData);
         }

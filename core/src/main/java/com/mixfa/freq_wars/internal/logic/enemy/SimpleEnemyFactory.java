@@ -57,13 +57,13 @@ public class SimpleEnemyFactory implements EnemyFactory {
                     100,
                     3 * GameConstants.TILE_HEIGHT,
                     DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
-                    EntityDamagePredicate.SimpleEnemyDamagePredicate.instance
+                    EntityDamagePredicate.SimpleRadiusDamagePredicate.instance
             );
             case FOOD_BOT, ROBOT -> new DamageComponent(
                     500,
                     3 * GameConstants.TILE_HEIGHT,
                     DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
-                    EntityDamagePredicate.SimpleEnemyDamagePredicate.instance
+                    EntityDamagePredicate.SimpleRadiusDamagePredicate.instance
             );
         };
     }

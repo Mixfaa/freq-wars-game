@@ -22,15 +22,17 @@ healer
   bounds: 1792, 0, 256, 256
 jammer
   bounds: 0, 256, 256, 256
-processor
+portable-jammer
   bounds: 256, 256, 256, 256
-radar
+processor
   bounds: 512, 256, 256, 256
-robot
+radar
   bounds: 768, 256, 256, 256
-router
+robot
   bounds: 1024, 256, 256, 256
-task-storage
+router
   bounds: 1280, 256, 256, 256
-transmitter
+task-storage
   bounds: 1536, 256, 256, 256
+transmitter
+  bounds: 1792, 256, 256, 256

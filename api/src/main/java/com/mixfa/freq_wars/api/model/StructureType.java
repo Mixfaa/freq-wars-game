@@ -8,7 +8,7 @@ public enum StructureType {
     RADAR,
     HEALER,
     JAMMER,
-    OTHER,
+    PORTABLE_JAMMER,
     TASK_STORAGE,
     DATABASE;
 }

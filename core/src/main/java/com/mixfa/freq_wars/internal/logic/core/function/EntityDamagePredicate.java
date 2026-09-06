@@ -10,10 +10,10 @@ import com.mixfa.freq_wars.internal.utils.Utils;
 public sealed interface EntityDamagePredicate {
     boolean shouldDamage(Entity src, Entity dst, float distance);
 
-    final class SimpleEnemyDamagePredicate implements EntityDamagePredicate {
-        public static final EntityDamagePredicate instance = new SimpleEnemyDamagePredicate();
+    final class SimpleRadiusDamagePredicate implements EntityDamagePredicate {
+        public static final EntityDamagePredicate instance = new SimpleRadiusDamagePredicate();
 
-        private SimpleEnemyDamagePredicate() {
+        private SimpleRadiusDamagePredicate() {
         }
 
         @Override

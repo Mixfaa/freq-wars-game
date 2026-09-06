@@ -24,7 +24,10 @@ public enum StructurePrice {
             ResourceType.COMPILED_SCRIPT, 50L,
             ResourceType.EXECUTABLE_CODE, 50L
     )),
-    TRANSMITTER(Map.of(ResourceType.HARDWARE_SCRAP, 50L));
+    TRANSMITTER(Map.of(ResourceType.HARDWARE_SCRAP, 50L)),
+    PORTABLE_JAMMER(Map.of(
+            ResourceType.HARDWARE_SCRAP, 25L
+    ));
 
     @Getter
     private final Map<ResourceType, Long> costs;
