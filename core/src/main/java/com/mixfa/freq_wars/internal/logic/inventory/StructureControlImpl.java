@@ -31,7 +31,7 @@ public class StructureControlImpl implements StructureControl {
     public final Entity entity;
 
     private final PortsImpl ports;
-    private PacketHandlerWrapper[] packetHandlers;
+    private PacketHandlerWrapper<?>[] packetHandlers;
     private final Set<NetworkStructData> data;
 
     private transient final LazyConstant<Map<ResourceType, Long>> resourcesUnmidifiableMap = LazyConstant.of(this::getResourcesUnmodidiableMap);
@@ -92,13 +92,13 @@ public class StructureControlImpl implements StructureControl {
     }
 
     @Override
-    public PacketHandlerWrapper[] packetHandlers() {
+    public PacketHandlerWrapper<?>[] packetHandlers() {
         return packetHandlers;
     }
 
     @Override
-    public PacketHandlerWrapper addPacketHandler(PacketHandler packetHandler) {
-        var wrapper = new PacketHandlerWrapper(packetHandler);
+    public <T extends PacketHandler> PacketHandlerWrapper<T> addPacketHandler(T packetHandler) {
+        var wrapper = new PacketHandlerWrapper<>(packetHandler);
 
         var copy = new PacketHandlerWrapper[packetHandlers.length + 1];
         System.arraycopy(packetHandlers, 0, copy, 0, packetHandlers.length);
@@ -127,7 +127,7 @@ public class StructureControlImpl implements StructureControl {
 
 //        log.info("Node {} received packet {} from {}", this.name(), packet, source == null ? "null" : source.name());
 
-        for (PacketHandlerWrapper packetHandler : packetHandlers) {
+        for (var packetHandler : packetHandlers) {
             if (!packetHandler.enabled) continue;
 
             var result = PacketReceivedResult.SKIPPED;

@@ -103,7 +103,7 @@ public final class NetworkDataEditMenuRenderer {
                     case NetworkStructData.WorkloadData workloadData -> {
                         ImGui.text("Load: ");
                         ImGui.sameLine();
-                        ImGui.text(String.valueOf(workloadData.load()));
+                        ImGui.progressBar(workloadData.load());
                     }
                     case NetworkStructData.BalancingData balancingData -> {
                         var table = balancingData.getTable();

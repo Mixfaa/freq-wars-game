@@ -66,7 +66,7 @@ public interface Terminators {
             var structControl = context.control();
             var ports = structControl.ports();
 
-            var balancingData = structControl.findFistDataOfClass(NetworkStructData.BalancingData.class);
+            var balancingData = structControl.findFirstDataOfClass(NetworkStructData.BalancingData.class);
             if (balancingData == null) {
                 GameCtx.instance().addNotification("Balancing data not found", "Please add balancing data to structure: " + structControl.name(), NotificationType.BAD);
                 return token;

@@ -15,6 +15,10 @@ import java.util.function.BiFunction;
 public interface NetworkStructData {
     String name();
 
+    String tag();
+
+    void setTag(String tag);
+
     void setName(String name);
 
     @RequiredArgsConstructor
@@ -34,11 +38,24 @@ public interface NetworkStructData {
     @ToString
     abstract class NetworkStructDataImpl implements NetworkStructData {
         private String name;
+        private String tag;
+
+        public NetworkStructDataImpl(String name) {
+            this.name = name;
+            this.tag = "no-tag-" + name;
+        }
 
         @Override
         public String name() {
             return name;
         }
+
+        @Override
+        public String tag() {
+            return tag;
+        }
+
+
     }
 
     @Getter
@@ -51,10 +68,14 @@ public interface NetworkStructData {
             super(name);
         }
 
+        public NumberData(String name, String tag) {
+            super(name, tag);
+        }
 
         @Override
         public void copyTo(NumberData dst) {
             dst.value = value;
+            dst.setTag(tag());
         }
     }
 
@@ -68,6 +89,10 @@ public interface NetworkStructData {
             super(name);
         }
 
+        public BooleanData(String name, String tag) {
+            super(name, tag);
+        }
+
         public BooleanData(String name, boolean value) {
             super(name);
             this.value = value;
@@ -76,9 +101,9 @@ public interface NetworkStructData {
         @Override
         public void copyTo(BooleanData dst) {
             dst.value = value;
+            dst.setTag(tag());
         }
     }
-
 
     @Getter
     @Setter
@@ -90,9 +115,14 @@ public interface NetworkStructData {
             super(name);
         }
 
+        public StringData(String name, String tag) {
+            super(name, tag);
+        }
+
         @Override
         public void copyTo(StringData dst) {
             dst.value = value;
+            dst.setTag(tag());
         }
     }
 
@@ -106,11 +136,15 @@ public interface NetworkStructData {
             this(name, new HashSet<>());
         }
 
+        public ResourceData(String name, String tag, Set<ResourceType> resourceTypes) {
+            super(name, tag);
+            this.resourceTypes = resourceTypes;
+        }
+
         public ResourceData(String name, Set<ResourceType> resourceTypes) {
             super(name);
             this.resourceTypes = new HashSet<>(resourceTypes);
         }
-
 
         @Override
         public void copyTo(ResourceData dst) {
@@ -129,7 +163,9 @@ public interface NetworkStructData {
             super(name);
         }
 
-
+        public ConnectionSelectData(String name, String tag) {
+            super(name, tag);
+        }
 
         public boolean isDisabled(StructureControl structure) {
             return !isEnabled(structure);
@@ -163,8 +199,6 @@ public interface NetworkStructData {
                 return true;
             }
         }
-
-
     }
 
     @Getter
@@ -188,7 +222,11 @@ public interface NetworkStructData {
         private final Map<ResourceType, PortObjectMap<Float>> table = new HashMap<>();
 
         public BalancingData(String name, int structId) {
-            super(name);
+            this(name, "balancing-data-tag", structId);
+        }
+
+        public BalancingData(String name, String tag, int structId) {
+            super(name, tag);
 
             for (ResourceType type : ResourceType.VALUES)
                 table.put(type, GameCtx.instance().createPortObjectMap(structId));

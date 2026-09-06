@@ -147,7 +147,7 @@ public class NetworkEditMenu implements RenderableMenu {
                 Utils.renderImGuiResourceTableAndPerSecond("Convertion outputs", resourceProcessorComponent.conversionOutputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
             }
 
-            var workloadData = node.findFistDataOfClass(NetworkStructData.WorkloadData.class);
+            var workloadData = node.findFirstDataOfClass(NetworkStructData.WorkloadData.class);
             if (workloadData != null) {
                 ImGui.text("Load: ");
                 ImGui.sameLine();

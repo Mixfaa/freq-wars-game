@@ -9,6 +9,7 @@ import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 public interface StructureControl {
     int id();
@@ -22,6 +23,12 @@ public interface StructureControl {
     ResourceToken obtainToken(ResourceType type, long amount);
 
     void putToken(ResourceToken token);
+
+    default void putTokenIfPossible(ResourceToken token) {
+        if (token.consumed()) return;
+
+        putToken(token);
+    }
 
     void send(StructureControl dst, NetworkPacket packet, long flags);
 
@@ -37,25 +44,47 @@ public interface StructureControl {
 
     Set<NetworkStructData> data();
 
-    PacketHandlerWrapper[] packetHandlers();
+    PacketHandlerWrapper<?>[] packetHandlers();
 
-    PacketHandlerWrapper addPacketHandler(PacketHandler packetHandler);
+    <T extends PacketHandler> PacketHandlerWrapper<T> addPacketHandler(T packetHandler);
 
-    default <T extends NetworkStructData> T findFistDataOfClass(Class<T> clazz) {
-        for (NetworkStructData datum : data())
-            if (clazz.isInstance(datum))
+    default <T extends NetworkStructData> T findFirstDataOfClass(Class<T> clazz, Predicate<T> filter) {
+        for (var datum : data())
+            if (clazz.isInstance(datum) && filter.test((T) datum))
                 return (T) datum;
 
         return null;
     }
 
+    default <T extends NetworkStructData> T findFirstDataOfClass(Class<T> clazz) {
+        return findFirstDataOfClass(clazz, _ -> true);
+    }
+
     default <T extends NetworkStructData> T findFirstDataOfClassOr(Class<T> clazz, T defaultValue) {
-        var res = findFistDataOfClass(clazz);
-        return res == null ? defaultValue : res;
+        return findFirstDataOfClassOr(clazz, null, defaultValue);
     }
 
     default <T extends NetworkStructData> T findFirstDataOfClassOrPut(Class<T> clazz, Function<StructureControl, T> defaultValue) {
-        var res = findFistDataOfClass(clazz);
+        return findFirstDataOfClassOrPut(clazz, null, defaultValue);
+    }
+
+    /**
+     * Core functions with tag parameter
+     */
+
+    default <T extends NetworkStructData> T findFirstDataOfClass(Class<T> clazz, String tag) {
+        return tag == null ?
+                findFirstDataOfClass(clazz, _ -> true) :
+                findFirstDataOfClass(clazz, data -> data.tag().equals(tag));
+    }
+
+    default <T extends NetworkStructData> T findFirstDataOfClassOr(Class<T> clazz, String tag, T defaultValue) {
+        var res = this.findFirstDataOfClass(clazz, tag);
+        return res == null ? defaultValue : res;
+    }
+
+    default <T extends NetworkStructData> T findFirstDataOfClassOrPut(Class<T> clazz, String tag, Function<StructureControl, T> defaultValue) {
+        var res = findFirstDataOfClass(clazz, tag);
         if (res == null) {
             res = defaultValue.apply(this);
             data().add(res);
@@ -63,17 +92,9 @@ public interface StructureControl {
         return res;
     }
 
-    default boolean containsDataOfClass(Class<? extends NetworkStructData> clazz) {
-        for (NetworkStructData datum : data())
-            if (clazz.isInstance(datum))
-                return true;
-
-        return false;
-    }
-
     boolean isHealthy();
 
     default boolean isCloudStorage() {
-        return false;
+        return structureType() == StructureType.CLOUD_STORAGE;
     }
 }

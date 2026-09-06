@@ -1,9 +1,6 @@
 package com.mixfa.freq_wars.api.model.impls;
 
-import com.mixfa.freq_wars.api.model.GameCtx;
-import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.Structure;
-import com.mixfa.freq_wars.api.model.StructureType;
+import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.*;
 import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
@@ -22,11 +19,13 @@ public final class DefaultImpl {
         instance.registerCreator("Circular router", ctrl -> packetHandlerAdapter(ctrl, CircularRouterImpl::new));
         instance.registerCreator("Radar boradcaster", (ctrl) -> packetHandlerAdapter(ctrl, RadarBroadcaster::new));
         instance.registerCreator("OnDemandRouter", ctrl -> packetHandlerAdapter(ctrl, OnDemandRouter::new));
+        instance.registerCreator("Event parts router", ctrl -> packetHandlerAdapter(ctrl, EvenPartsRouter::new));
 
         instance.registerPacketHandler("Circular router", CircularRouterImpl::new);
         instance.registerPacketHandler("Cloud storage router", CloudStorageRouter::new);
         instance.registerPacketHandler("On demand router", OnDemandRouter::new);
         instance.registerPacketHandler("Radar broadcaster", RadarBroadcaster::new);
+        instance.registerPacketHandler("Event parts router",EvenPartsRouter::new);
     }
 
     public static void init() {
@@ -130,14 +129,9 @@ public final class DefaultImpl {
     }
 
     private static class OnDemandRouter implements PacketHandler {
-        private final NetworkStructData.ConnectionSelectData enabledOutputs;
         private int lastUsedPortIndex = -1;
 
         public OnDemandRouter(StructureControl struct) {
-            this.enabledOutputs = struct.findFirstDataOfClassOrPut(
-                    NetworkStructData.ConnectionSelectData.class,
-                    ctrl -> new NetworkStructData.ConnectionSelectData("Enabled outputs " + ctrl.name())
-            );
         }
 
         @Override
@@ -147,6 +141,11 @@ public final class DefaultImpl {
 
             var portsList = struct.ports();
             if (portsList.isEmpty()) return PacketReceivedResult.SKIPPED;
+
+            var enabledOutputs = struct.findFirstDataOfClassOr(
+                    NetworkStructData.ConnectionSelectData.class,
+                    NetworkStructData.ConnectionSelectData.AllEnabled.instance
+            );
 
             var receivedTokenType = token.resourceType();
             int totalPorts = portsList.size();
@@ -158,7 +157,7 @@ public final class DefaultImpl {
                 if (enabledOutputs.isDisabled(port))
                     continue;
 
-                var consumerData = port.findFistDataOfClass(NetworkStructData.ResourceData.class);
+                var consumerData = port.findFirstDataOfClass(NetworkStructData.ResourceData.class);
                 if (consumerData == null || !consumerData.getResourceTypes().contains(receivedTokenType))
                     continue;
 
@@ -199,20 +198,60 @@ public final class DefaultImpl {
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
             if (packet instanceof RadarEvent.TargetsEvent targetsEvent) {
 
+                var myX = structureControl.x();
+                var myY = structureControl.y();
+
+                var nearestX = 0f;
+                var nearestY = 0f;
+                var nearestDist = Float.MAX_VALUE;
+
                 if (!targetsEvent.targets.isEmpty()) {
-                    var totalX = 0f;
-                    var totalY = 0f;
-
                     for (RadarTarget target : targetsEvent.targets) {
-                        totalX += target.posX();
-                        totalY += target.posY();
+                        var dist = Utils.distanceSq(myX, myY, target.posX(), target.posY());
+                        if (dist < nearestDist) {
+                            nearestDist = dist;
+                            nearestX = target.posX();
+                            nearestY = target.posY();
+                        }
                     }
-
-                    var x = totalX / targetsEvent.targets.size();
-                    var y = totalY / targetsEvent.targets.size();
-
-                    jcu.targetTo(x, y);
+                    jcu.targetTo(nearestX, nearestY);
                 }
+
+                return PacketReceivedResult.PROCESSED;
+            }
+            return PacketReceivedResult.SKIPPED;
+        }
+    }
+
+    private static class EvenPartsRouter implements PacketHandler {
+
+        public EvenPartsRouter(StructureControl structureControl) {}
+
+        @Override
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
+            if (packet instanceof ResourceToken token) {
+
+                var selectedOutputs = structureControl.findFirstDataOfClassOrPut(
+                        NetworkStructData.ConnectionSelectData.class,
+                        ctrl -> new NetworkStructData.ConnectionSelectData("Enabled outputs of " + ctrl.name())
+                );
+
+                var parts = 0;
+                var initialAmount = token.amount();
+                var ports = structureControl.ports();
+                for (var port : ports)
+                    if (selectedOutputs.isEnabled(port))
+                        ++parts;
+
+                for (var port : ports) {
+                    if (selectedOutputs.isDisabled(port)) continue;
+
+                    var part = token.take((initialAmount / parts) - 1);
+
+                    structureControl.send(port, part, flags);
+                }
+
+                structureControl.putTokenIfPossible(token);
 
                 return PacketReceivedResult.PROCESSED;
             }

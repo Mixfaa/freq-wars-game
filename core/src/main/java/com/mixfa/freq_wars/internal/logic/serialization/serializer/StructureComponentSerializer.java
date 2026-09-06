@@ -16,6 +16,7 @@ import java.util.Map;
 public class StructureComponentSerializer extends Serializer<StructureComponent> {
     private static final StructureType[] types = StructureType.values();
     private static final NetworkStructureLevel[] levels = NetworkStructureLevel.values();
+
     @Override
     public void write(Kryo kryo, Output output, StructureComponent object) {
         output.writeInt(object.type.ordinal());
@@ -32,7 +33,7 @@ public class StructureComponentSerializer extends Serializer<StructureComponent>
         var resources = kryo.readClassAndObject(input);
         var structControl = kryo.readClassAndObject(input);
         var impl = kryo.readClassAndObject(input);
-  
+
         return new StructureComponent(
                 sttype,
                 (StructureControlImpl) structControl,

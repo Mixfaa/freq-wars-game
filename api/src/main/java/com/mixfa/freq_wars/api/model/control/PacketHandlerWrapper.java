@@ -1,11 +1,11 @@
 package com.mixfa.freq_wars.api.model.control;
 
 
-public final class PacketHandlerWrapper implements PacketHandler {
+public final class PacketHandlerWrapper<T extends PacketHandler> implements PacketHandler {
     public boolean enabled = true;
-    public final PacketHandler packetHandler;
+    public final T packetHandler;
 
-    public PacketHandlerWrapper(PacketHandler packetHandler) {
+    public PacketHandlerWrapper(T packetHandler) {
         this.packetHandler = packetHandler;
     }
 
