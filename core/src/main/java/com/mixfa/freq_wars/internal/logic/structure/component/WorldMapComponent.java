@@ -9,7 +9,7 @@ import lombok.NonNull;
 
 import java.util.ArrayList;
 
-public class WorldMapComponent implements Component {
+public class WorldMapComponent  {
     public @NonNull WorldMapTile[][] worldMap = new WorldMapTile[0][0];
     public int[][] djikstraMapCenter = new int[0][0];
     public Vector2i[] spawners;
@@ -45,7 +45,4 @@ public class WorldMapComponent implements Component {
         this.spawners = spawners.toArray(Vector2i[]::new);
         this.seed = seed;
     }
-
-    public static final ComponentMapper<WorldMapComponent> mapper = ComponentMapper.getFor(WorldMapComponent.class);
-    public static final Family family = Family.all(WorldMapComponent.class).get();
 }

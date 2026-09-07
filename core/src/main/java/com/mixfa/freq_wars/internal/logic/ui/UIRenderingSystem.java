@@ -1,9 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 
-import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
-import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -31,8 +29,6 @@ import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
-import imgui.extension.texteditor.TextEditor;
-import imgui.extension.texteditor.TextEditorLanguage;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
 import org.apache.commons.lang3.StringUtils;
@@ -50,8 +46,6 @@ public class UIRenderingSystem extends EntitySystem {
     private float selectionY = 0;
 
     private final ContextMenu contextMenu = new ContextMenu();
-    private final ErrorDisplay errorDisplay = new ErrorDisplay();
-    private final NotificationDisplay notificationDisplay = NotificationDisplay.instance;
 
     private class ContextMenu {
         private boolean opened = false;
@@ -88,8 +82,6 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(++idSeq, "Upgrade", (x, y) -> this.renderableMenu = new UpgradeStructureMenu(x, y)),
                 new ContextMenuOption(++idSeq, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc)),
                 new ContextMenuOption(++idSeq, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc)),
-                new ContextMenuOption(++idSeq, "save", (x, y) -> this.renderableMenu = new SaveRecoverMenu(true, sc.serializationSystem())),
-                new ContextMenuOption(++idSeq, "restore", (x, y) -> this.renderableMenu = new SaveRecoverMenu(false, sc.serializationSystem())),
                 new ContextMenuOption(++idSeq, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc)),
                 new ContextMenuOption(++idSeq, "Create task", (x, y) -> GameCtx.instance().createTask(x, y)),
                 new ContextMenuOption(++idSeq, "Add radar", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.RADAR)),
@@ -112,7 +104,6 @@ public class UIRenderingSystem extends EntitySystem {
 
         public void copyCoords(int x, int y) {
             GLFW.glfwSetClipboardString(0, "%d, %d".formatted(x, y));
-            System.out.println("Copiing coords");
         }
 
         public void update(float selectionWindowX, float selectionWindowY) {
@@ -200,8 +191,8 @@ public class UIRenderingSystem extends EntitySystem {
                 resourceProcessingSystem,
                 structureUpdateSystem,
                 camera,
-                errorDisplay,
-                notificationDisplay
+                ErrorDisplay.instance,
+                NotificationDisplay.instance
         );
     }
 
@@ -273,10 +264,9 @@ public class UIRenderingSystem extends EntitySystem {
         try {
             contextMenu.update(maxX, maxY);
         } catch (GameException e) {
-            errorDisplay.displayError(e);
+            ErrorDisplay.instance.displayError(e);
         }
 
-        errorDisplay.update(deltaTime);
         ImGui.begin("###poswindow", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
 
         var selectX = (int) selectionX;
@@ -323,7 +313,7 @@ public class UIRenderingSystem extends EntitySystem {
                     ImGui.sameLine();
                     ImGui.text(String.valueOf(sc.networkModel().backpressure(entity)));
 
-                    var healthCmp  = HealthComponent.mapper.get(entity);
+                    var healthCmp = HealthComponent.mapper.get(entity);
                     if (healthCmp != null) {
                         ImGui.text("Health:");
                         ImGui.sameLine();
@@ -398,11 +388,6 @@ public class UIRenderingSystem extends EntitySystem {
             }
         }
 
-        if (ImGui.isMouseClicked(0)) {
-            GLFW.glfwSetClipboardString(0L, "%.0f, %.0f".formatted(selectionX, selectionY));
-        }
-
         ImGui.end();
-        notificationDisplay.update(deltaTime);
     }
 }

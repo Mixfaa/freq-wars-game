@@ -3,6 +3,8 @@ package com.mixfa.freq_wars.internal;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.mixfa.freq_wars.internal.logic.ui.ErrorDisplay;
+import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.mixfa.freq_wars.internal.ui.GameScreen;
 import com.mixfa.freq_wars.internal.ui.MainGameScreen;
 import com.mixfa.freq_wars.internal.ui.PlayGameScreen;
@@ -17,7 +19,7 @@ import lombok.experimental.Accessors;
 
 @Getter
 @Accessors(fluent = true)
-public class GameInstance extends ApplicationAdapter {
+public class EntryPoint extends ApplicationAdapter {
     private GameScreen currentScreen;
 
     private ImGuiImplGlfw imGuiGlfw;
@@ -26,7 +28,7 @@ public class GameInstance extends ApplicationAdapter {
     private long windowHandle;
 
     private GameEngineWrapper gameEngineWrapper;
-    private GameInstance instance;
+    private EntryPoint instance;
 
     @Override
     public void create() {
@@ -55,6 +57,7 @@ public class GameInstance extends ApplicationAdapter {
             fonts.addFontDefault().setLegacySize(18.f);
         }
         fonts.build();
+        ImGui.getStyle().setFrameRounding(6f);
 
         gameEngineWrapper = new GameEngineWrapper();
         gameEngineWrapper.createSystems();
@@ -71,6 +74,9 @@ public class GameInstance extends ApplicationAdapter {
 
         var deltaTime = Gdx.graphics.getDeltaTime();
         currentScreen.render(deltaTime);
+
+        NotificationDisplay.instance.update(deltaTime);
+        ErrorDisplay.instance.update(deltaTime);
 
         ImGui.render();
         imGuiGl3.renderDrawData(ImGui.getDrawData());
@@ -94,7 +100,8 @@ public class GameInstance extends ApplicationAdapter {
         gameEngineWrapper.createNewGame();
     }
 
-    public void loadGame() {
-
+    public void onGameLoaded() {
+        currentScreen.dispose();
+        currentScreen = new PlayGameScreen(gameEngineWrapper);
     }
 }

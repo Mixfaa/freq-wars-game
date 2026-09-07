@@ -1,7 +1,6 @@
 package com.mixfa.freq_wars.internal;
 
 import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -61,7 +60,6 @@ public class GameEngineWrapper {
 
     private final List<EntitySystem> renderingSystems = new ArrayList<>();
     private boolean paused = false;
-    private boolean initialized = false;
 
     public GameEngineWrapper() {
         camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
@@ -137,8 +135,6 @@ public class GameEngineWrapper {
     public void update(float deltaTime) {
         codeLoadingSystem.reloadIfRequired();
 
-        if (!initialized) return;
-
         LogicUpdateSupport.logicDeltaTime += deltaTime;
         if (logicTimer.update(deltaTime) > 0)
             LogicUpdateSupport.updateLogic = true;
@@ -155,34 +151,13 @@ public class GameEngineWrapper {
         }
     }
 
-    public static void disableEntityListeners(Engine engine) {
-        for (EntitySystem system : engine.getSystems())
-            if (system instanceof EntityListener listener)
-                engine.removeEntityListener(listener);
-    }
-
-    public static void restoreEntityListeners(Engine engine) {
-        for (EntitySystem system : engine.getSystems())
-            if (system instanceof EntityListener listener)
-                engine.addEntityListener(listener);
-    }
-
     public void createNewGame() {
-        initialized = false;
-        disableEntityListeners(engine);
         engine.removeAllEntities();
         for (EntitySystem system : engine.getSystems())
             if (system instanceof InitializableSystem initializableSystem)
                 initializableSystem.initialize(Utils.random.nextInt());
-        initialized = true;
-        restoreEntityListeners(engine);
     }
 
-    public void loadGame(String filename) {
-        initialized = false;
-        engine.getSystem(SerializationSystem.class).recover(filename);
-        initialized = true;
-    }
 
     public boolean paused() {
         return paused;
@@ -194,5 +169,9 @@ public class GameEngineWrapper {
             if (renderingSystems.contains(system)) continue;
             system.setProcessing(!paused);
         }
+    }
+
+    public void exit() {
+        System.exit(0);
     }
 }

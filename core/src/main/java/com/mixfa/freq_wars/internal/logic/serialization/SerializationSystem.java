@@ -6,6 +6,7 @@ import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
 import com.esotericsoftware.kryo.util.DefaultInstantiatorStrategy;
 import com.esotericsoftware.kryo.util.MapReferenceResolver;
+import com.mixfa.freq_wars.api.model.NotificationType;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.GameEngineWrapper;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
@@ -22,6 +23,8 @@ import com.mixfa.freq_wars.internal.logic.serialization.serializer.*;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.ui.ErrorDisplay;
+import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import org.objenesis.strategy.StdInstantiatorStrategy;
 
@@ -72,11 +75,11 @@ public class SerializationSystem extends EntitySystem {
 
         try {
             try (var output = new Output(new FileOutputStream(filepath))) {
-                output.writeInt(mapSystem.getWorldMapComponent().seed);
+                output.writeInt(MapSystem.getWorldMapComponent().seed);
                 output.writeInt(SeqIdGenerator.entityIdGenerator().idSequence);
 
                 var cloudStorageResources = new HashMap<>(cloudStorageSystem.resourcesUnsafe());
-                kryo.writeObject(output, cloudStorageResources);
+                kryo.writeClassAndObject(output, cloudStorageResources);
 
                 output.writeInt(entities.size());
                 for (Entity entity : entities)
@@ -104,10 +107,8 @@ public class SerializationSystem extends EntitySystem {
      */
 
     public void recover(String filepath) {
-        GameEngineWrapper.disableEntityListeners(getEngine());
         clearEngine();
         loadSave(filepath);
-        GameEngineWrapper.restoreEntityListeners(getEngine());
     }
 
     public void clearEngine() {
@@ -163,7 +164,9 @@ public class SerializationSystem extends EntitySystem {
                     }
                 }
             }
+
         } catch (Exception ex) {
+            NotificationDisplay.instance.add("Save not loaded", "Error during loading save: " + ex.getLocalizedMessage(), NotificationType.BAD);
             ex.printStackTrace();
         }
     }

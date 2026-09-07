@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureHandler;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureHandlerResult;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
@@ -16,6 +15,7 @@ import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.HashSet;
@@ -29,17 +29,17 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
 
     private static final Family structTileFamily = Family.all(StructureComponent.class, PositionComponent.class).get();
 
+    @Getter
+    private static final WorldMapComponent worldMapComponent = new WorldMapComponent();
+
     public MapSystem(ShapeRenderer shapeRenderer, OrthographicCamera camera) {
         this.shapeRenderer = shapeRenderer;
         this.camera = camera;
     }
 
-    public WorldMapTile[][] getWorldMap() {
-        return getWorldMapComponent().worldMap;
-    }
 
-    public WorldMapComponent getWorldMapComponent() {
-        return WorldMapComponent.mapper.get(getEngine().getEntitiesFor(WorldMapComponent.family).first());
+    public WorldMapTile[][] getWorldMap() {
+        return worldMapComponent.worldMap;
     }
 
     @Override
@@ -50,7 +50,7 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
 
     public boolean canDeployOnTile(int x, int y) {
         Utils.checkPos(x, y);
-        return getWorldMapComponent().worldMap[x][y].canPlaceStructure();
+        return worldMapComponent.worldMap[x][y].canPlaceStructure();
     }
 
     public void checkTileForDeployment(int x, int y) {
@@ -60,7 +60,7 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
 
     public WorldStatus getStatus(int x, int y) {
         Utils.checkPos(x, y);
-        var world = getWorldMapComponent().worldMap;
+        var world = worldMapComponent.worldMap;
 
         var mapClean = true;
         WorldMapTile mapType = WorldMapTile.empty();
@@ -108,18 +108,11 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
 
     @Override
     public void update(float deltaTime) {
-        var worldMapEntities = this.getEngine().getEntitiesFor(WorldMapComponent.family);
-        if (worldMapEntities.size() > 1)
-            log.error("More than 1 world map entity found");
-
-        for (Entity entity : worldMapEntities) {
-            var worldMapComponent = WorldMapComponent.mapper.get(entity);
-            renderMap(worldMapComponent, deltaTime);
-        }
+        renderMap(worldMapComponent, deltaTime);
     }
 
     public Entity findEntity(int x, int y, Predicate<Entity> filter) {
-        var tile = getWorldMapComponent().worldMap[x][y];
+        var tile = worldMapComponent.worldMap[x][y];
         if (tile instanceof WorldMapTile.EntityContainer entityContainer)
             return entityContainer.entity() == null ? null : filter.test(entityContainer.entity()) ? entityContainer.entity() : null;
 
@@ -127,7 +120,7 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
     }
 
     public Entity findEntity(int x, int y) {
-        var tile = getWorldMapComponent().worldMap[x][y];
+        var tile = worldMapComponent.worldMap[x][y];
         if (tile instanceof WorldMapTile.EntityContainer entityContainer)
             return entityContainer.entity();
 
@@ -142,7 +135,6 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
         int startY = Math.max(0, y - radius);
         int endY = Math.min(GameConstants.WORLD_HEIGHT - 1, y + radius);
 
-        var worldMapComponent = getWorldMapComponent();
         for (int checkX = startX; checkX <= endX; checkX++) {
             for (int checkY = startY; checkY <= endY; checkY++) {
                 if (checkX == x && checkY == y)
@@ -170,7 +162,7 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
 
 
     public void removeStructure(int x, int y) {
-        var tile = getWorldMapComponent().worldMap[x][y];
+        var tile = worldMapComponent.worldMap[x][y];
         if (tile instanceof WorldMapTile.EntityContainer container) {
             var ent = container.entity();
             if (ent == null)
@@ -180,7 +172,7 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
             return;
         }
 
-        iterateStructures((e, eng, struct, px, py) -> {
+        iterateStructures((e, eng, _, px, py) -> {
             if (px == x && py == y) {
                 eng.removeEntity(e);
                 return StructureHandlerResult.BREAK;
@@ -217,7 +209,6 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
         if (posComp == null || posComp.positionType != PositionType.STATIC)
             return;
 
-        var worldMapComponent = getWorldMapComponent();
         for (Vector2i position : posComp.positions()) {
             var tilePosX = position.x();
             var tilePosY = position.y();
@@ -242,13 +233,6 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
 
     @Override
     public void initialize(int seed) {
-        getEngine().removeAllEntities(WorldMapComponent.family);
-
-        var worldMapEntity = new Entity();
-        var worldMapCmp = worldMapEntity.addAndReturn(new WorldMapComponent());
-
-        getEngine().addEntity(worldMapEntity);
-
-        WorldGenerator.generateWorld(worldMapCmp, seed);
+        WorldGenerator.generateWorld(worldMapComponent, seed);
     }
 }

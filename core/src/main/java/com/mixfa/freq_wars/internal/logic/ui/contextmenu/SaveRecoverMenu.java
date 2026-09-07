@@ -19,12 +19,18 @@ public class SaveRecoverMenu implements RenderableMenu {
     private final ImString saveFile = new ImString(128);
     private final SerializationSystem serializationSystem;
 
+    private final Runnable onSaveRecover;
     private final ImInt choosenSavefile = new ImInt(0);
     private String[] saveFiles = new String[0];
 
     public SaveRecoverMenu(boolean save, SerializationSystem serializationSystem) {
+        this(save, serializationSystem, () -> {});
+    }
+
+    public SaveRecoverMenu(boolean save, SerializationSystem serializationSystem, Runnable onSaveRecover) {
         this.save = save;
         this.serializationSystem = serializationSystem;
+        this.onSaveRecover = onSaveRecover;
 
         Path saveDir = Path.of(PATH);
 
@@ -66,6 +72,7 @@ public class SaveRecoverMenu implements RenderableMenu {
                 // Ensure we get the absolute path combining our dir and filename
                 String fullPath = Path.of(PATH, saveFile.get()).toAbsolutePath().toString();
                 serializationSystem.saveGameTo(fullPath);
+                onSaveRecover.run();
                 closeMenu = true;
             }
 
@@ -99,6 +106,7 @@ public class SaveRecoverMenu implements RenderableMenu {
                         // Resolve back to the absolute path using the filename
                         String fullPath = Path.of(PATH, saveFiles[selectedIdx]).toAbsolutePath().toString();
                         serializationSystem.recover(fullPath);
+                        onSaveRecover.run();
                         closeMenu = true;
                     }
                 }

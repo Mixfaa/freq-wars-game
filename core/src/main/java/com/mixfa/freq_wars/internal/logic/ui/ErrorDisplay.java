@@ -6,7 +6,6 @@ import com.mixfa.freq_wars.api.model.Timer;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
-import org.apache.commons.lang3.StringUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -19,6 +18,8 @@ public class ErrorDisplay {
     private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
     private final PrintStream ps = new PrintStream(baos);
 
+    public static final ErrorDisplay instance = new ErrorDisplay();
+
     public void displayError(
             Exception ex
     ) {
@@ -27,9 +28,7 @@ public class ErrorDisplay {
         message = message.isBlank() ? "Unknown error" : message;
         baos.reset();
 
-        timer = new Timer(
-                Duration.ofSeconds(4L)
-        );
+        timer = new Timer(Duration.ofSeconds(4L));
     }
 
     public void close() {

@@ -4,7 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
-import com.mixfa.freq_wars.internal.GameInstance;
+import com.mixfa.freq_wars.internal.EntryPoint;
 
 import java.util.Arrays;
 
@@ -18,7 +18,7 @@ public class Lwjgl3Launcher {
         createApplication(args);
     }
 
-    static class MainProxy extends GameInstance {
+    static class MainProxy extends EntryPoint {
         public MainProxy(String[] args) {
             super();
 //            this.setArgs(args);
