@@ -1,17 +1,18 @@
 package com.mixfa.freq_wars.internal.logic.serialization;
 
-import com.badlogic.ashley.core.Component;
-import com.badlogic.ashley.core.Engine;
-import com.badlogic.ashley.core.Entity;
-import com.badlogic.ashley.core.EntitySystem;
+import com.badlogic.ashley.core.*;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
 import com.esotericsoftware.kryo.util.DefaultInstantiatorStrategy;
 import com.esotericsoftware.kryo.util.MapReferenceResolver;
+import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.internal.GameEngineWrapper;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.SeqIdGenerator;
+import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
+import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
@@ -19,7 +20,6 @@ import com.mixfa.freq_wars.internal.logic.rendering.component.TextureComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.serialization.serializer.*;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
-import com.mixfa.freq_wars.internal.logic.structure.WorldGenerator;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -28,13 +28,17 @@ import org.objenesis.strategy.StdInstantiatorStrategy;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 public class SerializationSystem extends EntitySystem {
     private final Kryo kryo;
     private final MapSystem mapSystem;
+    private final CloudStorageSystem cloudStorageSystem;
 
-    public SerializationSystem(CodeExecutionSystem codeExecutionSystem, MapSystem mapSystem) {
+    public SerializationSystem(CodeExecutionSystem codeExecutionSystem, MapSystem mapSystem, CloudStorageSystem cloudStorageSystem) {
         this.mapSystem = mapSystem;
+        this.cloudStorageSystem = cloudStorageSystem;
         var classLoader = codeExecutionSystem.classLoader();
         var classResolver = codeExecutionSystem.resolver();
         kryo = new Kryo(classResolver, new MapReferenceResolver());
@@ -70,6 +74,10 @@ public class SerializationSystem extends EntitySystem {
             try (var output = new Output(new FileOutputStream(filepath))) {
                 output.writeInt(mapSystem.getWorldMapComponent().seed);
                 output.writeInt(SeqIdGenerator.entityIdGenerator().idSequence);
+
+                var cloudStorageResources = new HashMap<>(cloudStorageSystem.resourcesUnsafe());
+                kryo.writeObject(output, cloudStorageResources);
+
                 output.writeInt(entities.size());
                 for (Entity entity : entities)
                     output.writeInt(Flags.clearFlag(entity.flags, Flags.DESERIALIZATION));
@@ -96,24 +104,31 @@ public class SerializationSystem extends EntitySystem {
      */
 
     public void recover(String filepath) {
+        GameEngineWrapper.disableEntityListeners(getEngine());
         clearEngine();
         loadSave(filepath);
+        GameEngineWrapper.restoreEntityListeners(getEngine());
     }
 
     public void clearEngine() {
-        for (Entity entity : getEngine().getEntities()) {
-//            if (!Flags.isSerializable(entity)) continue;
-            getEngine().removeEntity(entity);
-        }
+        getEngine().removeAllEntities();
     }
 
     public void loadSave(String filepath) {
         try {
             try (var input = new Input(new FileInputStream(filepath))) {
                 var seed = input.readInt();
-                WorldGenerator.generateWorld(mapSystem.getWorldMapComponent(), seed);
                 var idSeq = input.readInt();
                 SeqIdGenerator.entityIdGenerator().recover(idSeq);
+
+                for (EntitySystem system : getEngine().getSystems())
+                    if (system instanceof InitializableSystem initializableSystem)
+                        initializableSystem.initialize(seed);
+
+                var cloudStorageResourcesDeserialized = (Map<ResourceType,Long>) kryo.readClassAndObject(input);
+                var cloudStorageResources = cloudStorageSystem.resourcesUnsafe();
+                cloudStorageResources.putAll(cloudStorageResourcesDeserialized);
+
                 var size = input.readInt();
                 for (int i = 0; i < size; i++) {
                     var flags = input.readInt();

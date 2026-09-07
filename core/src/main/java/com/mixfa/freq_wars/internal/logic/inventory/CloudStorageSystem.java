@@ -16,8 +16,11 @@ import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import lombok.RequiredArgsConstructor;
+
+import java.util.Map;
 
 @RequiredArgsConstructor
 public class CloudStorageSystem extends LogicEntitySystem implements InitializableSystem {
@@ -65,9 +68,15 @@ public class CloudStorageSystem extends LogicEntitySystem implements Initializab
             throw new GameException("Not enough resources to pay for: " + price.name());
     }
 
+    public Map<ResourceType, Long> resourcesUnsafe() {
+        return StructureComponent.mapper.get(getCloudStorageEntity()).resources;
+    }
+
     @Override
-    public void intialize(int seed) {
-        var cloudStorageEntity = StaticEntityFactory.instance().createPlayerEntity(Flags.CLOUD_STORAGE | Flags.SERIALIZABLE);
+    public void initialize(int seed) {
+        getEngine().removeAllEntities(CloudStorageComponent.family);
+
+        var cloudStorageEntity = StaticEntityFactory.instance().createPlayerEntity(Flags.CLOUD_STORAGE);
         cloudStorageEntity.add(new CloudStorageComponent());
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));

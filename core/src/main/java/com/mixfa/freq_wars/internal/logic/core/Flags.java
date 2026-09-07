@@ -13,7 +13,6 @@ public final class Flags {
     public static final int CLOUD_STORAGE = (1 << 2); // 4 (Поправил пропуск)
     public static final int SERIALIZABLE = (1 << 3); // 8
     public static final int DESERIALIZATION = (1 << 5);
-    public static final int STATIC_ENTITY = (1 << 6);
     // Место еще для 4 флагов: (1<<4), (1<<5), (1<<6), (1<<7)
 
     // --- МАСКИ И СДВИГИ ---

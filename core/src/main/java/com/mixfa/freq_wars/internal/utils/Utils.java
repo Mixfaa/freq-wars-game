@@ -1,7 +1,6 @@
 package com.mixfa.freq_wars.internal.utils;
 
 
-import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.MathUtils;
@@ -13,7 +12,6 @@ import com.github.javafaker.Faker;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
-import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.enemy.DefaultEnemyLogic;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemyLogic;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -58,12 +56,6 @@ public class Utils {
         var fullOfResource = rcc.tryConsumeResources();
 
         return working && fullOfResource;
-    }
-
-    public static Entity createStaticEntity()  {
-        var ent =  new Entity();
-        ent.flags = Flags.STATIC_ENTITY;
-        return ent;
     }
 
     public static void renderImGuiResourceTableAndPerSecond(String name, Set<Map.Entry<ResourceType, Long>> entrySet, int tickDuration) {

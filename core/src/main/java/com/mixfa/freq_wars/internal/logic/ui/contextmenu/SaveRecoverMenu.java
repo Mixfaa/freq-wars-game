@@ -2,7 +2,7 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
+import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
@@ -16,15 +16,15 @@ import java.util.stream.Stream;
 public class SaveRecoverMenu implements RenderableMenu {
     private static final String PATH = "saves";
     private final boolean save;
-    private final SystemsContainer sc;
     private final ImString saveFile = new ImString(128);
+    private final SerializationSystem serializationSystem;
 
     private final ImInt choosenSavefile = new ImInt(0);
     private String[] saveFiles = new String[0];
 
-    public SaveRecoverMenu(boolean save, SystemsContainer sc) {
+    public SaveRecoverMenu(boolean save, SerializationSystem serializationSystem) {
         this.save = save;
-        this.sc = sc;
+        this.serializationSystem = serializationSystem;
 
         Path saveDir = Path.of(PATH);
 
@@ -65,7 +65,7 @@ public class SaveRecoverMenu implements RenderableMenu {
             if (ImGui.button("Save!")) {
                 // Ensure we get the absolute path combining our dir and filename
                 String fullPath = Path.of(PATH, saveFile.get()).toAbsolutePath().toString();
-                sc.serializationSystem().saveGameTo(fullPath);
+                serializationSystem.saveGameTo(fullPath);
                 closeMenu = true;
             }
 
@@ -98,7 +98,7 @@ public class SaveRecoverMenu implements RenderableMenu {
                     if (selectedIdx >= 0 && selectedIdx < saveFiles.length) {
                         // Resolve back to the absolute path using the filename
                         String fullPath = Path.of(PATH, saveFiles[selectedIdx]).toAbsolutePath().toString();
-                        sc.serializationSystem().recover(fullPath);
+                        serializationSystem.recover(fullPath);
                         closeMenu = true;
                     }
                 }

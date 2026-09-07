@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameException;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureHandler;
 import com.mixfa.freq_wars.internal.logic.core.function.StructureHandlerResult;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
@@ -123,7 +124,6 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
             return entityContainer.entity() == null ? null : filter.test(entityContainer.entity()) ? entityContainer.entity() : null;
 
         return null;
-        //return findStructure((ent, eng, struct, px, py) -> px == x && py == y);
     }
 
     public Entity findEntity(int x, int y) {
@@ -132,14 +132,11 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
             return entityContainer.entity();
 
         return null;
-        //return findStructure((ent, eng, struct, px, py) -> px == x && py == y);
     }
 
     public Set<Entity> findStructuresAround(int x, int y, int radius, boolean findFirst, Predicate<Entity> filter) {
         var entities = new HashSet<Entity>();
 
-        // Оптимизация: заранее обрезаем рамки поиска, чтобы не выходить за границы карты,
-        // это избавит нас от проверок x >= 0 && x < WORLD_WIDTH внутри цикла
         int startX = Math.max(0, x - radius);
         int endX = Math.min(GameConstants.WORLD_WIDTH - 1, x + radius);
         int startY = Math.max(0, y - radius);
@@ -154,7 +151,6 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
                 var tile = worldMapComponent.worldMap[checkX][checkY];
                 if (!(tile instanceof WorldMapTile.EntityContainer container))
                     continue;
-
 
                 var entity = container.entity();
                 if (entity == null)
@@ -245,12 +241,14 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
     }
 
     @Override
-    public void intialize(int seed) {
+    public void initialize(int seed) {
+        getEngine().removeAllEntities(WorldMapComponent.family);
+
         var worldMapEntity = new Entity();
-        worldMapEntity.add(new WorldMapComponent());
+        var worldMapCmp = worldMapEntity.addAndReturn(new WorldMapComponent());
 
         getEngine().addEntity(worldMapEntity);
 
-        WorldGenerator.generateWorld(getWorldMapComponent(), seed);
+        WorldGenerator.generateWorld(worldMapCmp, seed);
     }
 }

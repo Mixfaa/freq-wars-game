@@ -13,6 +13,17 @@ public final class Utils {
     }
 
 
+    public static boolean arrayNotContains(int[] array, int value) {
+        return !arrayContains(array, value);
+    }
+
+    public static boolean arrayContains(int[] array, int value) {
+        for (var t : array)
+            if (t == value)
+                return true;
+        return false;
+    }
+
     public static float distanceSq(float x1, float y1, float x2, float y2) {
         var xx = x1 - x2;
         var yy = y1 - y2;

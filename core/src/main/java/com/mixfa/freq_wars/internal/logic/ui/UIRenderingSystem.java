@@ -1,7 +1,9 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 
+import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
+import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -32,8 +34,6 @@ import imgui.ImGui;
 import imgui.extension.texteditor.TextEditor;
 import imgui.extension.texteditor.TextEditorLanguage;
 import imgui.flag.ImGuiWindowFlags;
-import imgui.gl3.ImGuiImplGl3;
-import imgui.glfw.ImGuiImplGlfw;
 import imgui.type.ImString;
 import org.apache.commons.lang3.StringUtils;
 import org.lwjgl.glfw.GLFW;
@@ -43,8 +43,6 @@ import java.util.Comparator;
 import java.util.List;
 
 public class UIRenderingSystem extends EntitySystem {
-    private final ImGuiImplGlfw imGuiGlfw;
-    private final ImGuiImplGl3 imGuiGl3;
     private final OrthographicCamera camera;
     private final SystemsContainer sc;
 
@@ -90,8 +88,8 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(++idSeq, "Upgrade", (x, y) -> this.renderableMenu = new UpgradeStructureMenu(x, y)),
                 new ContextMenuOption(++idSeq, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc)),
                 new ContextMenuOption(++idSeq, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc)),
-                new ContextMenuOption(++idSeq, "save", (x, y) -> this.renderableMenu = new SaveRecoverMenu(true, sc)),
-                new ContextMenuOption(++idSeq, "restore", (x, y) -> this.renderableMenu = new SaveRecoverMenu(false, sc)),
+                new ContextMenuOption(++idSeq, "save", (x, y) -> this.renderableMenu = new SaveRecoverMenu(true, sc.serializationSystem())),
+                new ContextMenuOption(++idSeq, "restore", (x, y) -> this.renderableMenu = new SaveRecoverMenu(false, sc.serializationSystem())),
                 new ContextMenuOption(++idSeq, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc)),
                 new ContextMenuOption(++idSeq, "Create task", (x, y) -> GameCtx.instance().createTask(x, y)),
                 new ContextMenuOption(++idSeq, "Add radar", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.RADAR)),
@@ -182,8 +180,6 @@ public class UIRenderingSystem extends EntitySystem {
     }
 
     public UIRenderingSystem(
-            ImGuiImplGlfw imGuiGlfw,
-            ImGuiImplGl3 imGuiGl3,
             OrthographicCamera camera,
             CodeExecutionSystem codeExecutionSystem,
             StructureSystem structureSystem,
@@ -194,8 +190,6 @@ public class UIRenderingSystem extends EntitySystem {
             NetworkModel networkModel
     ) {
         super(1000);
-        this.imGuiGlfw = imGuiGlfw;
-        this.imGuiGl3 = imGuiGl3;
         this.camera = camera;
         this.sc = new SystemsContainer(
                 codeExecutionSystem,
@@ -215,7 +209,6 @@ public class UIRenderingSystem extends EntitySystem {
         return contextMenu.isOpened();
     }
 
-
     private final Vector3 tempCoordinatesVector = new Vector3();
     private final Vector3 tempWorldMinVector = new Vector3();
     private final Vector3 tempWorldMaxVector = new Vector3();
@@ -223,7 +216,6 @@ public class UIRenderingSystem extends EntitySystem {
 
     @Override
     public void update(float deltaTime) {
-
         if (!contextMenu.isOpened()) {
             if (Gdx.input.isButtonJustPressed(com.badlogic.gdx.Input.Buttons.LEFT)) {
                 var x = Gdx.input.getX();
@@ -286,9 +278,6 @@ public class UIRenderingSystem extends EntitySystem {
 
         errorDisplay.update(deltaTime);
         ImGui.begin("###poswindow", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
-
-        TextEditor te = new TextEditor();
-        te.setLanguage(TextEditorLanguage.Cpp());
 
         var selectX = (int) selectionX;
         var selectY = (int) selectionY;

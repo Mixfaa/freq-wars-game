@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal;
 
 import com.badlogic.ashley.core.Engine;
+import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -40,13 +41,14 @@ import com.mixfa.freq_wars.internal.logic.ui.UIRenderingSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
-import imgui.gl3.ImGuiImplGl3;
-import imgui.glfw.ImGuiImplGlfw;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 import java.util.ArrayList;
 import java.util.List;
 
 
+@Accessors(fluent = true)
 public class GameEngineWrapper {
     private final OrthographicCamera camera = new OrthographicCamera();
     private final WebSocketLoggerImpl webSocketLogger = new WebSocketLoggerImpl();
@@ -54,16 +56,18 @@ public class GameEngineWrapper {
     private final CodeLoadingSystem codeLoadingSystem = new CodeLoadingSystem(codeExecutionSystem);
 
     private final Timer logicTimer = new Timer(1.f / GameConstants.TICKS_PER_SECOND);
+    @Getter
     private final Engine engine = new Engine();
 
     private final List<EntitySystem> renderingSystems = new ArrayList<>();
     private boolean paused = false;
+    private boolean initialized = false;
 
     public GameEngineWrapper() {
         camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
 
-    public void createSystems(ImGuiImplGlfw imGuiGlfw, ImGuiImplGl3 imGuiGl3) {
+    public void createSystems() {
         var networkModel = new NetworkModel();
         var logicContextSystem = new LogicContextSystem();
         var atlasManager = new AtlasManagerSystem();
@@ -77,10 +81,10 @@ public class GameEngineWrapper {
         var heatMapService = new HeatMapService(mapSystem);
         var healthSystem = new HealthSystem(mapSystem);
 
-        var serializationSystem = new SerializationSystem(codeExecutionSystem, mapSystem);
+        var serializationSystem = new SerializationSystem(codeExecutionSystem, mapSystem, cloudStorageSystem);
         var minerSystem = new MinerSystem(structureSystem, structureUpdateSystem);
         var resourceProcessingSystem = new ResourceProcessingSystem(structureSystem, structureUpdateSystem, cloudStorageSystem);
-        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, codeExecutionSystem, structureSystem, mapSystem, serializationSystem, resourceProcessingSystem, structureUpdateSystem, networkModel);
+        var uiRenderingSystem = new UIRenderingSystem(camera, codeExecutionSystem, structureSystem, mapSystem, serializationSystem, resourceProcessingSystem, structureUpdateSystem, networkModel);
 
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
@@ -133,6 +137,8 @@ public class GameEngineWrapper {
     public void update(float deltaTime) {
         codeLoadingSystem.reloadIfRequired();
 
+        if (!initialized) return;
+
         LogicUpdateSupport.logicDeltaTime += deltaTime;
         if (logicTimer.update(deltaTime) > 0)
             LogicUpdateSupport.updateLogic = true;
@@ -149,15 +155,33 @@ public class GameEngineWrapper {
         }
     }
 
+    public static void disableEntityListeners(Engine engine) {
+        for (EntitySystem system : engine.getSystems())
+            if (system instanceof EntityListener listener)
+                engine.removeEntityListener(listener);
+    }
+
+    public static void restoreEntityListeners(Engine engine) {
+        for (EntitySystem system : engine.getSystems())
+            if (system instanceof EntityListener listener)
+                engine.addEntityListener(listener);
+    }
+
     public void createNewGame() {
+        initialized = false;
+        disableEntityListeners(engine);
         engine.removeAllEntities();
         for (EntitySystem system : engine.getSystems())
             if (system instanceof InitializableSystem initializableSystem)
-                initializableSystem.intialize(Utils.random.nextInt());
+                initializableSystem.initialize(Utils.random.nextInt());
+        initialized = true;
+        restoreEntityListeners(engine);
     }
 
     public void loadGame(String filename) {
+        initialized = false;
         engine.getSystem(SerializationSystem.class).recover(filename);
+        initialized = true;
     }
 
     public boolean paused() {

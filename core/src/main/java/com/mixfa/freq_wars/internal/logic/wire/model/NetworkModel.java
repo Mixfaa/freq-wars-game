@@ -1,14 +1,17 @@
 package com.mixfa.freq_wars.internal.logic.wire.model;
 
+import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
+import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
+import com.mixfa.freq_wars.api.model.nsdata.ConnectionsDependent;
+import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.api.model.nsdata.PortObjectMap;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
-import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.core.shared.PortObjectMapImpl;
@@ -23,16 +26,20 @@ import java.util.ArrayDeque;
 import java.util.Queue;
 
 @Getter
-public final class NetworkModel extends LogicIteratingSystem {
+public final class NetworkModel extends LogicIteratingSystem implements EntityListener {
+    private static final Family structureComponentFamily = Family.all(StructureComponent.class).get();
     private final Pool<TransferRequest> transferRequestPool = new DefaultPool<>(TransferRequest::new);
-    private final Queue<TransferRequest> untransferedRequestQueue = new ArrayDeque<>(); // remove
-
+    private final Queue<TransferRequest> untransferedRequestQueue = new ArrayDeque<>(); // temp
     private float totalTime = 0;
 
-    private static final Family structureComponentFamily = Family.all(StructureComponent.class).get();
-
-    public NetworkModel( ) {
+    public NetworkModel() {
         super(structureComponentFamily);
+    }
+
+    @Override
+    public void addedToEngine(Engine engine) {
+        engine.addEntityListener(structureComponentFamily, this);
+        super.addedToEngine(engine);
     }
 
     public int totalBackpressure() {
@@ -119,18 +126,45 @@ public final class NetworkModel extends LogicIteratingSystem {
         return nodesIterable;
     }
 
-    public void connectNodes(StructureControlImpl node1, StructureControlImpl node2) {
+    public static void connectNodes(StructureControlImpl node1, StructureControlImpl node2) {
         node1.ports().connect(node2);
         node2.ports().connect(node1);
     }
 
-    public void disconnectNodes(StructureControlImpl node1, StructureControlImpl node2) {
-        node1.ports().disconnect(node2);
-        node2.ports().disconnect(node1);
+    private static void updateConnections(StructureControlImpl port) {
+        var dataList = port.data(); // get  other node data and remove any mentions
+
+        var connectedPorts = new int[port.ports().size()];
+        var i = 0;
+        for (var connection : port.ports())
+            connectedPorts[i++] = connection.id();
+
+        for (NetworkStructData networkStructData : dataList)
+            if (networkStructData instanceof ConnectionsDependent cd)
+                cd.updateConnections(connectedPorts);
     }
 
+    public static void disconnectNodes(StructureControlImpl node1, StructureControlImpl node2) {
+        node1.ports().disconnect(node2);
+        node2.ports().disconnect(node1);
+
+        updateConnections(node2);
+        updateConnections(node1);
+    }
 
     public <T> PortObjectMap<T> createPortObjectMap(int structId) {
         return new PortObjectMapImpl<>();
+    }
+
+    @Override
+    public void entityAdded(Entity entity) {
+
+    }
+
+    @Override
+    public void entityRemoved(Entity entity) {
+        var structCtrl = StructureComponent.mapper.get(entity).structControl; // get deleted node
+        for (StructureControlImpl port : structCtrl.ports())
+            disconnectNodes(structCtrl, port); // disconnect from other nodes
     }
 }

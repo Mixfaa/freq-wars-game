@@ -57,7 +57,7 @@ public class GameInstance extends ApplicationAdapter {
         fonts.build();
 
         gameEngineWrapper = new GameEngineWrapper();
-        gameEngineWrapper.createSystems(imGuiGlfw, imGuiGl3);
+        gameEngineWrapper.createSystems();
 
         this.currentScreen = new MainGameScreen(this);
     }

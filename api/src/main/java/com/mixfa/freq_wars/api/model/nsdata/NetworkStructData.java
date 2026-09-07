@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.api.model.nsdata;
 import com.carrotsearch.hppc.IntHashSet;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.model.Utils;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
 import lombok.*;
 import org.apache.commons.lang3.function.TriFunction;
@@ -157,7 +158,7 @@ public interface NetworkStructData {
 
     @Getter
     @ToString
-    class ConnectionSelectData extends NetworkStructDataImpl implements NetworkStructData, Copyable<ConnectionSelectData> {
+    class ConnectionSelectData extends NetworkStructDataImpl implements NetworkStructData, Copyable<ConnectionSelectData>, ConnectionsDependent {
         @Setter
         private boolean isInverted = true;
         private final IntHashSet selectedConnections = new IntHashSet();
@@ -184,6 +185,11 @@ public interface NetworkStructData {
             dst.selectedConnections.clear();
             dst.selectedConnections.addAll(selectedConnections);
             dst.setTag(tag());
+        }
+
+        @Override
+        public void updateConnections(int[] connections) {
+            selectedConnections.removeAll(it -> Utils.arrayNotContains(connections, it));
         }
 
         public static final class AllEnabled extends ConnectionSelectData {
@@ -222,7 +228,7 @@ public interface NetworkStructData {
 
     @Getter
     @ToString
-    class BalancingData extends NetworkStructDataImpl implements NetworkStructData, Copyable<BalancingData> {
+    class BalancingData extends NetworkStructDataImpl implements NetworkStructData, Copyable<BalancingData>, ConnectionsDependent {
         private final Map<ResourceType, PortObjectMap<Float>> table = new HashMap<>();
 
         public BalancingData(String name, int structId) {
@@ -241,6 +247,12 @@ public interface NetworkStructData {
             dst.table.clear();
             dst.table.putAll(table);
             dst.setTag(tag());
+        }
+
+        @Override
+        public void updateConnections(int[] connections) {
+            for (PortObjectMap<Float> value : table.values())
+                value.updateConnections(connections);
         }
     }
 }
