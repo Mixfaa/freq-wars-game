@@ -31,23 +31,10 @@ public class TaskSystem extends LogicEntitySystem {
     private final AtlasManagerSystem atlasManagerSystem;
     private final MapSystem mapSystem;
     private static final Family family = Family.all(TaskComponent.class, StructureComponent.class).get();
-    private boolean flagCheckTasks = false;
 
     public TaskSystem(AtlasManagerSystem atlasManagerSystem, MapSystem mapSystem) {
         this.atlasManagerSystem = atlasManagerSystem;
         this.mapSystem = mapSystem;
-    }
-
-    @Override
-    public void processLogic(float deltaTime) {
-        if (!flagCheckTasks) return;
-        flagCheckTasks = false;
-        for (Entity entity : getEngine().getEntitiesFor(family)) {
-            var taskCmp = TaskComponent.mapper.get(entity);
-            if (taskCmp.isTargetAchieved()) {
-
-            }
-        }
     }
 
     private static final class TaskImpl implements Structure, PacketHandler {

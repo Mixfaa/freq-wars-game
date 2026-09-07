@@ -32,21 +32,11 @@ public class PortObjectMapImpl<T> implements PortObjectMap<T>, Iterable<IntObjec
         map.put(structId, value);
     }
 
-    public void updatePorts(PortsImpl ports) {
-        var toDelete = new LinkedList<Integer>();
-
-        for (var cursor : map)
-            if (ports.findById(cursor.key) == null) toDelete.add(cursor.key);
-
-        toDelete.forEach(map::remove);
-    }
-
     @NotNull
     @Override
     public Iterator<IntObjectCursor<T>> iterator() {
         return map.iterator();
     }
-
 
     @Override
     public void copyTo(PortObjectMap<T> dst) {

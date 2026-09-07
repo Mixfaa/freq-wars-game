@@ -1,3 +1,3 @@
 TODO:
-FIX: resource token consumed
+FIX: pause screen escape handling
 FIX: enemies not damaging structures` 

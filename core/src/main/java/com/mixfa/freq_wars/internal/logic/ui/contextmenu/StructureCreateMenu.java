@@ -69,6 +69,8 @@ public class StructureCreateMenu implements RenderableMenu {
                             GameCtx.instance().deployHealer(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
                     case RADAR ->
                             GameCtx.instance().deployRadar(x, y, (StructureCreators.Radar<? extends Structure>) creator);
+                    case PORTABLE_JAMMER ->
+                            GameCtx.instance().deployPortableJammer(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
                 }
             } catch (Exception e) {
                 sc.errorDisplay().displayError(e);

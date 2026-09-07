@@ -1,18 +1,15 @@
 package com.mixfa.freq_wars.internal.logic.wire.model;
 
-import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
-import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
-import com.carrotsearch.hppc.IntObjectHashMap;
-import com.carrotsearch.hppc.ObjectFloatHashMap;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.nsdata.PortObjectMap;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
+import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.core.shared.PortObjectMapImpl;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -23,41 +20,32 @@ import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.Getter;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Queue;
 
 @Getter
-public final class NetworkModel extends LogicEntitySystem implements EntityListener {
+public final class NetworkModel extends LogicIteratingSystem {
     private final Pool<TransferRequest> transferRequestPool = new DefaultPool<>(TransferRequest::new);
-    private final Queue<TransferRequest> transferRequestQueue = new ArrayDeque<>();
-    private final Queue<TransferRequest> untransferedRequestQueue = new ArrayDeque<>();
-    private final IntObjectHashMap<List<PortObjectMapImpl<?>>> portObjectMaps = new IntObjectHashMap<>();
+    private final Queue<TransferRequest> untransferedRequestQueue = new ArrayDeque<>(); // remove
 
-    private final ObjectFloatHashMap<StructureControlImpl> nodeLastSendTime = new ObjectFloatHashMap<>();
     private float totalTime = 0;
 
     private static final Family structureComponentFamily = Family.all(StructureComponent.class).get();
 
-    public int totalBackpressure() {
-        return transferRequestQueue.size();
+    public NetworkModel( ) {
+        super(structureComponentFamily);
     }
 
-    @Override
-    public void addedToEngine(Engine engine) {
-        engine.addEntityListener(Family.all(StructureComponent.class).get(), this);
+    public int totalBackpressure() {
+        var totalBackpressure = 0;
+        for (Entity entity : getEngine().getEntitiesFor(structureComponentFamily))
+            totalBackpressure += StructureComponent.mapper.get(entity).transferRequestQueue.size();
+
+        return totalBackpressure;
     }
 
     public int backpressure(Entity entity) {
-        int backpressure = 0;
-        for (TransferRequest transferRequest : transferRequestQueue) {
-
-            if (transferRequest.src.entity == entity)
-                ++backpressure;
-        }
-        return backpressure;
+        return StructureComponent.mapper.get(entity).transferRequestQueue.size();
     }
-
 
     @Override
     public void processLogic(float deltaTime) {
@@ -65,13 +53,22 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
             totalTime -= 1000.f;
 
         totalTime += deltaTime;
+    }
 
-        while (!transferRequestQueue.isEmpty()) {
-            var request = transferRequestQueue.poll();
+    @Override
+    public void processEntityLogic(Entity entity, float deltaTime) {
+        var structCmp = StructureComponent.mapper.get(entity);
 
-            var lastTransferredTime = nodeLastSendTime.getOrDefault(request.src, 0);
+        var requestQueue = structCmp.transferRequestQueue;
+        if (requestQueue.isEmpty()) return;
 
-            var requiredCooldown = 1.f / request.src.structureLevel().throughput;
+
+        while (!requestQueue.isEmpty()) {
+            var request = requestQueue.poll();
+
+            var lastTransferredTime = structCmp.nodeLastSendTime;
+
+            var requiredCooldown = 1.f / structCmp.level.throughput;
 
             if (totalTime - lastTransferredTime > requiredCooldown) {
                 var shouldReceive = true;
@@ -82,15 +79,15 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
                         TokenTable.getInstance().setInventoryId(token.id(), Flags.extractId(request.dst.entity.flags));
                 }
                 if (shouldReceive)
-                    request.dst.receive(request.src, request.packet, request.flags);
+                    request.dst.receive(structCmp.structControl, request.packet, request.flags);
 
                 transferRequestPool.free(request);
-                nodeLastSendTime.put(request.src, totalTime);
+                structCmp.nodeLastSendTime = totalTime;
             } else
                 untransferedRequestQueue.add(request);
         }
 
-        transferRequestQueue.addAll(untransferedRequestQueue);
+        requestQueue.addAll(untransferedRequestQueue);
         untransferedRequestQueue.clear();
     }
 
@@ -109,8 +106,8 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
 
     public void send(StructureControlImpl src, StructureControlImpl dst, NetworkPacket packet, long flags) {
         checkBeforeSend(src, dst, packet);
-        var request = transferRequestPool.obtain().setup(src, dst, packet, flags);
-        transferRequestQueue.add(request);
+        var request = transferRequestPool.obtain().setup(dst, packet, flags);
+        src.structureComponent().transferRequestQueue.add(request);
     }
 
     private transient final IterableMapper<Entity, StructureControlImpl> nodesIterable = new IterableMapper<>(
@@ -132,46 +129,8 @@ public final class NetworkModel extends LogicEntitySystem implements EntityListe
         node2.ports().disconnect(node1);
     }
 
-    public void onPortObjectMapDeserialized(int structId, PortObjectMapImpl<?> portObjectMap) {
-        var contains = portObjectMaps.containsKey(structId);
-        if (contains) {
-            portObjectMaps.get(structId).add(portObjectMap);
-        } else {
-            var list = new ArrayList<PortObjectMapImpl<?>>();
-            list.add(portObjectMap);
-            portObjectMaps.put(structId, list);
-        }
-    }
 
     public <T> PortObjectMap<T> createPortObjectMap(int structId) {
-        var map = new PortObjectMapImpl<T>();
-
-        var contains = portObjectMaps.containsKey(structId);
-        if (contains) {
-            portObjectMaps.get(structId).add(map);
-        } else {
-            portObjectMaps.put(structId, new ArrayList<>() {{
-                add(map);
-            }});
-        }
-        return map;
-    }
-
-    @Override
-    public void entityAdded(Entity entity) {
-
-    }
-
-    @Override
-    public void entityRemoved(Entity entity) {
-        portObjectMaps.remove(Flags.extractId(entity.flags));
-
-        var structCmp = StructureComponent.mapper.get(entity);
-        var entities = getEngine().getEntitiesFor(structureComponentFamily);
-        for (var ent : entities) {
-            var nd = StructureComponent.mapper.get(ent);
-            nd.structControl.ports().disconnect(structCmp.structControl);
-            portObjectMaps.getOrDefault(structCmp.structControl.id(), List.of()).forEach(portObjectMap -> portObjectMap.updatePorts(structCmp.structControl.ports()));
-        }
+        return new PortObjectMapImpl<>();
     }
 }

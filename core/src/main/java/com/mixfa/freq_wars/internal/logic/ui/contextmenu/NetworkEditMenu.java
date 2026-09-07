@@ -74,7 +74,7 @@ public class NetworkEditMenu implements RenderableMenu {
             case JAMMER -> "jammer";
             case HEALER -> "healer";
             case MINER -> "miner";
-            case OTHER -> "structure";
+            case DATABASE -> "database";
             case PROCESSOR -> "processor";
             case TRANSMITTER -> "transmitter";
             default -> "undefined node";
@@ -89,7 +89,7 @@ public class NetworkEditMenu implements RenderableMenu {
             case JAMMER -> -14739543;
             case MINER -> -14700887;
             case HEALER -> 0xFF44f005;
-            case OTHER -> -2117463;
+            case DATABASE -> -2117463;
             case PROCESSOR -> -1030747;
             case TRANSMITTER -> -983131;
             default -> -3145775;

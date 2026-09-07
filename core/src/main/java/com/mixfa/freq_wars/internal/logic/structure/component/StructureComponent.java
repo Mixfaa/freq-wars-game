@@ -7,9 +7,12 @@ import com.mixfa.freq_wars.api.model.Structure;
 import com.mixfa.freq_wars.api.model.StructureType;
 import com.mixfa.freq_wars.api.model.control.NetworkStructureLevel;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.wire.model.TransferRequest;
 
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Queue;
 
 
 public class StructureComponent implements Component {
@@ -20,6 +23,9 @@ public class StructureComponent implements Component {
     public int inventoryLimit;
     public NetworkStructureLevel level;
     public final Structure impl;
+
+    public float nodeLastSendTime;
+    public final Queue<TransferRequest> transferRequestQueue = new ArrayDeque<>();
 
     public StructureComponent(
             StructureType type,

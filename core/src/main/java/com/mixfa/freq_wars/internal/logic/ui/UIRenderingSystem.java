@@ -12,7 +12,6 @@ import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.GameException;
 import com.mixfa.freq_wars.api.model.ResourceType;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
-import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
@@ -85,6 +84,7 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(++idSeq, "Add processor", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.PROCESSOR)),
                 new ContextMenuOption(++idSeq, "Add structure", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.STRUCTURE)),
                 new ContextMenuOption(++idSeq, "Add transmitter", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.TRANSMITTER)),
+                new ContextMenuOption(++idSeq, "Add portable jammer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.PORTABLE_JAMMER)),
                 new ContextMenuOption(++idSeq, "Add jammer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.JAMMER)),
                 new ContextMenuOption(++idSeq, "Add healer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.HEALER)),
                 new ContextMenuOption(++idSeq, "Upgrade", (x, y) -> this.renderableMenu = new UpgradeStructureMenu(x, y)),
@@ -95,11 +95,7 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(++idSeq, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc)),
                 new ContextMenuOption(++idSeq, "Create task", (x, y) -> GameCtx.instance().createTask(x, y)),
                 new ContextMenuOption(++idSeq, "Add radar", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.RADAR)),
-                new ContextMenuOption(++idSeq, "Add big miner", (x, y) -> this.renderableMenu = new BigMinerDeployMenu(sc, x, y)),
-                new ContextMenuOption(++idSeq, "Pause", (_,_) -> {
-                    var game = GameCtx.instance();
-                    game.pause(!game.isPaused());
-                })
+                new ContextMenuOption(++idSeq, "Add big miner", (x, y) -> this.renderableMenu = new BigMinerDeployMenu(sc, x, y))
         ));
         private final ImString optionText = new ImString();
 
@@ -192,7 +188,6 @@ public class UIRenderingSystem extends EntitySystem {
             CodeExecutionSystem codeExecutionSystem,
             StructureSystem structureSystem,
             MapSystem mapSystem,
-            GroupSystem groupSystem,
             SerializationSystem serializationSystem,
             ResourceProcessingSystem resourceProcessingSystem,
             StructureUpdateSystem structureUpdateSystem,
@@ -206,7 +201,6 @@ public class UIRenderingSystem extends EntitySystem {
                 codeExecutionSystem,
                 structureSystem,
                 mapSystem,
-                groupSystem,
                 networkModel,
                 serializationSystem,
                 resourceProcessingSystem,
@@ -229,9 +223,6 @@ public class UIRenderingSystem extends EntitySystem {
 
     @Override
     public void update(float deltaTime) {
-        imGuiGlfw.newFrame();
-        imGuiGl3.newFrame();
-        ImGui.newFrame();
 
         if (!contextMenu.isOpened()) {
             if (Gdx.input.isButtonJustPressed(com.badlogic.gdx.Input.Buttons.LEFT)) {
@@ -424,7 +415,5 @@ public class UIRenderingSystem extends EntitySystem {
 
         ImGui.end();
         notificationDisplay.update(deltaTime);
-        ImGui.render();
-        imGuiGl3.renderDrawData(ImGui.getDrawData());
     }
 }

@@ -2,7 +2,6 @@ package com.mixfa.freq_wars.internal.logic.core.impl;
 
 
 import com.badlogic.ashley.core.Engine;
-import com.github.javafaker.Bool;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.PacketHandler;
 import com.mixfa.freq_wars.api.model.control.StructureControl;
@@ -19,10 +18,7 @@ import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
 import java.util.ArrayList;
-import java.util.LinkedList;
 import java.util.List;
-import java.util.Queue;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class GameImpl implements Game {
@@ -33,10 +29,8 @@ public class GameImpl implements Game {
     private final TaskSystem taskSystem;
     private final WorkloadProviderImpl workloadProvider;
     private final NetworkModel networkModel;
-    private transient boolean paused = false;
-    private final Consumer<Boolean> onPause;
 
-    public GameImpl(Engine eng, Consumer<Boolean> onPause) {
+    public GameImpl(Engine eng) {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
         mapSystem = eng.getSystem(MapSystem.class);
         structureUpdate = eng.getSystem(StructureUpdateSystem.class);
@@ -44,23 +38,17 @@ public class GameImpl implements Game {
         taskSystem = eng.getSystem(TaskSystem.class);
         workloadProvider = eng.getSystem(WorkloadProviderImpl.class);
         networkModel = eng.getSystem(NetworkModel.class);
-        this.onPause = onPause;
     }
 
-    @Override
-    public void pause(boolean paused) {
-        this.paused = paused;
-        onPause.accept(paused);
-    }
-
-    @Override
-    public boolean isPaused() {
-        return paused;
-    }
 
     @Override
     public void putToCloudStorage(ResourceToken ot) {
         cloudStorageSystem.putToStorage(ot);
+    }
+
+    @Override
+    public <T extends Structure> T deployPortableJammer(int x, int y, StructureCreators.SimpleStructure<T> creator) {
+        return StructureFactory.deployPortableJammer(x, y, creator);
     }
 
     @Override

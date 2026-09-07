@@ -47,5 +47,5 @@ public class WorldMapComponent implements Component {
     }
 
     public static final ComponentMapper<WorldMapComponent> mapper = ComponentMapper.getFor(WorldMapComponent.class);
-    public static final Family family = Family.one(WorldMapComponent.class).get();
+    public static final Family family = Family.all(WorldMapComponent.class).get();
 }

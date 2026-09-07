@@ -1,7 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.code_execution;
 
 import com.mixfa.freq_wars.api.model.JShellObjectStore;
-import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.internal.logic.serialization.serializer.JShellNameClassResolver;
 import io.javalin.Javalin;
@@ -25,7 +24,7 @@ import static com.mixfa.freq_wars.internal.utils.Utils.toMonacoKind;
 
 @Slf4j
 @Accessors(fluent = true)
-public class CodeExecutionSystem extends LogicEntitySystem {
+public class CodeExecutionSystem {
     @Getter
     private final JShell jShell;
     private final WebSocketLoggerImpl webSocketLogger;

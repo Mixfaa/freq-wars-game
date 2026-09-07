@@ -4,7 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
-import com.mixfa.freq_wars.internal.Main;
+import com.mixfa.freq_wars.internal.GameInstance;
 
 import java.util.Arrays;
 
@@ -18,15 +18,15 @@ public class Lwjgl3Launcher {
         createApplication(args);
     }
 
-    static class MainProxy extends Main {
+    static class MainProxy extends GameInstance {
         public MainProxy(String[] args) {
             super();
-            this.setArgs(args);
+//            this.setArgs(args);
         }
 
         @Override
         public void create() {
-            super.setWindowHandle(
+            super.windowHandle(
                     ((Lwjgl3Graphics) Gdx.graphics).getWindow().getWindowHandle()
             );
             super.create();

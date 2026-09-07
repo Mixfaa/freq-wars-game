@@ -1,7 +1,8 @@
 package com.mixfa.freq_wars.internal.logic.inventory;
 
-import com.badlogic.ashley.core.Engine;
+import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.Entity;
+import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.model.control.NetworkPacket;
 import com.mixfa.freq_wars.api.model.control.PacketHandler;
@@ -10,15 +11,19 @@ import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.core.StaticEntityFactory;
+import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
+import lombok.RequiredArgsConstructor;
 
-public class CloudStorageSystem extends LogicEntitySystem {
-    private final Entity cloudStorageEntity;
+@RequiredArgsConstructor
+public class CloudStorageSystem extends LogicEntitySystem implements InitializableSystem {
     private final StructureSystem structureSystem;
+    private final AtlasManagerSystem atlasManagerSystem;
+    private final NetworkModel networkModel;
 
     private static final class CloudStorageStructureImpl implements Structure, PacketHandler {
         public CloudStorageStructureImpl(StructureControl control) {
@@ -34,9 +39,36 @@ public class CloudStorageSystem extends LogicEntitySystem {
         }
     }
 
-    public CloudStorageSystem(StructureSystem structureSystem, AtlasManagerSystem atlasManagerSystem, NetworkModel networkModel) {
-        this.structureSystem = structureSystem;
-        this.cloudStorageEntity = StaticEntityFactory.instance().createPlayerEntity(Flags.CLOUD_STORAGE | Flags.SERIALIZABLE);
+    private static class CloudStorageComponent implements Component {
+        public static final Family family = Family.all(CloudStorageComponent.class).get();
+    }
+
+    public Entity getCloudStorageEntity() {
+        return getEngine().getEntitiesFor(CloudStorageComponent.family).first();
+    }
+
+    public void putToStorage(ResourceToken ot) {
+        structureSystem.release(ot, getCloudStorageEntity());
+    }
+
+    public void tryPayFor(StructurePrice price) {
+        if (!structureSystem.tryTakeMulti(price.getCosts(), getCloudStorageEntity()))
+            throw new GameException("Not enough resources to pay for: " + price.name());
+    }
+
+    public boolean hasEnoughResources(StructurePrice price) {
+        return structureSystem.hasEnoughResources(price, getCloudStorageEntity());
+    }
+
+    public void checkResources(StructurePrice price) {
+        if (!hasEnoughResources(price))
+            throw new GameException("Not enough resources to pay for: " + price.name());
+    }
+
+    @Override
+    public void intialize(int seed) {
+        var cloudStorageEntity = StaticEntityFactory.instance().createPlayerEntity(Flags.CLOUD_STORAGE | Flags.SERIALIZABLE);
+        cloudStorageEntity.add(new CloudStorageComponent());
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));
         var inventory = new StructureControlImpl(cloudStorageEntity, networkModel, structureSystem);
@@ -47,28 +79,8 @@ public class CloudStorageSystem extends LogicEntitySystem {
 
         for (ResourceType value : ResourceType.values())
             structureSystem.putUnsafe(value, 500, cloudStorageEntity);
+
+        getEngine().addEntity(cloudStorageEntity);
     }
 
-    @Override
-    public void addedToEngine(Engine engine) {
-        engine.addEntity(cloudStorageEntity);
-    }
-
-    public void putToStorage(ResourceToken ot) {
-        structureSystem.release(ot, cloudStorageEntity);
-    }
-
-    public void tryPayFor(StructurePrice price) {
-        if (!structureSystem.tryTakeMulti(price.getCosts(), cloudStorageEntity))
-            throw new GameException("Not enough resources to pay for: " + price.name());
-    }
-
-    public boolean hasEnoughResources(StructurePrice price) {
-        return structureSystem.hasEnoughResources(price, cloudStorageEntity);
-    }
-
-    public void checkResources(StructurePrice price) {
-        if (!hasEnoughResources(price))
-            throw new GameException("Not enough resources to pay for: " + price.name());
-    }
 }

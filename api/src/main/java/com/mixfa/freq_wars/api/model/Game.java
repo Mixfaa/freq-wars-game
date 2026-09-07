@@ -22,6 +22,8 @@ public interface Game {
 
     <T extends Structure> List<T> deployMiners(int startX, int startY, int endX, int endY, StructureCreators.SimpleStructure<T> minerCreator);
 
+    <T extends Structure> T deployPortableJammer(int x, int y, StructureCreators.SimpleStructure<T> creator);
+
     <T extends Structure> T deployJammer(int x, int y, StructureCreators.Jammer<T> jammerCreator);
 
     <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> structureCreator);
@@ -54,7 +56,5 @@ public interface Game {
 
     <T> PortObjectMap<T> createPortObjectMap(int structId);
 
-    void pause(boolean paused);
 
-    boolean isPaused();
 }

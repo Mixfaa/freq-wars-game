@@ -7,22 +7,32 @@ import com.mixfa.freq_wars.api.model.StructurePrice;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class StructureUpdateSystem extends LogicEntitySystem {
     private final MapSystem mapSystem;
-    private CloudStorageSystem cloudStorageSystem;
+    private final CloudStorageSystem cloudStorageSystem;
 
-    public StructureUpdateSystem(MapSystem mapSystem) {
+    public StructureUpdateSystem(MapSystem mapSystem,CloudStorageSystem cloudStorageSystem) {
         this.mapSystem = mapSystem;
+this.cloudStorageSystem =cloudStorageSystem;
+        registerUpdater(
+                new StructureUpdaterData(
+                        StructureComponent.mapper::has,
+                        this::upgradeStructure,
+                        StructurePrice.STRUCTURE_UPDATE
+                )
+        );
     }
 
-    @Override
-    public void addedToEngine(Engine engine) {
-        this.cloudStorageSystem = engine.getSystem(CloudStorageSystem.class);
+    private void upgradeStructure(Entity ent) {
+        var structCmp = StructureComponent.mapper.get(ent);
+        structCmp.level = structCmp.level.nextLevel();
     }
+
 
     private final List<StructureUpdaterData> updaters = new ArrayList<>();
 

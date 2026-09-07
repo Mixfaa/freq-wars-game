@@ -19,6 +19,7 @@ public class QolSystem extends LogicEntitySystem implements EntityListener {
     @Override
     public void addedToEngine(Engine engine) {
         engine.addEntityListener(Family.all(StructureComponent.class).get(), this);
+        super.addedToEngine(engine);
     }
 
     @Override

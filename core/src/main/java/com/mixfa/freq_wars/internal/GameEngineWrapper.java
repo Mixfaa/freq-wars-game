@@ -2,12 +2,10 @@ package com.mixfa.freq_wars.internal;
 
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EntitySystem;
-import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.utils.ScreenUtils;
 import com.mixfa.freq_wars.api.model.GameConstants;
 import com.mixfa.freq_wars.api.model.GameCtx;
 import com.mixfa.freq_wars.api.model.Timer;
@@ -21,9 +19,9 @@ import com.mixfa.freq_wars.internal.logic.core.StructureFactory;
 import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.internal.logic.core.impl.WorkloadProviderImpl;
+import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
-import com.mixfa.freq_wars.internal.logic.group.GroupSystem;
 import com.mixfa.freq_wars.internal.logic.health.HealthSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
@@ -41,96 +39,58 @@ import com.mixfa.freq_wars.internal.logic.task.TaskSystem;
 import com.mixfa.freq_wars.internal.logic.ui.UIRenderingSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
-import imgui.ImGui;
-import imgui.extension.imnodes.ImNodes;
-import imgui.extension.implot.ImPlot;
+import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.gl3.ImGuiImplGl3;
 import imgui.glfw.ImGuiImplGlfw;
-import lombok.Getter;
-import lombok.Setter;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class Main extends ApplicationAdapter {
-    private ImGuiImplGlfw imGuiGlfw;
-    private ImGuiImplGl3 imGuiGl3;
-    @Setter
-    private long windowHandle;
-    @Setter
-    private String[] args;
 
-    @Getter
-    private final Engine engine = new Engine();
+public class GameEngineWrapper {
     private final OrthographicCamera camera = new OrthographicCamera();
     private final WebSocketLoggerImpl webSocketLogger = new WebSocketLoggerImpl();
+    private final CodeExecutionSystem codeExecutionSystem = new CodeExecutionSystem(webSocketLogger);
+    private final CodeLoadingSystem codeLoadingSystem = new CodeLoadingSystem(codeExecutionSystem);
 
-    @Getter
-    private static Main instance;
+    private final Timer logicTimer = new Timer(1.f / GameConstants.TICKS_PER_SECOND);
+    private final Engine engine = new Engine();
 
-    private static GameImpl gameImpl;
+    private final List<EntitySystem> renderingSystems = new ArrayList<>();
+    private boolean paused = false;
 
-    @Override
-    public void create() {
-        instance = this;
-        ImGui.createContext();
-        ImNodes.createContext();
-        ImPlot.createContext();
-        imGuiGlfw = new ImGuiImplGlfw();
-        imGuiGl3 = new ImGuiImplGl3();
-
-        imGuiGlfw.init(windowHandle, true);
-        imGuiGl3.init("#version 150");
-
-        var io = ImGui.getIO();
-        var fonts = io.getFonts();
-        boolean fontLoaded = false;
-        var fontPaths = java.util.List.of("C:\\Windows\\Fonts\\segoeui.ttf", "C:\\Windows\\Fonts\\arial.ttf");
-        for (var path : fontPaths) {
-            if (new java.io.File(path).exists()) {
-                fonts.addFontFromFileTTF(path, 18.0f, new imgui.ImFontConfig(), fonts.getGlyphRangesCyrillic());
-                fontLoaded = true;
-                break;
-            }
-        }
-        if (!fontLoaded) {
-            fonts.addFontDefault().setLegacySize(18.f);
-        }
-        fonts.build();
-
+    public GameEngineWrapper() {
         camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+    }
 
+    public void createSystems(ImGuiImplGlfw imGuiGlfw, ImGuiImplGl3 imGuiGl3) {
         var networkModel = new NetworkModel();
-        var groupSystem = new GroupSystem();
         var logicContextSystem = new LogicContextSystem();
-        var codeExecSystem = new CodeExecutionSystem(webSocketLogger);
         var atlasManager = new AtlasManagerSystem();
         engine.addSystem(atlasManager);
         var shapeRenderer = new ShapeRenderer();
         var batch = new SpriteBatch();
         var mapSystem = new MapSystem(shapeRenderer, camera);
-        var structureUpdateSystem = new StructureUpdateSystem(mapSystem);
-        var inventorySystem = new StructureSystem(mapSystem, structureUpdateSystem);
-        var cloudStorageSystem = new CloudStorageSystem(inventorySystem, atlasManager, networkModel);
+        var structureSystem = new StructureSystem(mapSystem);
+        var cloudStorageSystem = new CloudStorageSystem(structureSystem, atlasManager, networkModel);
+        var structureUpdateSystem = new StructureUpdateSystem(mapSystem, cloudStorageSystem);
         var heatMapService = new HeatMapService(mapSystem);
         var healthSystem = new HealthSystem(mapSystem);
 
-        var serializationSystem = new SerializationSystem(codeExecSystem, mapSystem);
-        var minerSystem = new MinerSystem(inventorySystem, structureUpdateSystem);
-        var resourceProcessingSystem = new ResourceProcessingSystem(inventorySystem, structureUpdateSystem, cloudStorageSystem);
-        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, codeExecSystem, inventorySystem, mapSystem, groupSystem, serializationSystem, resourceProcessingSystem, structureUpdateSystem, networkModel);
+        var serializationSystem = new SerializationSystem(codeExecutionSystem, mapSystem);
+        var minerSystem = new MinerSystem(structureSystem, structureUpdateSystem);
+        var resourceProcessingSystem = new ResourceProcessingSystem(structureSystem, structureUpdateSystem, cloudStorageSystem);
+        var uiRenderingSystem = new UIRenderingSystem(imGuiGlfw, imGuiGl3, camera, codeExecutionSystem, structureSystem, mapSystem, serializationSystem, resourceProcessingSystem, structureUpdateSystem, networkModel);
 
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
         var damageSystem = new DamageSystem();
-        var codeLoadingSystem = new CodeLoadingSystem(codeExecSystem);
 
         var cameraControl = new CameraControl(camera, uiRenderingSystem);
         Gdx.input.setInputProcessor(cameraControl);
 
         engine.addSystem(new RadarSystem(networkModel));
         engine.addSystem(networkModel);
-        engine.addSystem(groupSystem);
         engine.addSystem(mapSystem);
         engine.addSystem(healthSystem);
         engine.addSystem(enemySystem);
@@ -138,14 +98,12 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(damageSystem);
         engine.addSystem(uiRenderingSystem);
         engine.addSystem(cloudStorageSystem);
-        engine.addSystem(inventorySystem);
+        engine.addSystem(structureSystem);
         engine.addSystem(minerSystem);
         engine.addSystem(resourceProcessingSystem);
         engine.addSystem(new EntityRenderingSystem(camera, batch));
         engine.addSystem(new RadiusRenderer(camera, shapeRenderer));
         engine.addSystem(new TaskSystem(atlasManager, mapSystem));
-        engine.addSystem(codeExecSystem);
-        engine.addSystem(codeLoadingSystem);
         engine.addSystem(logicContextSystem);
         engine.addSystem(uiRenderingSystem);
         engine.addSystem(new QolSystem());
@@ -153,36 +111,28 @@ public class Main extends ApplicationAdapter {
         engine.addSystem(serializationSystem);
         engine.addSystem(new WorkloadProviderImpl());
 
-        var renderingSystems = List.of(
-                engine.getSystem(MapSystem.class),
-                engine.getSystem(RadiusRenderer.class),
-                engine.getSystem(UIRenderingSystem.class),
-                engine.getSystem(EntityRenderingSystem.class)
+        renderingSystems.addAll(
+                List.of(
+                        engine.getSystem(MapSystem.class),
+                        engine.getSystem(RadiusRenderer.class),
+                        engine.getSystem(UIRenderingSystem.class),
+                        engine.getSystem(EntityRenderingSystem.class)
+                )
         );
 
-        gameImpl = new GameImpl(engine, (paused) -> {
-            for (EntitySystem system : engine.getSystems()) {
-                if (renderingSystems.contains(system)) continue;
 
-                system.setProcessing(!paused);
-                System.out.println(system.getClass().getSimpleName() + (paused ? "Disabled" : "enabled"));
-            }
-        });
+        GameImpl gameImpl = new GameImpl(engine);
         GameCtx.initialize(gameImpl, webSocketLogger);
         StructureFactory.initialize(engine);
-        codeExecSystem.initVariables();
+        codeExecutionSystem.initVariables();
 
         codeLoadingSystem.reloadProject();
         codeLoadingSystem.startWatching();
     }
 
-    private final Timer logicTimer = new Timer(1.f / GameConstants.TICKS_PER_SECOND);
+    public void update(float deltaTime) {
+        codeLoadingSystem.reloadIfRequired();
 
-    @Override
-    public void render() {
-        ScreenUtils.clear(0.05f, 0.05f, 0.1f, 1f);
-
-        var deltaTime = Gdx.graphics.getDeltaTime();
         LogicUpdateSupport.logicDeltaTime += deltaTime;
         if (logicTimer.update(deltaTime) > 0)
             LogicUpdateSupport.updateLogic = true;
@@ -199,12 +149,26 @@ public class Main extends ApplicationAdapter {
         }
     }
 
-    @Override
-    public void dispose() {
-        imGuiGl3.shutdown();
-        imGuiGlfw.shutdown();
-        ImNodes.destroyContext();
-        ImPlot.destroyContext();
-        ImGui.destroyContext();
+    public void createNewGame() {
+        engine.removeAllEntities();
+        for (EntitySystem system : engine.getSystems())
+            if (system instanceof InitializableSystem initializableSystem)
+                initializableSystem.intialize(Utils.random.nextInt());
+    }
+
+    public void loadGame(String filename) {
+        engine.getSystem(SerializationSystem.class).recover(filename);
+    }
+
+    public boolean paused() {
+        return paused;
+    }
+
+    public void pause(boolean pause) {
+        this.paused = pause;
+        for (EntitySystem system : engine.getSystems()) {
+            if (renderingSystems.contains(system)) continue;
+            system.setProcessing(!paused);
+        }
     }
 }

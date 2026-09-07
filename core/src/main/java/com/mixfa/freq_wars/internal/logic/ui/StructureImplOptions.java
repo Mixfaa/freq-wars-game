@@ -37,6 +37,7 @@ public final class StructureImplOptions {
         STRUCTURE,
         TRANSMITTER,
         JAMMER,
+        PORTABLE_JAMMER,
         HEALER,
         RADAR
     }
@@ -61,6 +62,7 @@ public final class StructureImplOptions {
         defaultImplementations.get(Type.HEALER).add(implOption);
         defaultImplementations.get(Type.MINER).add(implOption);
         defaultImplementations.get(Type.BIGMINER).add(implOption);
+        defaultImplementations.get(Type.PORTABLE_JAMMER).add(implOption);
 
         StructureCreators.Processor<?> processorCreator = (arg1, _) -> creator.create(arg1);
         StructureCreators.Radar<?> radarCreator = (arg1, _) -> creator.create(arg1);

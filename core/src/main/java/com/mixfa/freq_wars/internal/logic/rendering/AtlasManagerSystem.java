@@ -43,6 +43,7 @@ public class AtlasManagerSystem extends EntitySystem {
     @Override
     public void addedToEngine(Engine engine) {
         atlas = new TextureAtlas("texture.atlas");
+        super.addedToEngine(engine);
     }
 
     private final Map<Texture, TextureComponent> textureCache = new EnumMap<>(Texture.class);

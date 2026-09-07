@@ -14,6 +14,7 @@ import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
+import com.mixfa.freq_wars.internal.logic.wire.model.TransferRequest;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -74,6 +75,10 @@ public class StructureControlImpl implements StructureControl {
 
     private Map<ResourceType, Long> getResourcesUnmodidiableMap() {
         return Collections.unmodifiableMap(StructureComponent.mapper.get(entity).resources);
+    }
+
+    public StructureComponent structureComponent() {
+        return StructureComponent.mapper.get(entity);
     }
 
     @Override

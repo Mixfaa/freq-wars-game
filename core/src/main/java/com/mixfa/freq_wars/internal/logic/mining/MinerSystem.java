@@ -46,6 +46,8 @@ public class MinerSystem extends LogicIteratingSystem {
 
     @Override
     public void processEntityLogic(Entity entity, float deltaTime) {
+        tempTokenTable.clear();
+
         var minerComp = MinerComponent.mapper.get(entity);
 
         var process = minerComp.timer.update();
@@ -54,7 +56,7 @@ public class MinerSystem extends LogicIteratingSystem {
         var healthComp = HealthComponent.mapper.get(entity);
         if (!healthComp.isWorking())
             return;
-        tempTokenTable.clear();
+
 
         for (MinerComponent.DepositData deposit : minerComp.deposits) {
             var amountSpeedMultiplier = deposit.amountSpeedMultipler();

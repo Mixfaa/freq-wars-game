@@ -31,8 +31,6 @@ import java.util.Arrays;
 
 public class SerializationSystem extends EntitySystem {
     private final Kryo kryo;
-
-
     private final MapSystem mapSystem;
 
     public SerializationSystem(CodeExecutionSystem codeExecutionSystem, MapSystem mapSystem) {
@@ -55,12 +53,12 @@ public class SerializationSystem extends EntitySystem {
         kryo.addDefaultSerializer(StructureComponent.class, new StructureComponentSerializer());
         kryo.addDefaultSerializer(StructureControlImpl.class, structControlSerializer);
         kryo.addDefaultSerializer(ResourceConsumerComponent.class, new ResourceConsumerCompSerializer());
-
     }
 
     @Override
     public void addedToEngine(Engine engine) {
         SerializationSupport.instance.init(engine);
+        super.addedToEngine(engine);
     }
 
     public void saveGameTo(String filepath) {
@@ -104,7 +102,7 @@ public class SerializationSystem extends EntitySystem {
 
     public void clearEngine() {
         for (Entity entity : getEngine().getEntities()) {
-            if (!Flags.isSerializable(entity)) continue;
+//            if (!Flags.isSerializable(entity)) continue;
             getEngine().removeEntity(entity);
         }
     }
@@ -113,7 +111,7 @@ public class SerializationSystem extends EntitySystem {
         try {
             try (var input = new Input(new FileInputStream(filepath))) {
                 var seed = input.readInt();
-                WorldGenerator.generateWorld(mapSystem, seed);
+                WorldGenerator.generateWorld(mapSystem.getWorldMapComponent(), seed);
                 var idSeq = input.readInt();
                 SeqIdGenerator.entityIdGenerator().recover(idSeq);
                 var size = input.readInt();

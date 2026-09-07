@@ -58,6 +58,8 @@ public class DamageSystem extends LogicEntitySystem {
 
     @Override
     public void processLogic(float deltaTime) {
+        enemies.clear();
+        playerEntities.clear();
         var entities = getEngine().getEntitiesFor(family);
 
         for (Entity entity : entities) {
@@ -74,7 +76,6 @@ public class DamageSystem extends LogicEntitySystem {
         castDamage(enemies, playerEntities, deltaTime);
         castDamage(playerEntities, enemies, deltaTime);
 
-        enemies.clear();
-        playerEntities.clear();
+
     }
 }

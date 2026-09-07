@@ -11,10 +11,10 @@ import lombok.extern.slf4j.Slf4j;
 public class LogicContextSystem extends LogicEntitySystem implements EntityListener {
     private final UpdatableLogicContext logicContext = new UpdatableLogicContext();
 
-
     @Override
     public void addedToEngine(Engine engine) {
         engine.addEntityListener(this);
+        super.addedToEngine(engine);
     }
 
     @Override

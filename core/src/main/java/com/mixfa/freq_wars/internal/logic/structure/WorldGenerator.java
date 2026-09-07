@@ -17,11 +17,11 @@ public class WorldGenerator {
     private WorldGenerator() {
     }
 
-    public static void generateWorld(MapSystem worldSystem, int seed) {
-        generateWorld(worldSystem.getEngine(), GameConstants.WORLD_HEIGHT, GameConstants.WORLD_WIDTH, 5, seed);
+    public static void generateWorld(WorldMapComponent worldMapComponent, int seed) {
+        generateWorld(worldMapComponent, GameConstants.WORLD_HEIGHT, GameConstants.WORLD_WIDTH, 5, seed);
     }
 
-    public static void generateWorld(Engine engine, int height, int width, int spawners, int seed) {
+    public static void generateWorld(WorldMapComponent worldMapComponent, int height, int width, int spawners, int seed) {
         var oreNoise = new FastNoiseLite(seed);
         oreNoise.SetNoiseType(FastNoiseLite.NoiseType.Cellular);
         oreNoise.SetFrequency(0.12f); // Размер островков (оптимально для кучности)
@@ -44,8 +44,6 @@ public class WorldGenerator {
         var centerY = height / 2;
         var maxDist = Math.min(centerX, centerY);
 
-        var worldMapEntity = engine.getEntitiesFor(Family.one(WorldMapComponent.class).get()).first();
-        var worldMapComponent = WorldMapComponent.mapper.get(worldMapEntity);
         var worldMap = new WorldMapTile[GameConstants.WORLD_WIDTH][GameConstants.WORLD_HEIGHT];
 
         var availableSpawnersPos = new ArrayList<int[]>();

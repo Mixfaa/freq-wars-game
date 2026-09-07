@@ -1,6 +1,5 @@
 package com.mixfa.freq_wars.internal.logic.code_execution;
 
-import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.io.IOException;
@@ -11,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-public class CodeLoadingSystem extends LogicEntitySystem {
+public class CodeLoadingSystem {
     private final CodeExecutionSystem codeExecutionSystem;
     private final Path srcDir;
     private volatile boolean needsReload = false;
@@ -22,12 +21,11 @@ public class CodeLoadingSystem extends LogicEntitySystem {
         this.srcDir = Path.of("./Code");
     }
 
-    @Override
-    public void update(float deltaTime) {
-        if (needsReload) {
-            needsReload = false;
-            reloadProject();
-        }
+    public void reloadIfRequired() {
+        if (!needsReload) return;
+
+        needsReload = false;
+        reloadProject();
     }
 
     public void startWatching() {
@@ -44,9 +42,8 @@ public class CodeLoadingSystem extends LogicEntitySystem {
                         Path changedPath = (Path) event.context();
                         if (event.kind() == StandardWatchEventKinds.ENTRY_CREATE) {
                             Path fullPath = srcDir.resolve(changedPath);
-                            if (Files.isDirectory(fullPath)) {
+                            if (Files.isDirectory(fullPath))
                                 registerRecursive(fullPath, watchService);
-                            }
                         }
 
                         long currentTime = System.currentTimeMillis();

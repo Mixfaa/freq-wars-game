@@ -11,8 +11,6 @@ import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
-import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
-import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
@@ -21,23 +19,8 @@ import java.util.Map;
 public class StructureSystem extends EntitySystem {
     private final MapSystem mapSystem;
 
-    public StructureSystem(MapSystem mapSystem, StructureUpdateSystem structureUpdate) {
-
+    public StructureSystem(MapSystem mapSystem) {
         this.mapSystem = mapSystem;
-
-        structureUpdate.registerUpdater(
-                new StructureUpdaterData(
-                        StructureComponent.mapper::has,
-                        this::upgradeStructure,
-                        StructurePrice.STRUCTURE_UPDATE
-                )
-        );
-    }
-
-
-    private void upgradeStructure(Entity ent) {
-        var structCmp = StructureComponent.mapper.get(ent);
-        structCmp.level = structCmp.level.nextLevel();
     }
 
     public StructureComponent createComponent(Entity ent,

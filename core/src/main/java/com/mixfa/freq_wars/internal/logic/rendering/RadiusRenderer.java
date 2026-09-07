@@ -54,6 +54,7 @@ public class RadiusRenderer extends IteratingSystem {
             shapeRenderer.circle(pos.x, pos.y, RadarComponent.RADAR_RADIUS);
         }
 
+        // jammer facing arc
         if (jammer != null && damage != null) {
             shapeRenderer.setColor(Color.YELLOW);
             shapeRenderer.arc(pos.x, pos.y, damage.maxRadius, jammer.angle, JammerComponent.DAMAGE_ANGLE);

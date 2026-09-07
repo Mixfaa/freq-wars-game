@@ -79,7 +79,7 @@ public final class StructureFactory {
                 AtlasManagerSystem.Texture.RADAR,
                 StructureType.RADAR,
                 StructurePrice.RADAR,
-                NameComponent.fakeHealerName(),
+                NameComponent.fakeRadarName(),
                 HealthComponent.forStructure(),
                 ent -> {
                     ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent,
@@ -279,7 +279,7 @@ public final class StructureFactory {
                 });
     }
 
-    public static <T extends Structure> T deployAny(
+    private static <T extends Structure> T deployAny(
             int x, int y, AtlasManagerSystem.Texture texture,
             StructureType type,
             StructurePrice price,

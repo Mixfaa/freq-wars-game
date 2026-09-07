@@ -36,7 +36,7 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
 
         var handlers = object.packetHandlers();
         output.writeInt(handlers.length);
-        for (PacketHandlerWrapper handler : handlers)
+        for (PacketHandlerWrapper<?> handler : handlers)
             kryo.writeClassAndObject(output, handler);
     }
 
@@ -61,10 +61,6 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
 
         var data = (Set<NetworkStructData>) kryo.readClassAndObject(input);
 
-        for (NetworkStructData datum : data)
-            if (datum instanceof NetworkStructData.BalancingData balancingData)
-                balancingData.getTable().values().forEach(table -> networkModel.onPortObjectMapDeserialized(entityId, (PortObjectMapImpl<?>) table));
-
         var size = input.readInt();
         var entities = new Entity[size];
         for (int i = 0; i < size; i++) {
@@ -74,11 +70,8 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
 
         var handlersSize = input.readInt();
         var handlers = new PacketHandlerWrapper[handlersSize];
-        System.out.println(kryo.getClassLoader());
-        System.out.println(kryo.getClassLoader().getClass());
-        for (int i = 0; i < handlers.length; i++) {
-            handlers[i] = (PacketHandlerWrapper) kryo.readClassAndObject(input);
-        }
+        for (int i = 0; i < handlers.length; i++)
+            handlers[i] = (PacketHandlerWrapper<?>) kryo.readClassAndObject(input);
 
         var ports = new PortsImpl(entities);
 
