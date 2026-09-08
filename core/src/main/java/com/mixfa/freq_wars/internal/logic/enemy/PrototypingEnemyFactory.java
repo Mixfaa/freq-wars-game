@@ -19,7 +19,7 @@ import com.mixfa.freq_wars.internal.utils.Utils;
 import java.util.HashMap;
 import java.util.Map;
 
-public class SimpleEnemyFactory implements EnemyFactory {
+public class PrototypingEnemyFactory implements EnemyFactory {
     private record ComponentPrototypes(
             MovableComponent movableComponent,
             HealthComponent healthComponent,
@@ -54,7 +54,7 @@ public class SimpleEnemyFactory implements EnemyFactory {
     private DamageComponent createDamaging(EnemyType type) {
         return switch (type) {
             case DRONE_1, DRONE_2, DRONE_3 -> new DamageComponent(
-                    100,
+                    250,
                     3 * GameConstants.TILE_HEIGHT,
                     DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
                     EntityDamagePredicate.SimpleRadiusDamagePredicate.instance

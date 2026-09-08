@@ -26,9 +26,9 @@ public class EnemySystem extends LogicIteratingSystem {
     private final HeatMapService heatMapService;
 
     private final Random random = new Random(System.currentTimeMillis());
-    private final TickClock spawnTimer = TickClock.ofSeconds(60);//TickClock.ofSeconds(260);
+    private final TickClock spawnTimer = TickClock.ofSeconds(360);
     private final TickClock spawnTimer2 = TickClock.ofSeconds(10);
-    private final EnemyFactory enemyFactory = new SimpleEnemyFactory();
+    private final EnemyFactory enemyFactory = new PrototypingEnemyFactory();
     private final LogicContextSystem logicContextSystem;
 
     public EnemySystem(AtlasManagerSystem atlasManagerSystem, MapSystem mapSystem, HeatMapService heatMapService,

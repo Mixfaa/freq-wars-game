@@ -40,7 +40,8 @@ public final class NetworkDataEditMenuRenderer {
         ImGui.combo("Data object type", newDataType, dataTypeNames);
         if (ImGui.button("Add data object")) {
             var type = dataTypes[newDataType.get()];
-            var nsData = type.creator.apply(newDataNameField.get(), newDataTagField.get(), structControl.id());
+            var tag = newDataTagField.get();
+            var nsData = type.creator.apply(newDataNameField.get(), tag.isBlank() ? null : tag, structControl.id());
 
             structControl.data().add(nsData);
         }

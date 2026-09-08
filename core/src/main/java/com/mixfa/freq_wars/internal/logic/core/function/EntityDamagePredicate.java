@@ -20,7 +20,7 @@ public sealed interface EntityDamagePredicate {
         public boolean shouldDamage(Entity src, Entity dst, float distance) {
             var srcDmgCmp = DamageComponent.mapper.get(src);
 
-            return distance >= srcDmgCmp.maxRadius;
+            return distance <= srcDmgCmp.maxRadius;
         }
     }
 
@@ -41,7 +41,7 @@ public sealed interface EntityDamagePredicate {
 
             return angle >= jammerCmp.angle &&
                     angle <= jammerCmp.angle + JammerComponent.DAMAGE_ANGLE &&
-                    distance < srcDmgCmp.maxRadius;
+                    distance <= srcDmgCmp.maxRadius;
         }
     }
 }
