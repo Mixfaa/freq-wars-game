@@ -5,8 +5,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum ProcessorLevel {
     LEVEL_1(1f),
-    LEVEL_2(2.5f),
-    LEVEL_3(4f);
+    LEVEL_2(1.5f),
+    LEVEL_3(2f);
 
     public final float ioMultiplier;
 

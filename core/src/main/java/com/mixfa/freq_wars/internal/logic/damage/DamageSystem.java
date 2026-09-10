@@ -75,7 +75,5 @@ public class DamageSystem extends LogicEntitySystem {
 
         castDamage(enemies, playerEntities, deltaTime);
         castDamage(playerEntities, enemies, deltaTime);
-
-
     }
 }

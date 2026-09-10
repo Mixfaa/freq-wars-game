@@ -107,6 +107,11 @@ public final class StructureFactory {
                 NameComponent.fakeJammerName(),
                 HealthComponent.forStructure(),
                 ent -> {
+                    ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent,
+                            Map.of(
+                                    ResourceType.METADATA,
+                                    5L
+                            ), structureSystem));
                     ent.add(new DamageComponent(
                             500,
                             10 * GameConstants.TILE_HEIGHT,
@@ -266,13 +271,13 @@ public final class StructureFactory {
                 NameComponent.fakeJammerName(),
                 HealthComponent.forStructure(),
                 ent -> {
+                    ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent, Map.of(ResourceType.METADATA, 2L), structureSystem));
                     ent.add(new DamageComponent(
                             500,
                             4 * GameConstants.TILE_HEIGHT,
                             DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
                             EntityDamagePredicate.SimpleRadiusDamagePredicate.instance
                     ));
-                    ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent, Map.of(ResourceType.METADATA, 2L), structureSystem));
                 },
                 creator::create,
                 _ -> {

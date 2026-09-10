@@ -25,11 +25,10 @@ public final class DefaultImpl {
         instance.registerPacketHandler("Cloud storage router", CloudStorageRouter::new);
         instance.registerPacketHandler("On demand router", OnDemandRouter::new);
         instance.registerPacketHandler("Radar broadcaster", RadarBroadcaster::new);
-        instance.registerPacketHandler("Event parts router",EvenPartsRouter::new);
+        instance.registerPacketHandler("Event parts router", EvenPartsRouter::new);
     }
 
-    public static void init() {
-
+    public static void init() { // load class init static block
     }
 
     private static Structure packetHandlerAdapter(StructureControl structureControl, Function<StructureControl, PacketHandler> packetHandlerCreator) {
@@ -225,7 +224,8 @@ public final class DefaultImpl {
 
     private static class EvenPartsRouter implements PacketHandler {
 
-        public EvenPartsRouter(StructureControl structureControl) {}
+        public EvenPartsRouter(StructureControl structureControl) {
+        }
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {

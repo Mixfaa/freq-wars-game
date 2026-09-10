@@ -7,7 +7,7 @@ import com.mixfa.freq_wars.api.model.control.StructureControl;
 import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
 
 public interface Terminators {
-    class CircleSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
+    final class CircleSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
         private int index = 0;
 
         @Override
@@ -55,7 +55,7 @@ public interface Terminators {
         }
     }
 
-    class BalancingSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
+    final class BalancingSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
         public static final BalancingSender instance = new BalancingSender();
 
         private BalancingSender() {
@@ -104,7 +104,7 @@ public interface Terminators {
         }
     }
 
-    class PutToStorage implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
+    final class PutToStorage implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
         public static final PutToStorage instance = new PutToStorage();
 
 
