@@ -2,9 +2,9 @@ package com.mixfa.freq_wars.internal.logic.core.shared;
 
 import com.carrotsearch.hppc.IntObjectHashMap;
 import com.carrotsearch.hppc.cursors.IntObjectCursor;
-import com.mixfa.freq_wars.api.model.Utils;
-import com.mixfa.freq_wars.api.model.nsdata.ConnectionsDependent;
-import com.mixfa.freq_wars.api.model.nsdata.PortObjectMap;
+import com.mixfa.freq_wars.api.utils.Utils;
+import com.mixfa.freq_wars.api.nsdata.ConnectionsDependent;
+import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Iterator;

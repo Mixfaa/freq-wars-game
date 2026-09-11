@@ -2,9 +2,9 @@ package com.mixfa.freq_wars.internal.logic.core;
 
 
 import com.carrotsearch.hppc.LongStack;
-import com.mixfa.freq_wars.api.model.GameException;
+import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 
 import java.lang.foreign.Arena;

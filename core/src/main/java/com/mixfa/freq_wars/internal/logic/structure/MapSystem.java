@@ -3,10 +3,8 @@ package com.mixfa.freq_wars.internal.logic.structure;
 import com.badlogic.ashley.core.*;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.mixfa.freq_wars.api.model.GameConstants;
-import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.internal.logic.core.function.StructureHandler;
-import com.mixfa.freq_wars.internal.logic.core.function.StructureHandlerResult;
+import com.mixfa.freq_wars.api.core.GameConstants;
+import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
@@ -169,37 +167,10 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
                 return;
 
             getEngine().removeEntity(ent);
-            return;
         }
 
-        iterateStructures((e, eng, _, px, py) -> {
-            if (px == x && py == y) {
-                eng.removeEntity(e);
-                return StructureHandlerResult.BREAK;
-            }
-            return StructureHandlerResult.CONTINUE;
-        });
     }
 
-    public void iterateStructures(StructureHandler handler) {
-        var engine = getEngine();
-        var entities = engine.getEntitiesFor(structTileFamily);
-
-        for (Entity entity : entities) {
-            var position = PositionComponent.mapper.get(entity);
-            var structComp = StructureComponent.mapper.get(entity);
-            try {
-                var result = handler.handleStructure(entity, engine, structComp, position.tilePosX(),
-                        position.tilePosY());
-                if (result == StructureHandlerResult.CONTINUE)
-                    continue;
-                else if (result == StructureHandlerResult.BREAK)
-                    break;
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-    }
 
     private void addRemoveEntity(Entity entity, boolean remove) {
         if (!StructureComponent.mapper.has(entity))

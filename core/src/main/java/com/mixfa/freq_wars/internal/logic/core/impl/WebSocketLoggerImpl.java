@@ -1,6 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.core.impl;
 
-import com.mixfa.freq_wars.api.model.Logger;
+import com.mixfa.freq_wars.api.core.Logger;
 import io.javalin.websocket.WsContext;
 import lombok.extern.slf4j.Slf4j;
 

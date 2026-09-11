@@ -2,9 +2,9 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.mixfa.freq_wars.api.model.GameCtx;
-import com.mixfa.freq_wars.api.model.Structure;
-import com.mixfa.freq_wars.api.model.StructureCreators;
+import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.core.Structure;
+import com.mixfa.freq_wars.api.StructureCreators;
 import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import com.mixfa.freq_wars.internal.utils.Utils;

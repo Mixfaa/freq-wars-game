@@ -3,9 +3,7 @@ package com.mixfa.freq_wars.internal.logic.radar.component;
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.TickClock;
-import com.mixfa.freq_wars.api.model.TickTimer;
-import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
+import com.mixfa.freq_wars.api.time.TickClock;
 import com.mixfa.freq_wars.internal.logic.radar.RadarControlUnitImpl;
 import com.mixfa.freq_wars.internal.utils.Utils;
 

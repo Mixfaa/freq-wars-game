@@ -1,8 +1,8 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
-import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.nsdata.Copyable;
-import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.nsdata.Copyable;
+import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.shared.CopypasteBuffer;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;

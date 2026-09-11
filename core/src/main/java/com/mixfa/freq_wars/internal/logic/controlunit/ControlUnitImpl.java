@@ -1,7 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.controlunit;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.control.ControlUnit;
+import com.mixfa.freq_wars.api.control.ControlUnit;
 
 public abstract class ControlUnitImpl implements ControlUnit {
     private final ControlUnitComponent controlUnitComponent;

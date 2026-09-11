@@ -2,7 +2,7 @@ package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.mixfa.freq_wars.api.model.Timer;
+import com.mixfa.freq_wars.api.time.Timer;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;

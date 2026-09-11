@@ -1,9 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.structure.component;
 
-import com.badlogic.ashley.core.Component;
-import com.badlogic.ashley.core.ComponentMapper;
-import com.badlogic.ashley.core.Family;
-import com.mixfa.freq_wars.api.model.GameConstants;
+import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
 import lombok.NonNull;
 

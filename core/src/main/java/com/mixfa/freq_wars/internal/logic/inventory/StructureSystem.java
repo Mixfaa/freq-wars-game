@@ -2,8 +2,14 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
-import com.mixfa.freq_wars.api.model.*;
-import com.mixfa.freq_wars.api.model.control.NetworkPacket;
+import com.mixfa.freq_wars.api.*;
+import com.mixfa.freq_wars.api.enumeration.NotificationType;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.enumeration.StructurePrice;
+import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.core.Structure;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;

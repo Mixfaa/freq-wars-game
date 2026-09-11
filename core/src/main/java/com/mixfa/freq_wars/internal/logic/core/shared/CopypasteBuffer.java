@@ -1,7 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.core.shared;
 
-import com.mixfa.freq_wars.api.model.NotificationType;
-import com.mixfa.freq_wars.api.model.nsdata.Copyable;
+import com.mixfa.freq_wars.api.enumeration.NotificationType;
+import com.mixfa.freq_wars.api.nsdata.Copyable;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import imgui.ImGui;
 import imgui.flag.ImGuiTableFlags;
@@ -9,7 +9,7 @@ import imgui.flag.ImGuiTableFlags;
 import java.util.HashMap;
 import java.util.Map;
 
-import static com.mixfa.freq_wars.api.model.NotificationType.INFO;
+import static com.mixfa.freq_wars.api.enumeration.NotificationType.INFO;
 
 public final class CopypasteBuffer {
     public static final Map<String, Copyable<?>> storage = new HashMap<>();

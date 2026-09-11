@@ -6,7 +6,7 @@ import com.badlogic.ashley.systems.IteratingSystem;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.mixfa.freq_wars.api.model.GameConstants;
+import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealingComponent;
 import com.mixfa.freq_wars.internal.logic.jammer.component.JammerComponent;

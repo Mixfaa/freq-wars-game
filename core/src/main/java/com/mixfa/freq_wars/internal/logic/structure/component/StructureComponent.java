@@ -2,10 +2,10 @@ package com.mixfa.freq_wars.internal.logic.structure.component;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
-import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.Structure;
-import com.mixfa.freq_wars.api.model.StructureType;
-import com.mixfa.freq_wars.api.model.control.NetworkStructureLevel;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.core.Structure;
+import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.api.network.NetworkStructureLevel;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.wire.model.TransferRequest;
 

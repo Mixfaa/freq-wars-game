@@ -3,7 +3,7 @@ package com.mixfa.freq_wars.internal.logic.moving.component;
 import com.mixfa.freq_wars.internal.logic.core.DjikstraHeatMap;
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
-import com.mixfa.freq_wars.api.model.GameConstants;
+import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.AllArgsConstructor;
 

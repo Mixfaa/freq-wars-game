@@ -2,10 +2,17 @@ package com.mixfa.freq_wars.internal.logic.core.impl;
 
 
 import com.badlogic.ashley.core.Engine;
-import com.mixfa.freq_wars.api.model.*;
-import com.mixfa.freq_wars.api.model.control.PacketHandler;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
-import com.mixfa.freq_wars.api.model.nsdata.PortObjectMap;
+import com.mixfa.freq_wars.api.*;
+import com.mixfa.freq_wars.api.core.Game;
+import com.mixfa.freq_wars.api.core.WorkloadProvider;
+import com.mixfa.freq_wars.api.enumeration.NotificationType;
+import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
+import com.mixfa.freq_wars.api.enumeration.StructurePrice;
+import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.core.Structure;
+import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.StructureControl;
+import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
 import com.mixfa.freq_wars.internal.logic.core.StructureFactory;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;

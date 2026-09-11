@@ -2,8 +2,8 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.mixfa.freq_wars.api.model.GameCtx;
-import com.mixfa.freq_wars.api.model.StructurePrice;
+import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;

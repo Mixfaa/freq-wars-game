@@ -1,7 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.radar;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.control.radar.RadarControlUnit;
+import com.mixfa.freq_wars.api.control.radar.RadarControlUnit;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitImpl;
 

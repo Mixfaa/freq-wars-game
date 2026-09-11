@@ -2,10 +2,8 @@ package com.mixfa.freq_wars.internal.logic.radar;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.gdx.utils.DefaultPool;
-import com.badlogic.gdx.utils.Pool;
-import com.mixfa.freq_wars.api.model.control.radar.RadarEvent;
-import com.mixfa.freq_wars.api.model.control.radar.RadarTarget;
+import com.mixfa.freq_wars.api.control.radar.RadarEvent;
+import com.mixfa.freq_wars.api.control.radar.RadarTarget;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
@@ -17,9 +15,6 @@ import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceCon
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 
 import java.util.ArrayList;

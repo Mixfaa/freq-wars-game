@@ -3,7 +3,7 @@ package com.mixfa.freq_wars.internal.logic.core;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.systems.IteratingSystem;
-import com.mixfa.freq_wars.api.model.GameCtx;
+import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 
 public abstract class LogicIteratingSystem extends IteratingSystem {

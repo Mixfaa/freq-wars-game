@@ -2,9 +2,11 @@ package com.mixfa.freq_wars.internal.logic.resource;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.mixfa.freq_wars.api.model.*;
+import com.mixfa.freq_wars.api.GameException;
+import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
-import com.mixfa.freq_wars.api.model.StructurePrice;
+import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;

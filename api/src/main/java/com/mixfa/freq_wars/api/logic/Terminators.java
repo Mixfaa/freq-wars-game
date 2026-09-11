@@ -1,0 +1,133 @@
+package com.mixfa.freq_wars.api.logic;
+
+import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.enumeration.NotificationType;
+import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.network.StructureControl;
+import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
+
+public interface Terminators {
+    final class CircleSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
+        private int index = 0;
+
+        @Override
+        public ResourceToken apply(ResourceToken token, Context context) {
+            var selectedPorts = context.control().findFirstDataOfClassOr(NetworkStructData.ConnectionSelectData.class, NetworkStructData.ConnectionSelectData.AllEnabled.instance);
+
+            var structControl = context.control();
+            var ports = structControl.ports();
+
+            int size = ports.size();
+            if (size == 0)
+                return token;
+
+            for (int i = 0; i < size; i++) {
+                var targetPort = ports.get(index);
+                index = (index + 1) % size;
+                if (!selectedPorts.isDisabled(targetPort)) {
+                    structControl.send(targetPort, token, 0);
+                    return null;
+                }
+            }
+            return token;
+        }
+    }
+
+    final class FirstPortSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
+        public static final FirstPortSender instance = new FirstPortSender();
+
+        private FirstPortSender() {
+        }
+
+        @Override
+        public ResourceToken apply(ResourceToken token, Context context) {
+            var ports = context.control().ports();
+            var enabledOutputs = context.control().findFirstDataOfClassOr(NetworkStructData.ConnectionSelectData.class, NetworkStructData.ConnectionSelectData.AllEnabled.instance);
+
+            for (StructureControl port : ports) {
+                if (enabledOutputs.isDisabled(port)) continue;
+
+                context.control().send(port, token, 0);
+                return null;
+            }
+
+            return token;
+        }
+    }
+
+    final class BalancingSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
+        public static final BalancingSender instance = new BalancingSender();
+
+        private BalancingSender() {
+        }
+
+        @Override
+        public ResourceToken apply(ResourceToken token, Context context) {
+            var structControl = context.control();
+            var ports = structControl.ports();
+
+            var balancingData = structControl.findFirstDataOfClass(NetworkStructData.BalancingData.class);
+            if (balancingData == null) {
+                GameCtx.instance().addNotification("Balancing data not found", "Please add balancing data to structure: " + structControl.name(), NotificationType.BAD);
+                return token;
+            }
+
+            var table = balancingData.getTable();
+
+            var balancing = table.get(token.resourceType());
+            if (balancing == null)
+                return token;
+
+            var initialAmount = token.amount();
+
+            for (var cursor : balancing) {
+                if (token.consumed()) return null;
+
+                var key = cursor.key;
+                var value = cursor.value;
+
+                if (value < .01f || value > 1.f)
+                    continue;
+
+                var tokenPart = token.take((long) (initialAmount * value) - 1);
+
+                var port = ports.findById(key);
+                if (port == null) {
+                    token.put(tokenPart);
+                    continue;
+                }
+
+                structControl.send(port, tokenPart, 0);
+            }
+
+            return token.consumed() ? null : token;
+        }
+    }
+
+    final class PutToStorage implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
+        public static final PutToStorage instance = new PutToStorage();
+
+
+        @Override
+        public ResourceToken apply(ResourceToken token, Context context) {
+            context.control().putToken(token);
+            return null;
+        }
+    }
+
+    static CircleSender circleSender() {
+        return new CircleSender();
+    }
+
+    static PutToStorage putToStorage() {
+        return PutToStorage.instance;
+    }
+
+    static BalancingSender balancingSender() {
+        return BalancingSender.instance;
+    }
+
+    static FirstPortSender firstPortSender() {
+        return FirstPortSender.instance;
+    }
+}

@@ -1,9 +1,9 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
-import com.mixfa.freq_wars.api.model.StructureCreators;
-import com.mixfa.freq_wars.api.model.control.PacketHandler;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
-import com.mixfa.freq_wars.api.model.impls.DefaultImpl;
+import com.mixfa.freq_wars.api.StructureCreators;
+import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.StructureControl;
+import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import lombok.Getter;
 
 import java.util.HashMap;

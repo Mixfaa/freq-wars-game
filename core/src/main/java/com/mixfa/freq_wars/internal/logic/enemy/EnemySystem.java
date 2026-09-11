@@ -2,8 +2,8 @@ package com.mixfa.freq_wars.internal.logic.enemy;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.mixfa.freq_wars.api.model.EnemyType;
-import com.mixfa.freq_wars.api.model.TickClock;
+import com.mixfa.freq_wars.api.enumeration.EnemyType;
+import com.mixfa.freq_wars.api.time.TickClock;
 import com.mixfa.freq_wars.internal.logic.core.HeatMapService;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;

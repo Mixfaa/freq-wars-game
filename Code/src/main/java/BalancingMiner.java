@@ -1,14 +1,14 @@
-import com.mixfa.freq_wars.api.model.GameCtx;
-import com.mixfa.freq_wars.api.model.Helper;
+import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.core.Structure;
+import com.mixfa.freq_wars.api.logic.Modificators;
+import com.mixfa.freq_wars.api.logic.PacketStream;
+import com.mixfa.freq_wars.api.logic.Terminators;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.Structure;
-import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.control.PacketHandler;
-import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
-import com.mixfa.freq_wars.api.model.logic.Modificators;
-import com.mixfa.freq_wars.api.model.logic.PacketStream;
-import com.mixfa.freq_wars.api.model.logic.Terminators;
+import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.PacketReceivedResult;
+import com.mixfa.freq_wars.api.network.StructureControl;
+import com.mixfa.freq_wars.api.utils.Helper;
 
 public class BalancingMiner implements Structure, PacketHandler {
     private static final PacketStream<NetworkPacket, ?> stream = PacketStream.start()

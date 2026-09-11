@@ -2,9 +2,9 @@ package com.mixfa.freq_wars.internal.logic.mining.component;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
-import com.mixfa.freq_wars.api.model.MinerLevel;
-import com.mixfa.freq_wars.api.model.ResourceType;
-import com.mixfa.freq_wars.api.model.TickClock;
+import com.mixfa.freq_wars.api.enumeration.MinerLevel;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.time.TickClock;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 
 import java.util.ArrayList;

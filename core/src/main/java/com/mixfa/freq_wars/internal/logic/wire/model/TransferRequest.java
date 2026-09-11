@@ -1,7 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.wire.model;
 
 import com.badlogic.gdx.utils.Pool.Poolable;
-import com.mixfa.freq_wars.api.model.control.NetworkPacket;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 
 public class TransferRequest implements Poolable {

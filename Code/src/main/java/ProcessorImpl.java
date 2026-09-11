@@ -1,14 +1,14 @@
-import com.mixfa.freq_wars.api.model.GameCtx;
+import com.mixfa.freq_wars.api.control.processor.ResourceProcessingUnit;
+import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.core.Structure;
+import com.mixfa.freq_wars.api.logic.Modificators;
+import com.mixfa.freq_wars.api.logic.ResourceTokenStream;
+import com.mixfa.freq_wars.api.logic.Terminators;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.Structure;
-import com.mixfa.freq_wars.api.model.control.NetworkPacket;
-import com.mixfa.freq_wars.api.model.control.PacketHandler;
-import com.mixfa.freq_wars.api.model.control.PacketReceivedResult;
-import com.mixfa.freq_wars.api.model.control.ResourceProcessingUnit;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
-import com.mixfa.freq_wars.api.model.logic.Modificators;
-import com.mixfa.freq_wars.api.model.logic.ResourceTokenStream;
-import com.mixfa.freq_wars.api.model.logic.Terminators;
+import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.PacketReceivedResult;
+import com.mixfa.freq_wars.api.network.StructureControl;
 
 public class ProcessorImpl implements Structure, PacketHandler {
     private static final ResourceTokenStream stream = ResourceTokenStream.Builder.builder()

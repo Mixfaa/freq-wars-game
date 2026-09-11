@@ -1,7 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.gdx.Gdx;
-import com.mixfa.freq_wars.api.model.NotificationType;
+import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiCol;

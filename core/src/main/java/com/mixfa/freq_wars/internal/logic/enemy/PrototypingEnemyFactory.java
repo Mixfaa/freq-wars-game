@@ -2,9 +2,9 @@ package com.mixfa.freq_wars.internal.logic.enemy;
 
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.EnemyType;
-import com.mixfa.freq_wars.api.model.GameConstants;
-import com.mixfa.freq_wars.api.model.Timer;
+import com.mixfa.freq_wars.api.enumeration.EnemyType;
+import com.mixfa.freq_wars.api.core.GameConstants;
+import com.mixfa.freq_wars.api.time.Timer;
 import com.mixfa.freq_wars.internal.logic.core.StaticEntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.function.DamageScaleFunction;
 import com.mixfa.freq_wars.internal.logic.core.function.EntityDamagePredicate;

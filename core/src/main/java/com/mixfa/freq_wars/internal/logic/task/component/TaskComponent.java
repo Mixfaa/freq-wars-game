@@ -2,7 +2,7 @@ package com.mixfa.freq_wars.internal.logic.task.component;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
-import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
 
 import java.util.HashMap;
 import java.util.Map;

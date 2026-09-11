@@ -2,8 +2,13 @@ package com.mixfa.freq_wars.internal.logic.core;
 
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.*;
-import com.mixfa.freq_wars.api.model.nsdata.NetworkStructData;
+import com.mixfa.freq_wars.api.*;
+import com.mixfa.freq_wars.api.core.GameConstants;
+import com.mixfa.freq_wars.api.core.Structure;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.enumeration.StructurePrice;
+import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
 import com.mixfa.freq_wars.internal.logic.core.function.DamageScaleFunction;
 import com.mixfa.freq_wars.internal.logic.core.function.EntityDamagePredicate;

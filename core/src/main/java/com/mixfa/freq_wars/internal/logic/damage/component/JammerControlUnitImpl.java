@@ -1,7 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.damage.component;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.control.JammerControlUnit;
+import com.mixfa.freq_wars.api.control.jammer.JammerControlUnit;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitImpl;
 import com.mixfa.freq_wars.internal.logic.jammer.component.JammerComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;

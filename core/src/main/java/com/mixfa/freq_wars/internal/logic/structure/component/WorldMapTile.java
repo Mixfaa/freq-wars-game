@@ -2,8 +2,8 @@ package com.mixfa.freq_wars.internal.logic.structure.component;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.graphics.Color;
-import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.api.model.ResourceType;
+import com.mixfa.freq_wars.api.GameException;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
 
 import java.util.Map;
 import java.util.Objects;

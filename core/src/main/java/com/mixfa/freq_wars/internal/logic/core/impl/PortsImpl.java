@@ -1,8 +1,8 @@
 package com.mixfa.freq_wars.internal.logic.core.impl;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.GameException;
-import com.mixfa.freq_wars.api.model.Ports;
+import com.mixfa.freq_wars.api.GameException;
+import com.mixfa.freq_wars.api.control.Ports;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;

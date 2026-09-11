@@ -2,7 +2,7 @@ package com.mixfa.freq_wars.internal.logic.position.component;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
-import com.mixfa.freq_wars.api.model.GameConstants;
+import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.utils.RectanglePositionsIterable;
 import com.mixfa.freq_wars.internal.utils.Utils;

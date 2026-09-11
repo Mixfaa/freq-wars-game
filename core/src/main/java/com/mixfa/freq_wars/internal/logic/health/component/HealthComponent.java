@@ -3,7 +3,7 @@ package com.mixfa.freq_wars.internal.logic.health.component;
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.GameException;
+import com.mixfa.freq_wars.api.GameException;
 import lombok.AllArgsConstructor;
 
 @AllArgsConstructor

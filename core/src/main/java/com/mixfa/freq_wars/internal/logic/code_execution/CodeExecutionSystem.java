@@ -1,6 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.code_execution;
 
-import com.mixfa.freq_wars.api.model.JShellObjectStore;
+import com.mixfa.freq_wars.api.JShellObjectStore;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.internal.logic.serialization.serializer.JShellNameClassResolver;
 import io.javalin.Javalin;

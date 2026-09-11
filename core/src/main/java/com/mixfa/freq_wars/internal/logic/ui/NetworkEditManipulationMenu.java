@@ -1,10 +1,11 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.model.*;
-import com.mixfa.freq_wars.api.model.control.PacketHandler;
-import com.mixfa.freq_wars.api.model.control.PacketHandlerWrapper;
-import com.mixfa.freq_wars.api.model.control.StructureControl;
+import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.enumeration.*;
+import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.PacketHandlerWrapper;
+import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
 import com.mixfa.freq_wars.internal.logic.core.shared.CopypasteBuffer;
