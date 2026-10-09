@@ -85,7 +85,7 @@ public class GameEngineWrapper {
         var uiRenderingSystem = new UIRenderingSystem(camera, codeExecutionSystem, structureSystem, mapSystem, serializationSystem, resourceProcessingSystem, structureUpdateSystem, networkModel);
 
         var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
-        var movingSystem = new MovingSystem(mapSystem);
+        var movingSystem = new MovingSystem();
         var damageSystem = new DamageSystem();
 
         var cameraControl = new CameraControl(camera, uiRenderingSystem);

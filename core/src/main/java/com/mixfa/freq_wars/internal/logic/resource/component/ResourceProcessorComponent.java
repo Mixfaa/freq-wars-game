@@ -3,17 +3,21 @@ package com.mixfa.freq_wars.internal.logic.resource.component;
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.*;
+import com.mixfa.freq_wars.api.RecoverableAction;
+import com.mixfa.freq_wars.api.RecoverableGameException;
+import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
 import com.mixfa.freq_wars.api.enumeration.ProcessorLevel;
 import com.mixfa.freq_wars.api.enumeration.ResourceConvertion;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.time.TickTimer;
+import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingUnitImpl;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Accessors(fluent = true)
@@ -42,7 +46,12 @@ public class ResourceProcessorComponent implements Component {
 
     public void setResourceConversion(ResourceConvertion resourceConvertion) {
         if (resourceConvertion != null && resourceConvertion.requiredModule() != processingModule)
-            throw new GameException("Required module not installed");
+            throw new RecoverableGameException("Required module not installed", List.of(
+                    new RecoverableAction("Install module", () -> {
+                        ((GameImpl) GameCtx.instance()).resourceProcessingSystem().installModule(this, resourceConvertion.requiredModule());
+                        this.setResourceConversion(resourceConvertion);
+                    })
+            ));
 
         this.resourceConvertion = resourceConvertion;
 

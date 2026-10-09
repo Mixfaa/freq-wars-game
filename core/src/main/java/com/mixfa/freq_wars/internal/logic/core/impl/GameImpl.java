@@ -23,11 +23,15 @@ import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
+@Getter
+@Accessors(fluent = true)
 public class GameImpl implements Game {
     private final CloudStorageSystem cloudStorageSystem;
     private final MapSystem mapSystem;
@@ -188,6 +192,11 @@ public class GameImpl implements Game {
     @Override
     public void addNotification(String title, String message, NotificationType type) {
         NotificationDisplay.instance.add(title, message, type);
+    }
+
+    @Override
+    public void addNotification(String title, String message, NotificationType type, List<RecoverableAction> actions) {
+        NotificationDisplay.instance.add(title, message, type, actions);
     }
 
     @Override

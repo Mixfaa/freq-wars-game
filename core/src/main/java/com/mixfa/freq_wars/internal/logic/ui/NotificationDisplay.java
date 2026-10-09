@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.gdx.Gdx;
+import com.mixfa.freq_wars.api.RecoverableAction;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
@@ -23,11 +24,17 @@ public class NotificationDisplay {
 
     private final Map<Notification, MutableFloat> notifications = new HashMap<>();
 
-    public record Notification(String title, String message, NotificationType type, float time) {
+    public record Notification(String title, String message, NotificationType type, float time,
+                               List<RecoverableAction> actions) {
     }
 
+
     public void add(String title, String message, NotificationType type) {
-        add(new Notification(title, message, type, DEFAULT_TIME));
+        add(new Notification(title, message, type, DEFAULT_TIME, List.of()));
+    }
+
+    public void add(String title, String message, NotificationType type, List<RecoverableAction> actions) {
+        add(new Notification(title, message, type, DEFAULT_TIME, actions));
     }
 
     public void add(Notification notification) {
@@ -60,7 +67,7 @@ public class NotificationDisplay {
                     0.f, 0.f);
 
             ImGui.setNextWindowSize(windowWidth, windowHeight);
-            var flags = ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoMove;
+            var flags = ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove;
             ImGui.begin(notification.title, flags);
             ImGui.separatorText(notification.title);
             ImGui.pushStyleColor(
@@ -69,6 +76,11 @@ public class NotificationDisplay {
             );
             ImGui.textWrapped(notification.message);
             ImGui.popStyleColor();
+            for (var action : notification.actions) {
+                if (ImGui.button(action.caption()))
+                    action.runSafe();
+                ImGui.sameLine();
+            }
             ImGui.end();
 
             ++notificationCounter;

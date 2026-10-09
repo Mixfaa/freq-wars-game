@@ -38,6 +38,14 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
         ));
     }
 
+    public void installModule(ResourceProcessorComponent resourceProcessorComp, ProcessingModule module) {
+        if (resourceProcessorComp.processingModule == module) return;
+
+        cloudStorageSystem.tryPayFor(StructurePrice.INSTALL_MODULE);
+        resourceProcessorComp.processingModule = module;
+        resourceProcessorComp.setResourceConversion(null);
+    }
+
     public void installModule(Entity entity, ProcessingModule module) {
         var resourceProcessorComp = entity.getComponent(ResourceProcessorComponent.class);
 

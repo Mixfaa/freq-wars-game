@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.api.core;
 
-import com.mixfa.freq_wars.api.*;
+import com.mixfa.freq_wars.api.RecoverableAction;
+import com.mixfa.freq_wars.api.StructureCreators;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
@@ -58,6 +59,8 @@ public interface Game {
     void registerPacketHandler(String name, Function<StructureControl, PacketHandler> packetHandlerCreator);
 
     void addNotification(String title, String message, NotificationType type);
+
+    void addNotification(String title, String message, NotificationType type, List<RecoverableAction> actions);
 
     <T> PortObjectMap<T> createPortObjectMap(int structId);
 

@@ -209,7 +209,7 @@ public final class StructureFactory {
                 StructureType.PROCESSOR,
                 StructurePrice.PROCESSOR,
                 NameComponent.fakeProcessorName(),
-                HealthComponent.forStructure(),
+                HealthComponent.forProcessor(),
                 ent -> ent.add(new ResourceProcessorComponent(ent)),
                 ctrl -> {
                     var resourceProcessorCmp = ctrl.entity.getComponent(ResourceProcessorComponent.class);

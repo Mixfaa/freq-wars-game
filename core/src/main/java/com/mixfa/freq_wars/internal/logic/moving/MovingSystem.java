@@ -13,11 +13,9 @@ import com.mixfa.freq_wars.internal.logic.structure.WorldGenerator;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 public class MovingSystem extends LogicIteratingSystem {
-    private final MapSystem mapSystem;
 
-    public MovingSystem(MapSystem mapSystem) {
+    public MovingSystem() {
         super(Family.all(MovableComponent.class, PositionComponent.class).get());
-        this.mapSystem = mapSystem;
     }
 
     private void processFlyingEntity(
@@ -47,7 +45,7 @@ public class MovingSystem extends LogicIteratingSystem {
     private void processNonflyingEntity(PositionComponent positionComp, MovableComponent movableComp, float movedDist) {
         if (movableComp.djikstraHeatMap == null)
             movableComp.djikstraHeatMap = new DjikstraHeatMap(WorldGenerator.generateDjikstraMap(
-                    mapSystem.getWorldMapComponent().worldMap,
+                    MapSystem.getWorldMapComponent().worldMap,
                     List.of(Utils.gameToTilePos(movableComp.targetX, movableComp.targetY))));
 
         int currentTileX = positionComp.tilePosX();
@@ -100,7 +98,6 @@ public class MovingSystem extends LogicIteratingSystem {
 
         if (globalTargetDistanceSq < 0.1f)
             movableComp.targetReached = true;
-
     }
 
     @Override
