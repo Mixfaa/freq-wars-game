@@ -5,31 +5,31 @@ import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
-import com.mixfa.freq_wars.internal.logic.health.component.HealingComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
+import com.mixfa.freq_wars.internal.logic.spatial.SpatialIndex;
 import com.mixfa.freq_wars.internal.utils.Utils;
-import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@Slf4j
 public class DamageSystem extends LogicEntitySystem {
-    private final Family family = Family.all(PositionComponent.class).one(HealingComponent.class, DamageComponent.class).get();
+    private final Family family = Family.all(PositionComponent.class).one(HealthComponent.class, DamageComponent.class).get();
 
-    private final List<Entity> enemies = new ArrayList<>();
-    private final List<Entity> playerEntities = new ArrayList<>();
+    private final List<Entity> enemyAttackers = new ArrayList<>();
+    private final List<Entity> playerAttackers = new ArrayList<>();
+
+    private final SpatialIndex enemyTargets = new SpatialIndex();
+    private final SpatialIndex playerTargets = new SpatialIndex();
 
     private static void castDamage(
             List<Entity> src,
-            List<Entity> dst,
+            SpatialIndex dst,
             float deltaTime
     ) {
         for (Entity ent : src) {
             var damageCmp = DamageComponent.mapper.get(ent);
-            if (damageCmp == null) continue;
 
             var healthCmp = HealthComponent.mapper.get(ent);
             if (healthCmp != null && !healthCmp.isWorking())
@@ -41,9 +41,10 @@ public class DamageSystem extends LogicEntitySystem {
 
             var posCmp = PositionComponent.mapper.get(ent);
 
-            for (Entity target : dst) {
+            int count = dst.query(posCmp.x, posCmp.y, damageCmp.maxRadius, false);
+            for (int i = 0; i < count; i++) {
+                Entity target = dst.candidate(i);
                 var targetHealthCmp = HealthComponent.mapper.get(target);
-                if (targetHealthCmp == null) continue;
 
                 var targetPosCmp = PositionComponent.mapper.get(target);
                 var distance = Utils.distance(posCmp, targetPosCmp);
@@ -58,8 +59,10 @@ public class DamageSystem extends LogicEntitySystem {
 
     @Override
     public void processLogic(float deltaTime) {
-        enemies.clear();
-        playerEntities.clear();
+        enemyTargets.clear();
+        playerTargets.clear();
+        enemyAttackers.clear();
+        playerAttackers.clear();
         var entities = getEngine().getEntitiesFor(family);
 
         for (Entity entity : entities) {
@@ -67,13 +70,13 @@ public class DamageSystem extends LogicEntitySystem {
 
             var isEnemy = Flags.isEnemy(entity);
 
-            if (isEnemy)
-                enemies.add(entity);
-            else
-                playerEntities.add(entity);
+            if (DamageComponent.mapper.has(entity))
+                (isEnemy ? enemyAttackers : playerAttackers).add(entity);
+            if (HealthComponent.mapper.has(entity))
+                (isEnemy ? enemyTargets : playerTargets).add(entity);
         }
 
-        castDamage(enemies, playerEntities, deltaTime);
-        castDamage(playerEntities, enemies, deltaTime);
+        castDamage(enemyAttackers, playerTargets, deltaTime);
+        castDamage(playerAttackers, enemyTargets, deltaTime);
     }
 }

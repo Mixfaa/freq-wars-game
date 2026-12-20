@@ -9,24 +9,33 @@ import net.bytebuddy.agent.ByteBuddyAgent;
 import java.lang.instrument.ClassDefinition;
 import java.lang.instrument.Instrumentation;
 import java.util.Map;
+import java.util.Objects;
 
 public class HotSwapExecutionControl extends LocalExecutionControl {
-    private static Instrumentation instrumentation;
+    private Instrumentation instrumentation;
+    private ClassLoader snippetLoader;
 
-    static {
-        try {
-            instrumentation = ByteBuddyAgent.install();
-        } catch (Exception e) {
-            e.printStackTrace();
+    @Override
+    public void load(ClassBytecodes[] classes) throws ClassInstallException, NotImplementedException, EngineTerminationException {
+        super.load(classes);
+        if (snippetLoader == null && classes.length > 0) {
+            try {
+                snippetLoader = findClass(classes[0].name()).getClassLoader();
+            } catch (ClassNotFoundException e) {
+                throw new EngineTerminationException(e.getMessage());
+            }
         }
     }
 
     @Override
     public void redefine(ClassBytecodes[] cbcs) throws ClassInstallException, NotImplementedException, EngineTerminationException {
         if (instrumentation == null) {
-            System.err.println("Instrumentation is null!");
-            super.redefine(cbcs);
-            return;
+            try {
+                instrumentation = ByteBuddyAgent.install();
+            } catch (Exception e) {
+                super.redefine(cbcs);
+                return;
+            }
         }
         try {
             ClassDefinition[] definitions = new ClassDefinition[cbcs.length];
@@ -42,6 +51,12 @@ public class HotSwapExecutionControl extends LocalExecutionControl {
     }
 
     public static class Provider implements ExecutionControlProvider {
+        private HotSwapExecutionControl control;
+
+        ClassLoader snippetLoader() {
+            return Objects.requireNonNull(control.snippetLoader, "No JShell snippet loaded");
+        }
+
         @Override
         public String name() {
             return "hotswap";
@@ -49,7 +64,8 @@ public class HotSwapExecutionControl extends LocalExecutionControl {
 
         @Override
         public ExecutionControl generate(ExecutionEnv env, Map<String, String> parameters) throws Throwable {
-            return new HotSwapExecutionControl();
+            control = new HotSwapExecutionControl();
+            return control;
         }
     }
 }

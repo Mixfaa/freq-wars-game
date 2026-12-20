@@ -6,6 +6,10 @@ dependencies {
   api "com.badlogicgames.gdx:gdx:$gdxVersion"
   api "com.github.czyzby:noise4j:$noise4jVersion"
 
+  testImplementation platform('org.junit:junit-bom:6.0.0')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
   if(enableGraalNative == 'true') {
     implementation "io.github.berstanio:gdx-svmhelper-annotations:$graalHelperVersion"
   }
@@ -13,4 +17,28 @@ dependencies {
 
 jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+compileTestJava.options.compilerArgs += '--enable-preview'
+test {
+  useJUnitPlatform()
+  jvmArgs '--enable-preview'
+}
+
+tasks.register('spatialBenchmark', JavaExec) {
+  group = 'verification'
+  description = 'Compare direct and indexed radius queries, including grid rebuilds.'
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'com.mixfa.freq_wars.internal.logic.spatial.SpatialBenchmark'
+  javaLauncher = javaToolchains.launcherFor(java.toolchain)
+  jvmArgs '--enable-preview'
+}
+
+tasks.register('navigationBenchmark', JavaExec) {
+  group = 'verification'
+  description = 'Measure single-threaded target selection, pathfinding, steering and movement.'
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'com.mixfa.freq_wars.internal.logic.enemy.NavigationBenchmark'
+  javaLauncher = javaToolchains.launcherFor(java.toolchain)
+  jvmArgs '--enable-preview'
 }

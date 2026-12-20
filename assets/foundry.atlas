@@ -1,0 +1,189 @@
+foundry.png
+size: 512, 256
+filter: Nearest, Nearest
+floor0
+  bounds: 0, 0, 32, 32
+floor1
+  bounds: 32, 0, 32, 32
+floor2
+  bounds: 64, 0, 32, 32
+floor3
+  bounds: 96, 0, 32, 32
+floor4
+  bounds: 128, 0, 32, 32
+floor5
+  bounds: 160, 0, 32, 32
+floor6
+  bounds: 192, 0, 32, 32
+floor7
+  bounds: 224, 0, 32, 32
+floor8
+  bounds: 256, 0, 32, 32
+floor9
+  bounds: 288, 0, 32, 32
+floor10
+  bounds: 320, 0, 32, 32
+floor11
+  bounds: 352, 0, 32, 32
+floor12
+  bounds: 384, 0, 32, 32
+floor13
+  bounds: 416, 0, 32, 32
+floor14
+  bounds: 448, 0, 32, 32
+floor15
+  bounds: 480, 0, 32, 32
+cliff0
+  bounds: 0, 32, 32, 32
+cliff1
+  bounds: 32, 32, 32, 32
+cliff2
+  bounds: 64, 32, 32, 32
+cliff3
+  bounds: 96, 32, 32, 32
+cliff4
+  bounds: 128, 32, 32, 32
+cliff5
+  bounds: 160, 32, 32, 32
+cliff6
+  bounds: 192, 32, 32, 32
+cliff7
+  bounds: 224, 32, 32, 32
+cliff8
+  bounds: 256, 32, 32, 32
+cliff9
+  bounds: 288, 32, 32, 32
+cliff10
+  bounds: 320, 32, 32, 32
+cliff11
+  bounds: 352, 32, 32, 32
+cliff12
+  bounds: 384, 32, 32, 32
+cliff13
+  bounds: 416, 32, 32, 32
+cliff14
+  bounds: 448, 32, 32, 32
+cliff15
+  bounds: 480, 32, 32, 32
+HARDWARE_SCRAP0
+  bounds: 0, 64, 32, 32
+HARDWARE_SCRAP1
+  bounds: 32, 64, 32, 32
+HARDWARE_SCRAP2
+  bounds: 64, 64, 32, 32
+HARDWARE_SCRAP3
+  bounds: 96, 64, 32, 32
+HARDWARE_SCRAP4
+  bounds: 128, 64, 32, 32
+HARDWARE_SCRAP5
+  bounds: 160, 64, 32, 32
+HARDWARE_SCRAP6
+  bounds: 192, 64, 32, 32
+HARDWARE_SCRAP7
+  bounds: 224, 64, 32, 32
+RAW_TRAFFIC0
+  bounds: 256, 64, 32, 32
+RAW_TRAFFIC1
+  bounds: 288, 64, 32, 32
+RAW_TRAFFIC2
+  bounds: 320, 64, 32, 32
+RAW_TRAFFIC3
+  bounds: 352, 64, 32, 32
+RAW_TRAFFIC4
+  bounds: 384, 64, 32, 32
+RAW_TRAFFIC5
+  bounds: 416, 64, 32, 32
+RAW_TRAFFIC6
+  bounds: 448, 64, 32, 32
+RAW_TRAFFIC7
+  bounds: 480, 64, 32, 32
+EXECUTABLE_CODE0
+  bounds: 0, 96, 32, 32
+EXECUTABLE_CODE1
+  bounds: 32, 96, 32, 32
+EXECUTABLE_CODE2
+  bounds: 64, 96, 32, 32
+EXECUTABLE_CODE3
+  bounds: 96, 96, 32, 32
+EXECUTABLE_CODE4
+  bounds: 128, 96, 32, 32
+EXECUTABLE_CODE5
+  bounds: 160, 96, 32, 32
+EXECUTABLE_CODE6
+  bounds: 192, 96, 32, 32
+EXECUTABLE_CODE7
+  bounds: 224, 96, 32, 32
+CRYPTO_HASH0
+  bounds: 256, 96, 32, 32
+CRYPTO_HASH1
+  bounds: 288, 96, 32, 32
+CRYPTO_HASH2
+  bounds: 320, 96, 32, 32
+CRYPTO_HASH3
+  bounds: 352, 96, 32, 32
+CRYPTO_HASH4
+  bounds: 384, 96, 32, 32
+CRYPTO_HASH5
+  bounds: 416, 96, 32, 32
+CRYPTO_HASH6
+  bounds: 448, 96, 32, 32
+CRYPTO_HASH7
+  bounds: 480, 96, 32, 32
+SEALED_IDENTITIES0
+  bounds: 0, 128, 32, 32
+SEALED_IDENTITIES1
+  bounds: 32, 128, 32, 32
+SEALED_IDENTITIES2
+  bounds: 64, 128, 32, 32
+SEALED_IDENTITIES3
+  bounds: 96, 128, 32, 32
+SEALED_IDENTITIES4
+  bounds: 128, 128, 32, 32
+SEALED_IDENTITIES5
+  bounds: 160, 128, 32, 32
+SEALED_IDENTITIES6
+  bounds: 192, 128, 32, 32
+SEALED_IDENTITIES7
+  bounds: 224, 128, 32, 32
+drill
+  bounds: 256, 128, 32, 32
+drill1
+  bounds: 288, 128, 32, 32
+drill2
+  bounds: 320, 128, 32, 32
+drill3
+  bounds: 352, 128, 32, 32
+processor
+  bounds: 384, 128, 32, 32
+router
+  bounds: 416, 128, 32, 32
+task-storage
+  bounds: 448, 128, 32, 32
+database
+  bounds: 480, 128, 32, 32
+evil
+  bounds: 0, 160, 32, 32
+healer
+  bounds: 32, 160, 32, 32
+radar
+  bounds: 64, 160, 32, 32
+jammer
+  bounds: 96, 160, 32, 32
+transmitter
+  bounds: 128, 160, 32, 32
+portable-jammer
+  bounds: 160, 160, 32, 32
+drone-1
+  bounds: 192, 160, 32, 32
+drone-2
+  bounds: 224, 160, 32, 32
+drone-3
+  bounds: 256, 160, 32, 32
+food-bot
+  bounds: 288, 160, 32, 32
+robot
+  bounds: 320, 160, 32, 32
+spawn
+  bounds: 352, 160, 32, 32
+pixel
+  bounds: 384, 160, 32, 32

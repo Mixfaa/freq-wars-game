@@ -3,11 +3,12 @@ package com.mixfa.freq_wars.api.impls;
 import com.mixfa.freq_wars.api.control.jammer.JammerControlUnit;
 import com.mixfa.freq_wars.api.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.control.radar.RadarTarget;
+import com.mixfa.freq_wars.api.core.Game;
 import com.mixfa.freq_wars.api.core.GameCtx;
-import com.mixfa.freq_wars.api.enumeration.StructureType;
-import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.core.Structure;
+import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
+import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.PacketHandler;
 import com.mixfa.freq_wars.api.network.PacketReceivedResult;
 import com.mixfa.freq_wars.api.network.StructureControl;
@@ -20,8 +21,7 @@ public final class DefaultImpl {
     private DefaultImpl() {
     }
 
-    static {
-        var instance = GameCtx.instance();
+    public static void registerDefaults(Game instance) {
         instance.registerCreator("Nop creator", _ -> new NopRouter());
         instance.registerCreator("Simple Jammer", SimpleJammer::new);
         instance.registerCreator("Circular router", ctrl -> packetHandlerAdapter(ctrl, CircularRouterImpl::new));
@@ -36,7 +36,8 @@ public final class DefaultImpl {
         instance.registerPacketHandler("Event parts router", EvenPartsRouter::new);
     }
 
-    public static void init() { // load class init static block
+    public static void init() {
+        registerDefaults(GameCtx.instance());
     }
 
     private static Structure packetHandlerAdapter(StructureControl structureControl, Function<StructureControl, PacketHandler> packetHandlerCreator) {
@@ -251,12 +252,12 @@ public final class DefaultImpl {
                     if (selectedOutputs.isEnabled(port))
                         ++parts;
 
-                for (var port : ports) {
-                    if (selectedOutputs.isDisabled(port)) continue;
-
-                    var part = token.take((initialAmount / parts) - 1);
-
-                    structureControl.send(port, part, flags);
+                long share = parts == 0 ? 0 : initialAmount / parts - 1;
+                if (share > 0) {
+                    for (var port : ports) {
+                        if (selectedOutputs.isEnabled(port))
+                            structureControl.send(port, token.take(share), flags);
+                    }
                 }
 
                 structureControl.putTokenIfPossible(token);

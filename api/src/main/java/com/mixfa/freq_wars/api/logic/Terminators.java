@@ -89,15 +89,11 @@ public interface Terminators {
                 if (value < .01f || value > 1.f)
                     continue;
 
-                var tokenPart = token.take((long) (initialAmount * value) - 1);
+                long share = (long) (initialAmount * value) - 1;
+                if (share <= 0) continue;
 
                 var port = ports.findById(key);
-                if (port == null) {
-                    token.put(tokenPart);
-                    continue;
-                }
-
-                structControl.send(port, tokenPart, 0);
+                if (port != null) structControl.send(port, token.take(share), 0);
             }
 
             return token.consumed() ? null : token;

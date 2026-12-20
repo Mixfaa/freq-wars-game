@@ -12,22 +12,25 @@ import java.util.Map;
 import static com.mixfa.freq_wars.api.enumeration.NotificationType.INFO;
 
 public final class CopypasteBuffer {
-    public static final Map<String, Copyable<?>> storage = new HashMap<>();
+    private final Map<String, Copyable<?>> storage = new HashMap<>();
 
-    private CopypasteBuffer() {
+    private final NotificationDisplay notifications;
+
+    public CopypasteBuffer(NotificationDisplay notifications) {
+        this.notifications = notifications;
     }
 
-    public static void renderCopy(Copyable<?> object) {
+    public void renderCopy(Copyable<?> object) {
         ImGui.pushID(object.hashCode());
         if (ImGui.button("Copy object!")) {
             storage.put(object.toString(), object);
-            NotificationDisplay.instance
+            notifications
                     .add("Object copied!", String.format("Object: %s copied to buffer", object), INFO);
         }
         ImGui.popID();
     }
 
-    public static void renderMenu() {
+    public void renderMenu() {
         int tableFlags = ImGuiTableFlags.Borders
                 | ImGuiTableFlags.RowBg
                 | ImGuiTableFlags.Resizable;
@@ -57,7 +60,7 @@ public final class CopypasteBuffer {
         ImGui.endTable();
     }
 
-    public static <T> void renderPaste(Copyable<T> dst) {
+    public <T> void renderPaste(Copyable<T> dst) {
         ImGui.pushID(dst.hashCode());
         if (ImGui.button("Paste"))
             ImGui.openPopup("Paste object");
@@ -71,7 +74,7 @@ public final class CopypasteBuffer {
                 if (src.getClass().isInstance(dst))
                     if (ImGui.selectable(name)) {
                         src.copyTo((T) dst);
-                        NotificationDisplay.instance.add("Object pasted!", "Object pasted from buffer", NotificationType.INFO);
+                        notifications.add("Object pasted!", "Object pasted from buffer", NotificationType.INFO);
                     }
             }
             ImGui.endPopup();

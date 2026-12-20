@@ -3,19 +3,15 @@ package com.mixfa.freq_wars.internal.logic.ui;
 import com.mixfa.freq_wars.api.StructureCreators;
 import com.mixfa.freq_wars.api.network.PacketHandler;
 import com.mixfa.freq_wars.api.network.StructureControl;
-import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import lombok.Getter;
 
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
 public final class StructureImplOptions {
-    private StructureImplOptions() {
-    }
-
     public record DefaultImplOption(String text, Object creator) {
         @Override
         public boolean equals(Object o) {
@@ -42,21 +38,20 @@ public final class StructureImplOptions {
         RADAR
     }
 
-    private static boolean isInitialized = false;
-    private static final Map<Type, Set<DefaultImplOption>> defaultImplementations = new HashMap<>() {{
-        for (Type value : Type.values()) {
-            put(value, new HashSet<>());
-        }
-    }};
+    private final Map<Type, Set<DefaultImplOption>> defaultImplementations = new EnumMap<>(Type.class);
+
+    public StructureImplOptions() {
+        for (Type type : Type.values()) defaultImplementations.put(type, new HashSet<>());
+    }
 
     @Getter
-    private static final Set<DefaultImplOption> packetHandlerCreators = new HashSet<>();
+    private final Set<DefaultImplOption> packetHandlerCreators = new HashSet<>();
 
-    public static void registerPacketHandlerCreator(String name, Function<StructureControl, PacketHandler> packetHandlerCreator) {
+    public void registerPacketHandlerCreator(String name, Function<StructureControl, PacketHandler> packetHandlerCreator) {
         packetHandlerCreators.add(new DefaultImplOption(name, packetHandlerCreator));
     }
 
-    public static void registerCreator(String name, StructureCreators.SimpleStructure<?> creator) {
+    public void registerCreator(String name, StructureCreators.SimpleStructure<?> creator) {
         var implOption = new DefaultImplOption(name, creator);
         defaultImplementations.get(Type.STRUCTURE).add(implOption);
         defaultImplementations.get(Type.HEALER).add(implOption);
@@ -73,29 +68,21 @@ public final class StructureImplOptions {
         registerCreator(name, jammerCreator);
     }
 
-    public static void registerCreator(String name, StructureCreators.Processor<?> creator) {
+    public void registerCreator(String name, StructureCreators.Processor<?> creator) {
         defaultImplementations.get(Type.PROCESSOR).add(new DefaultImplOption(name, creator));
 
     }
 
-    public static void registerCreator(String name, StructureCreators.Radar<?> creator) {
+    public void registerCreator(String name, StructureCreators.Radar<?> creator) {
         defaultImplementations.get(Type.RADAR).add(new DefaultImplOption(name, creator));
     }
 
-    public static void registerCreator(String name, StructureCreators.Jammer<?> creator) {
+    public void registerCreator(String name, StructureCreators.Jammer<?> creator) {
         defaultImplementations.get(Type.JAMMER).add(new DefaultImplOption(name, creator));
     }
 
 
-    private static void initializeDefaultImpls() {
-        DefaultImpl.init();
-    }
-
-    public static Map<Type, Set<DefaultImplOption>> getDefaultImplementations() {
-        if (!isInitialized) {
-            initializeDefaultImpls();
-            isInitialized = true;
-        }
+    public Map<Type, Set<DefaultImplOption>> getDefaultImplementations() {
         return defaultImplementations;
     }
 }

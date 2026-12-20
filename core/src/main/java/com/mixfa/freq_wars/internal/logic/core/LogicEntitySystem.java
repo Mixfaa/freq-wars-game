@@ -4,11 +4,8 @@ import com.badlogic.ashley.core.EntitySystem;
 
 public abstract class LogicEntitySystem extends EntitySystem {
     @Override
-    @Deprecated
-    public void update(float deltaTime) {
-        if (!LogicUpdateSupport.updateLogic)
-            return;
-        processLogic(LogicUpdateSupport.logicDeltaTime);
+    public final void update(float deltaTime) {
+        processLogic(deltaTime);
     }
 
     public void processLogic(float deltaTime) {

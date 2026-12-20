@@ -2,10 +2,10 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.core.GameCtx;
-import com.mixfa.freq_wars.api.model.NetworkPacket;
-import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
+import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.*;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -128,7 +128,8 @@ public class StructureControlImpl implements StructureControl {
             NetworkPacket packet,
             long flags
     ) {
-        assert source == null || ports().contains(source);
+        // Radar events are delivered to the originating structure.
+        assert source == null || source == this || ports().contains(source);
 
 //        log.info("Node {} received packet {} from {}", this.name(), packet, source == null ? "null" : source.name());
 

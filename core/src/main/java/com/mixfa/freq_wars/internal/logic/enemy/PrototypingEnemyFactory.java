@@ -1,17 +1,16 @@
 package com.mixfa.freq_wars.internal.logic.enemy;
 
-
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.enumeration.EnemyType;
 import com.mixfa.freq_wars.api.core.GameConstants;
-import com.mixfa.freq_wars.api.time.Timer;
-import com.mixfa.freq_wars.internal.logic.core.StaticEntityFactory;
+import com.mixfa.freq_wars.api.enumeration.EnemyType;
+import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.function.DamageScaleFunction;
 import com.mixfa.freq_wars.internal.logic.core.function.EntityDamagePredicate;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent;
+import com.mixfa.freq_wars.internal.logic.moving.component.VelocityComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -20,6 +19,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class PrototypingEnemyFactory implements EnemyFactory {
+    private final EntityFactory entities;
+    private final DefaultEnemyLogic defaultLogic = new DefaultEnemyLogic();
+
+    public PrototypingEnemyFactory(EntityFactory entities) {
+        this.entities = entities;
+    }
+
     private record ComponentPrototypes(
             MovableComponent movableComponent,
             HealthComponent healthComponent,
@@ -70,14 +76,11 @@ public class PrototypingEnemyFactory implements EnemyFactory {
 
     @Override
     public Entity createEnemyEntity(EnemyType type, float posX, float posY, AtlasManagerSystem atlasManagerSystem) {
-        var ent = StaticEntityFactory.instance().createEnemyEntity();
+        var ent = entities.createEnemyEntity();
         ent.add(PositionComponent.entity(posX, posY));
         ent.add(atlasManagerSystem.getComponentFor(Utils.getEnemyTexture(type)));
-        ent.add(new EnemyComponent(
-                type,
-                Utils.getEnemyDefaultLogic(type),
-                Timer.defaultDurationTimer()
-        ));
+        ent.add(new EnemyComponent(type, defaultLogic));
+        ent.add(new VelocityComponent());
 
         var prototypes = componentPrototypes.get(type);
 

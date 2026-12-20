@@ -1,8 +1,9 @@
 package com.mixfa.freq_wars.internal.logic.rendering;
 
+import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
-import com.badlogic.ashley.systems.IteratingSystem;
+import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -14,26 +15,33 @@ import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.radar.component.RadarComponent;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 
-public class RadiusRenderer extends IteratingSystem {
+public class RadiusRenderer {
+    private final ImmutableArray<Entity> entities;
     private final OrthographicCamera camera;
     private final ShapeRenderer shapeRenderer;
 
-    public RadiusRenderer(OrthographicCamera camera, ShapeRenderer shapeRenderer) {
-        super(Family.all(PositionComponent.class).one(RadarComponent.class, DamageComponent.class, HealingComponent.class, TransmitterComponent.class).get(), 2);
+    public RadiusRenderer(Engine engine, OrthographicCamera camera, ShapeRenderer shapeRenderer) {
+        entities = engine.getEntitiesFor(Family.all(PositionComponent.class)
+                .one(RadarComponent.class, DamageComponent.class, HealingComponent.class, TransmitterComponent.class)
+                .get());
         this.camera = camera;
         this.shapeRenderer = shapeRenderer;
     }
 
-    @Override
-    public void update(float deltaTime) {
+    public void render(int x, int y, boolean all) {
         shapeRenderer.setProjectionMatrix(camera.combined);
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-        super.update(deltaTime);
-        shapeRenderer.end();
+        try {
+            for (Entity entity : entities) {
+                var pos = PositionComponent.mapper.get(entity);
+                if (all || (pos.tilePosX() == x && pos.tilePosY() == y)) renderEntity(entity);
+            }
+        } finally {
+            shapeRenderer.end();
+        }
     }
 
-    @Override
-    protected void processEntity(Entity entity, float deltaTime) {
+    private void renderEntity(Entity entity) {
         var pos = PositionComponent.mapper.get(entity);
         var damage = DamageComponent.mapper.get(entity);
         var healing = HealingComponent.mapper.get(entity);
@@ -47,10 +55,10 @@ public class RadiusRenderer extends IteratingSystem {
             shapeRenderer.setColor(Color.GREEN);
             shapeRenderer.circle(pos.x, pos.y, healing.radius);
         } else if (transmitter != null) {
-            shapeRenderer.setColor(Color.BROWN);
+            shapeRenderer.setColor(Color.SKY);
             shapeRenderer.circle(pos.x, pos.y, TransmitterComponent.RADIUS_TILES * GameConstants.TILE_HEIGHT);
         } else if (radar != null) {
-            shapeRenderer.setColor(Color.FOREST);
+            shapeRenderer.setColor(Color.CYAN);
             shapeRenderer.circle(pos.x, pos.y, RadarComponent.RADAR_RADIUS);
         }
 

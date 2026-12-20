@@ -3,13 +3,13 @@ package com.mixfa.freq_wars.internal.logic.inventory;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.mixfa.freq_wars.api.*;
+import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
-import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
+import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -25,7 +25,12 @@ import java.util.Map;
 public class StructureSystem extends EntitySystem {
     private final MapSystem mapSystem;
 
-    public StructureSystem(MapSystem mapSystem) {
+    private final TokenTable tokens;
+    private final NotificationDisplay notifications;
+
+    public StructureSystem(MapSystem mapSystem, TokenTable tokens, NotificationDisplay notifications) {
+        this.tokens = tokens;
+        this.notifications = notifications;
         this.mapSystem = mapSystem;
     }
 
@@ -38,12 +43,13 @@ public class StructureSystem extends EntitySystem {
     }
 
     public void putUnsafe(ResourceType type, long amount, Entity entity) {
+        if (amount == 0) return;
         var structCmp = StructureComponent.mapper.get(entity);
         if (structCmp == null)
             throw new GameException("Inventory not found for entity: " + entity);
 
         var inventoryId = Flags.extractId(entity.flags);
-        var token = TokenTable.getInstance().createToken(type, inventoryId, amount);
+        var token = tokens.createToken(type, inventoryId, amount);
         sendUnsafe(entity, token, structCmp.structControl, 0);
     }
 
@@ -114,12 +120,14 @@ public class StructureSystem extends EntitySystem {
         if (currentAmount < amount)
             throw new GameException("Not enough resources");
 
+        var token = tokens.createToken(type, inventoryId, amount);
         resources.put(type, currentAmount - amount);
-        return TokenTable.getInstance().createToken(type, inventoryId, amount);
+        return token;
     }
 
     public void release(ResourceToken token, Entity entity) {
         Utils.checkToken(token);
+        tokens.requireOwned(token);
 
         var structureCmp = StructureComponent.mapper.get(entity);
 
@@ -132,14 +140,14 @@ public class StructureSystem extends EntitySystem {
             totalSlots += value;
 
         if (structureCmp.inventoryLimit == totalSlots) {
-            NotificationDisplay.instance.add("Resource burned", "Resource burned: " + token, NotificationType.BAD);
+            notifications.add("Resource burned", "Resource burned: " + token, NotificationType.BAD);
             token.consume();
             return;
         } else if ((token.amount() + totalSlots) > structureCmp.inventoryLimit) {
             // split
             var amountToBurn = (token.amount() + totalSlots) - structureCmp.inventoryLimit;
             token.drop(amountToBurn);
-            NotificationDisplay.instance.add("Resource burned", "Resource burned: " + token.resourceType() + " Amount: " + amountToBurn, NotificationType.BAD);
+            notifications.add("Resource burned", "Resource burned: " + token.resourceType() + " Amount: " + amountToBurn, NotificationType.BAD);
         }
 
         if (!token.consumed()) {

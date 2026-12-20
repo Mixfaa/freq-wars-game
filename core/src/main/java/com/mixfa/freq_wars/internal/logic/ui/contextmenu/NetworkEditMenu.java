@@ -11,7 +11,6 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.ui.NetworkDataEditMenuRenderer;
 import com.mixfa.freq_wars.internal.logic.ui.NetworkEditManipulationMenu;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import com.mixfa.freq_wars.internal.utils.PinIdGenerator;
@@ -324,7 +323,7 @@ public class NetworkEditMenu implements RenderableMenu {
                     ImGui.sameLine();
                     ImGui.text(targetNode.name());
                     ImGui.separator();
-                    NetworkDataEditMenuRenderer.render(targetNode);
+                    sc.dataEditor().render(targetNode);
                 }
                 ImGui.endPopup();
             }

@@ -13,6 +13,16 @@ import java.util.List;
 import java.util.function.Function;
 
 public interface Game {
+    /** Checks terrain and occupancy at a tile, excluding costs and type-specific requirements. */
+    default boolean canPlaceStructure(int x, int y) {
+        throw new UnsupportedOperationException("Tile queries unavailable");
+    }
+
+    /** Deploy the same 2x2 or 3x3 miner available in the build menu, anchored at (x, y). */
+    default <T extends Structure> T deployBigMiner(int x, int y, int side, StructureCreators.SimpleStructure<T> creator) {
+        throw new UnsupportedOperationException("Big miners unavailable");
+    }
+
     void putToCloudStorage(ResourceToken ot);
 
     <T extends Structure> T deployProcessor(int x, int y, StructureCreators.Processor<T> processorCreator);

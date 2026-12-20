@@ -1,83 +1,74 @@
 package com.mixfa.freq_wars.internal.logic.resource;
 
-
 import com.mixfa.freq_wars.api.GameException;
-import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
-import org.jetbrains.annotations.NotNull;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
+@Accessors(fluent = true)
+public final class ResourceTokenImpl implements ResourceToken {
+    private final TokenTable owner;
+    @Getter private final long id;
+    @Getter private final ResourceType resourceType;
+    @Getter private int inventoryId;
+    @Getter private long amount;
+    @Getter private boolean consumed;
 
-public record ResourceTokenImpl(long id) implements ResourceToken {
+    public ResourceTokenImpl(TokenTable owner, long id, ResourceType resourceType, int inventoryId, long amount) {
+        this.owner = owner;
+        this.id = id;
+        this.resourceType = resourceType;
+        this.inventoryId = inventoryId;
+        this.amount = amount;
+    }
+
     public void checkConsumed() {
-        if (consumed())
-            throw new GameException("Can`t use consumed token");
+        if (consumed) throw new GameException("Cannot use a consumed token");
+    }
+
+    public void transferTo(int inventoryId) {
+        checkConsumed();
+        this.inventoryId = inventoryId;
     }
 
     @Override
-    public ResourceType resourceType() {
-
-        return TokenTable.getInstance()
-                .getResourceType(id);
+    public ResourceToken take(long requested) {
+        checkConsumed();
+        long taken = Math.min(amount, requested);
+        var result = owner.createToken(resourceType, inventoryId, taken);
+        drop(taken);
+        return result;
     }
 
     @Override
-    public long amount() {
-        return TokenTable.getInstance().getAmount(id);
+    public void drop(long dropped) {
+        checkConsumed();
+        if (dropped <= 0) return;
+        if (dropped >= amount) consume();
+        else amount -= dropped;
     }
 
     @Override
-    public int inventoryId() {
-        return TokenTable.getInstance().getInventoryId(id);
-    }
-
-    @Override
-    public ResourceToken take(long amount) {
-        return TokenTable.getInstance().take(this, amount);
-    }
-
-    @Override
-    public void drop(long amount) {
-        if (amount <= 0) return;
-
-        var currentAmount = this.amount();
-        var newAmount = currentAmount - amount;
-        if (newAmount <= 0) {
-            consume();
-            return;
-        }
-
-        TokenTable.getInstance().setAmount(id, newAmount);
-    }
-
-    @Override
-    public void put(ResourceToken resourceToken) {
-        TokenTable.getInstance().put(this, resourceToken);
-    }
-
-    @Override
-    public boolean consumed() {
-        return TokenTable.getInstance().getConsumed(id);
+    public void put(ResourceToken other) {
+        checkConsumed();
+        if (other == this || other.resourceType() != resourceType)
+            throw new GameException("Expected a different token of the same resource type");
+        owner.requireOwned(other);
+        amount = Math.addExact(amount, other.amount());
+        other.consume();
     }
 
     @Override
     public void consume() {
         checkConsumed();
-        TokenTable.getInstance().setConsumed(id, true);
+        owner.release(this);
+        consumed = true;
     }
 
-    @NotNull
     @Override
     public String toString() {
-        return String.format("ResourceToken[id=%d amount=%d type=%s]", id, amount(), resourceType().name());
+        return "ResourceToken[id=" + id + " amount=" + amount + " type=" + resourceType + "]";
     }
-
-    @Override
-    public boolean equals(Object obj) {
-        if (obj == this) return true;
-        if (obj == null || obj.getClass() != this.getClass()) return false;
-        var that = (ResourceTokenImpl) obj;
-        return this.id == that.id;
-    }
-
 }

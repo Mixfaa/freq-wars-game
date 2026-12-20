@@ -15,9 +15,11 @@ import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
-import com.mixfa.freq_wars.internal.utils.Utils;
+
+import java.util.Random;
 
 public class MinerSystem extends LogicIteratingSystem {
+    private final Random random = new Random();
     private final StructureSystem structureSystem;
 
     public MinerSystem(StructureSystem structureSystem, StructureUpdateSystem structureUpdate) {
@@ -63,8 +65,8 @@ public class MinerSystem extends LogicIteratingSystem {
             var oreType = deposit.type();
 
             var oreAmount = (long) ((minerComp.level.extractionRate * amountSpeedMultiplier));
-            if (amountSpeedMultiplier < 1 && Utils.random.nextBoolean()) {
-                var infectedAmount = (long) (oreAmount * Utils.random.nextFloat(0f, 0.2f));
+            if (amountSpeedMultiplier < 1 && random.nextBoolean()) {
+                var infectedAmount = (long) (oreAmount * random.nextFloat(0f, 0.2f));
                 tempTokenTable.addTo(oreType, oreAmount - infectedAmount);
                 tempTokenTable.addTo(oreType.infected(), infectedAmount);
             } else

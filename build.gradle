@@ -26,7 +26,7 @@ allprojects {
 
 configure(subprojects) {
     apply plugin: 'java-library'
-    java.sourceCompatibility = 26
+    java.toolchain.languageVersion = JavaLanguageVersion.of(27)
 
     // From https://lyze.dev/2021/04/29/libGDX-Internal-Assets-List/
     // The article can be helpful when using assets.txt in your project.
@@ -78,11 +78,11 @@ project(":api") {
         implementation("com.carrotsearch:hppc:0.10.0")
         implementation("org.apache.commons:commons-collections4:4.5.0")
         implementation("org.apache.commons:commons-lang3:3.20.0")
-        compileOnly("org.projectlombok:lombok:1.18.46")
-        annotationProcessor("org.projectlombok:lombok:1.18.46")
+        compileOnly("org.projectlombok:lombok:1.18.48")
+        annotationProcessor("org.projectlombok:lombok:1.18.48")
 
-        testCompileOnly("org.projectlombok:lombok:1.18.46")
-        testAnnotationProcessor("org.projectlombok:lombok:1.18.46")
+        testCompileOnly("org.projectlombok:lombok:1.18.48")
+        testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
     }
 }
 
@@ -97,11 +97,11 @@ project(":core") {
 
         implementation "io.github.spair:imgui-java-app:$imguiVersion"
 
-        compileOnly("org.projectlombok:lombok:1.18.46")
-        annotationProcessor("org.projectlombok:lombok:1.18.46")
+        compileOnly("org.projectlombok:lombok:1.18.48")
+        annotationProcessor("org.projectlombok:lombok:1.18.48")
 
-        testCompileOnly("org.projectlombok:lombok:1.18.46")
-        testAnnotationProcessor("org.projectlombok:lombok:1.18.46")
+        testCompileOnly("org.projectlombok:lombok:1.18.48")
+        testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
 
         implementation("org.apache.commons:commons-collections4:4.5.0")
         implementation("org.apache.commons:commons-lang3:3.20.0")

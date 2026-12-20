@@ -1,60 +1,87 @@
 package com.mixfa.freq_wars.internal.logic.code_execution;
 
-import com.mixfa.freq_wars.internal.utils.Utils;
-
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.io.InputStream;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Stream;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+
+import static java.nio.file.StandardWatchEventKinds.*;
 
 public class CodeLoadingSystem {
     private final CodeExecutionSystem codeExecutionSystem;
     private final Path srcDir;
-    private volatile boolean needsReload = false;
+    private Thread watcherThread;
+    private final AtomicLong reloadAt = new AtomicLong();
+    private static final long QUIET_PERIOD = TimeUnit.MILLISECONDS.toNanos(250);
 
     public CodeLoadingSystem(CodeExecutionSystem codeExecutionSystem) {
-        Utils.createCodeStructure();
         this.codeExecutionSystem = codeExecutionSystem;
-        this.srcDir = Path.of("./Code");
+        this.srcDir = projectDirectory(Path.of("."));
+        try (var api = getClass().getResourceAsStream("/player-env/game-api.jar")) {
+            prepareProject(srcDir, api);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    static Path projectDirectory(Path root) {
+        // Keep existing projects on case-sensitive filesystems.
+        Path legacy = root.resolve("Code");
+        return Files.isDirectory(legacy) ? legacy : root.resolve("code");
+    }
+
+    static void prepareProject(Path project, InputStream api) throws IOException {
+        Files.createDirectories(project.resolve("src/main/java"));
+        Files.createDirectories(project.resolve("lib"));
+        Files.createDirectories(project.resolve(".vscode"));
+        Path settings = project.resolve(".vscode/settings.json");
+        if (Files.notExists(settings)) {
+            Files.writeString(settings, """
+                    {
+                        "java.project.referencedLibraries": ["lib/**/*.jar"],
+                        "java.project.sourcePaths": ["src/main/java"]
+                    }
+                    """, StandardOpenOption.CREATE_NEW);
+        }
+        if (api != null)
+            Files.copy(api, project.resolve("lib/game-api.jar"), StandardCopyOption.REPLACE_EXISTING);
     }
 
     public void reloadIfRequired() {
-        if (!needsReload) return;
-
-        needsReload = false;
-        reloadProject();
+        long deadline = reloadAt.get();
+        if (deadline != 0 && System.nanoTime() - deadline >= 0 && reloadAt.compareAndSet(deadline, 0))
+            reloadProject();
     }
 
     public void startWatching() {
-        Thread watcherThread = new Thread(() -> {
+        watcherThread = new Thread(() -> {
             try (WatchService watchService = FileSystems.getDefault().newWatchService()) {
                 registerRecursive(srcDir, watchService);
 
-                long lastCompileTime = 0;
-
                 while (true) {
                     WatchKey key = watchService.take();
-                    for (WatchEvent<?> event : key.pollEvents()) {
-                        // Если создана новая папка — регистрируем ее
-                        Path changedPath = (Path) event.context();
-                        if (event.kind() == StandardWatchEventKinds.ENTRY_CREATE) {
-                            Path fullPath = srcDir.resolve(changedPath);
-                            if (Files.isDirectory(fullPath))
-                                registerRecursive(fullPath, watchService);
+                    Path directory = (Path) key.watchable();
+                    for (var event : key.pollEvents()) {
+                        if (event.kind() == ENTRY_CREATE) {
+                            Path created = directory.resolve((Path) event.context());
+                            if (Files.isDirectory(created, LinkOption.NOFOLLOW_LINKS)) {
+                                try {
+                                    registerRecursive(created, watchService);
+                                } catch (NoSuchFileException ignored) {
+                                    // The editor already removed its temporary directory.
+                                }
+                            }
                         }
-
-                        long currentTime = System.currentTimeMillis();
-                        if (currentTime - lastCompileTime > 1000) {
-                            lastCompileTime = currentTime;
-                            needsReload = true; // Безопасно передаем сигнал в Main Thread
-                        }
+                        reloadAt.set(System.nanoTime() + QUIET_PERIOD);
                     }
-                    if (!key.reset()) break;
+                    if (!key.reset() && directory.equals(srcDir)) break;
                 }
-            } catch (Exception e) {
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (IOException e) {
                 e.printStackTrace();
             }
         });
@@ -63,40 +90,36 @@ public class CodeLoadingSystem {
         watcherThread.start();
     }
 
+    public void dispose() {
+        if (watcherThread != null) watcherThread.interrupt();
+    }
+
     private void registerRecursive(Path start, WatchService watchService) throws IOException {
         Files.walkFileTree(start, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                dir.register(watchService, StandardWatchEventKinds.ENTRY_MODIFY, StandardWatchEventKinds.ENTRY_CREATE);
+                dir.register(watchService, ENTRY_MODIFY, ENTRY_CREATE, ENTRY_DELETE);
                 return FileVisitResult.CONTINUE;
             }
         });
     }
 
-    private final List<String> sources = new ArrayList<>();
-
     public void reloadProject() {
-        sources.clear();
-        try (Stream<Path> paths = Files.walk(srcDir)) {
-            paths.filter(Files::isRegularFile)
-                    .filter(p -> p.toString().endsWith(".java"))
-                    .forEach(p -> {
-                        try {
-                            var data = Files.readAllBytes(p);
-                            sources.add(new String(data, StandardCharsets.UTF_8));
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                        }
-                    });
+        var sources = new ArrayList<String>();
+        try (var paths = Files.walk(srcDir)) {
+            var files = paths.filter(Files::isRegularFile)
+                    .filter(path -> path.toString().endsWith(".java"))
+                    .sorted()
+                    .toList();
+            for (Path file : files) sources.add(Files.readString(file));
+        } catch (IOException e) {
+            e.printStackTrace();
+            return;
+        }
 
-            if (!sources.isEmpty()) {
-                for (String src : sources) {
-                    codeExecutionSystem.runCode(src);
-                }
-                System.out.println("Project successfully reloaded!");
-            }
-
-        } catch (Exception e) {
+        try {
+            for (String source : sources) codeExecutionSystem.runCode(source);
+        } catch (RuntimeException e) {
             e.printStackTrace();
         }
     }

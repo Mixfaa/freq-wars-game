@@ -4,31 +4,35 @@ import com.mixfa.freq_wars.api.core.Logger;
 import io.javalin.websocket.WsContext;
 import lombok.extern.slf4j.Slf4j;
 
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.util.ArrayList;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 @Slf4j
 public class WebSocketLoggerImpl implements Logger {
-    private final List<WsLogConsumer> logConsumers = new ArrayList<>();
-    private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
-    private final PrintStream printStream = new PrintStream(baos);
+    private final List<WsLogConsumer> logConsumers = new CopyOnWriteArrayList<>();
 
     @Override
     public void logException(Exception e) {
-        e.printStackTrace(printStream);
-        println(baos.toString());
-        baos.reset();
+        var trace = new StringWriter();
+        e.printStackTrace(new PrintWriter(trace));
+        println(trace.toString());
     }
 
     @Override
     public void println(Object msg) {
         var text = msg == null ? "null" : msg.toString();
         System.out.println("Logger: " + text);
-        for (WsLogConsumer logConsumer : logConsumers)
-            logConsumer.accept(text);
+        for (var consumer : logConsumers) {
+            try {
+                consumer.accept(text);
+            } catch (RuntimeException e) {
+                logConsumers.remove(consumer);
+                log.warn("Console client disconnected during logging", e);
+            }
+        }
     }
 
     public void onWsConnected(WsContext wsContext) {

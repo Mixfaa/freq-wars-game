@@ -3,8 +3,6 @@ package com.mixfa.freq_wars.internal;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.ScreenUtils;
-import com.mixfa.freq_wars.internal.logic.ui.ErrorDisplay;
-import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.mixfa.freq_wars.internal.ui.GameScreen;
 import com.mixfa.freq_wars.internal.ui.MainGameScreen;
 import com.mixfa.freq_wars.internal.ui.PlayGameScreen;
@@ -75,8 +73,8 @@ public class EntryPoint extends ApplicationAdapter {
         var deltaTime = Gdx.graphics.getDeltaTime();
         currentScreen.render(deltaTime);
 
-        NotificationDisplay.instance.update(deltaTime);
-        ErrorDisplay.instance.update(deltaTime);
+        gameEngineWrapper.notifications().update(deltaTime);
+        gameEngineWrapper.errors().update(deltaTime);
 
         ImGui.render();
         imGuiGl3.renderDrawData(ImGui.getDrawData());
@@ -86,6 +84,7 @@ public class EntryPoint extends ApplicationAdapter {
     public void dispose() {
         currentScreen.dispose();
 
+        gameEngineWrapper.dispose();
         imGuiGl3.shutdown();
         imGuiGlfw.shutdown();
         ImNodes.destroyContext();
@@ -101,6 +100,7 @@ public class EntryPoint extends ApplicationAdapter {
     }
 
     public void onGameLoaded() {
+        gameEngineWrapper.resetClock();
         currentScreen.dispose();
         currentScreen = new PlayGameScreen(gameEngineWrapper);
     }

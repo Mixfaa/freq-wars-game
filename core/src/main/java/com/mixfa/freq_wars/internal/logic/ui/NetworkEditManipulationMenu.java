@@ -1,14 +1,12 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.enumeration.*;
 import com.mixfa.freq_wars.api.network.PacketHandler;
 import com.mixfa.freq_wars.api.network.PacketHandlerWrapper;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
-import com.mixfa.freq_wars.internal.logic.core.shared.CopypasteBuffer;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
@@ -20,7 +18,6 @@ import imgui.extension.implot.ImPlot;
 import imgui.type.ImString;
 
 import java.util.function.Function;
-
 
 public class NetworkEditManipulationMenu {
     private final SystemsContainer sc;
@@ -40,7 +37,7 @@ public class NetworkEditManipulationMenu {
 
     private final ImString nameImString = new ImString();
 
-    private static final float[] history = new float[10];
+    private final float[] history = new float[10];
 
     public NetworkEditManipulationMenu(SystemsContainer sc, Entity entity) {
         this.sc = sc;
@@ -62,7 +59,7 @@ public class NetworkEditManipulationMenu {
         if (ImGui.beginPopupContextItem("add new packet handler")) {
             ImGui.separatorText("Select packet handler creator");
 
-            var packetHandlerCreators = StructureImplOptions.getPacketHandlerCreators();
+            var packetHandlerCreators = sc.options().getPacketHandlerCreators();
 
             for (var creatorOption : packetHandlerCreators) {
                 if (ImGui.selectable(creatorOption.text())) {
@@ -70,7 +67,7 @@ public class NetworkEditManipulationMenu {
 
                     var handler = creator.apply(structureComponent.structControl);
                     structureComponent.structControl.addPacketHandler(handler);
-                    NotificationDisplay.instance.add("Packet handler added", "Packet handler added: " + handler, NotificationType.INFO);
+                    sc.notificationDisplay().add("Packet handler added", "Packet handler added: " + handler, NotificationType.INFO);
                 }
             }
 
@@ -153,7 +150,7 @@ public class NetworkEditManipulationMenu {
             ImGui.treePop();
         }
 
-        NetworkDataEditMenuRenderer.render(structureComponent.structControl);
+        sc.dataEditor().render(structureComponent.structControl);
     }
 
     private void renderMinerMenu() {
@@ -242,7 +239,7 @@ public class NetworkEditManipulationMenu {
                 // (Legend Name, X-axis data, Y-axis data)
 
 
-                GameCtx.instance().getWorkloadProvider().historyOf(Flags.extractId(entity.flags), history);
+                sc.game().getWorkloadProvider().historyOf(Flags.extractId(entity.flags), history);
                 ImPlot.plotLine("workload", history);
 
                 // End the plot context
@@ -263,7 +260,7 @@ public class NetworkEditManipulationMenu {
     }
 
     private void renderCopyPasteBuffer() {
-        CopypasteBuffer.renderMenu();
+        sc.clipboard().renderMenu();
     }
 
     public void render() {

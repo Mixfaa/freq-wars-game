@@ -16,11 +16,9 @@ public abstract class LogicIteratingSystem extends IteratingSystem {
     }
 
     @Override
-    @Deprecated
-    public void update(float deltaTime) {
-        if (!LogicUpdateSupport.updateLogic) return;
-        processLogic(LogicUpdateSupport.logicDeltaTime);
-        super.update(LogicUpdateSupport.logicDeltaTime);
+    public final void update(float deltaTime) {
+        processLogic(deltaTime);
+        super.update(deltaTime);
     }
 
     public void processLogic(float deltaTime) {

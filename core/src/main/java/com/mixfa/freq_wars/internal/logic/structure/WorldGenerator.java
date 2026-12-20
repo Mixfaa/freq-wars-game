@@ -3,13 +3,14 @@ package com.mixfa.freq_wars.internal.logic.structure;
 import com.badlogic.gdx.math.Vector2;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.internal.logic.navigation.NavigationGrid;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.FastNoiseLite;
-import com.mixfa.freq_wars.internal.utils.Utils;
-import com.mixfa.freq_wars.internal.utils.Vector2i;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Random;
 
 public class WorldGenerator {
     private WorldGenerator() {
@@ -42,7 +43,7 @@ public class WorldGenerator {
         var centerY = height / 2;
         var maxDist = Math.min(centerX, centerY);
 
-        var worldMap = new WorldMapTile[GameConstants.WORLD_WIDTH][GameConstants.WORLD_HEIGHT];
+        var worldMap = new WorldMapTile[width][height];
 
         var availableSpawnersPos = new ArrayList<int[]>();
 
@@ -90,53 +91,18 @@ public class WorldGenerator {
                 worldMap[x][y] = type;
             }
 
-        var djikstraMapCenter = generateDjikstraMap(worldMap, List.of(new Vector2i(centerX, centerY)));
+        var navigation = new NavigationGrid(worldMap);
+        int center = navigation.tile(centerX, centerY);
 
         Collections.shuffle(availableSpawnersPos, new Random(seed));
         var addedSpawners = 0;
         for (int[] spawnerPos : availableSpawnersPos) {
-            if (djikstraMapCenter[spawnerPos[0]][spawnerPos[1]] == -1) continue;
+            if (!navigation.reachable(center, navigation.tile(spawnerPos[0], spawnerPos[1]))) continue;
 
             worldMap[spawnerPos[0]][spawnerPos[1]] = WorldMapTile.enemySpawner();
             if ((++addedSpawners) == spawners) break;
         }
 
-        worldMapComponent.init(worldMap, djikstraMapCenter, seed);
-    }
-
-    public static boolean isInWorldBounds(int x, int y) {
-        return x >= 0 && x < GameConstants.WORLD_WIDTH && y >= 0 && y < GameConstants.WORLD_HEIGHT;
-    }
-
-    public static int[][] generateDjikstraMap(
-            WorldMapTile[][] worldMap,
-            Collection<Vector2i> targets
-    ) {
-        var djikstraMap = new int[GameConstants.WORLD_WIDTH][GameConstants.WORLD_HEIGHT];
-        for (int[] row : djikstraMap)
-            Arrays.fill(row, -1);
-
-        for (var target : targets)
-            djikstraMap[target.x()][target.y()] = 0;
-
-        var queue = new ArrayDeque<>(targets);
-
-        while (!queue.isEmpty()) {
-            var point = queue.poll();
-
-            for (var direction : Utils.STRAIGHT_DIRECTIONS) {
-                var nextX = point.x() + direction[0];
-                var nextY = point.y() + direction[1];
-
-                if (!isInWorldBounds(nextX, nextY)) continue;
-
-                if (djikstraMap[nextX][nextY] == -1 && !worldMap[nextX][nextY].isObstacle()) {
-                    djikstraMap[nextX][nextY] = djikstraMap[point.x()][point.y()] + 1;
-                    queue.add(new Vector2i(nextX, nextY));
-                }
-            }
-        }
-
-        return djikstraMap;
+        worldMapComponent.init(worldMap, navigation, seed);
     }
 }

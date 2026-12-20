@@ -2,24 +2,35 @@ package com.mixfa.freq_wars.internal.logic.logic;
 
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
+import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 
 import java.util.List;
-import java.util.function.BooleanSupplier;
 
 public interface LogicContext {
     List<StructureInfo> structureInfoList();
 
-    record StructureInfo(
-            float x,
-            float y,
-            int tileX,
-            int tileY,
-            StructureType structureType,
-            BooleanSupplier isHealthyFunc,
-            Entity ent) {
+    /** Structures are stationary. Keep their coordinates and health for cheap target evaluations. */
+    final class StructureInfo {
+        public final Entity entity;
+        public final int tileX, tileY;
+        public final float x, y;
+        public final StructureType type;
+        public final HealthComponent health;
+        boolean removed;
+
+        StructureInfo(Entity entity, PositionComponent pos, StructureType type, HealthComponent health) {
+            this.entity = entity;
+            this.type = type;
+            this.health = health;
+            x = pos.x;
+            y = pos.y;
+            tileX = pos.tilePosX();
+            tileY = pos.tilePosY();
+        }
 
         public boolean isHealthy() {
-            return isHealthyFunc.getAsBoolean();
+            return !removed && health.isWorking();
         }
     }
 }

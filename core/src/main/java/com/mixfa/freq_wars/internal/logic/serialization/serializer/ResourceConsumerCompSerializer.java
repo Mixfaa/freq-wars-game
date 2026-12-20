@@ -10,10 +10,14 @@ import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
+import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
 
+@RequiredArgsConstructor
 public class ResourceConsumerCompSerializer extends Serializer<ResourceConsumerComponent> {
+    private final SerializationSupport serializationSupport;
+
     @Override
     public void write(Kryo kryo, Output output, ResourceConsumerComponent object) {
         output.writeInt(Flags.extractId(object.entity.flags));
@@ -23,7 +27,6 @@ public class ResourceConsumerCompSerializer extends Serializer<ResourceConsumerC
 
     @Override
     public ResourceConsumerComponent read(Kryo kryo, Input input, Class<? extends ResourceConsumerComponent> type) {
-        var serializationSupport = SerializationSupport.instance;
 
         var ent = serializationSupport.findById(input.readInt());
         var resources = kryo.readClassAndObject(input);

@@ -32,8 +32,11 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     private final Queue<TransferRequest> untransferedRequestQueue = new ArrayDeque<>(); // temp
     private float totalTime = 0;
 
-    public NetworkModel() {
+    private final TokenTable tokens;
+
+    public NetworkModel(TokenTable tokens) {
         super(structureComponentFamily);
+        this.tokens = tokens;
     }
 
     @Override
@@ -83,7 +86,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
                     if (token.consumed())
                         shouldReceive = false;
                     else
-                        TokenTable.getInstance().setInventoryId(token.id(), Flags.extractId(request.dst.entity.flags));
+                        tokens.requireOwned(token).transferTo(Flags.extractId(request.dst.entity.flags));
                 }
                 if (shouldReceive)
                     request.dst.receive(structCmp.structControl, request.packet, request.flags);
@@ -99,6 +102,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     }
 
     public void checkBeforeSend(StructureControlImpl src, StructureControlImpl dst, NetworkPacket packet) {
+        if (packet instanceof ResourceToken token) tokens.requireOwned(token);
         if (!src.ports().contains(dst))
             return;
 

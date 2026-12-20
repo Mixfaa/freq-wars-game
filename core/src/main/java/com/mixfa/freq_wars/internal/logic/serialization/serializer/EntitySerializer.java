@@ -7,10 +7,14 @@ import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@RequiredArgsConstructor
 public class EntitySerializer extends Serializer<Entity> {
+    private final SerializationSupport serializationSupport;
+
     @Override
     public void write(Kryo kryo, Output output, Entity entity) {
         if (entity == null) {
@@ -24,10 +28,6 @@ public class EntitySerializer extends Serializer<Entity> {
     public Entity read(Kryo kryo, Input input, Class<? extends Entity> type) {
         int id = input.readInt();
         if (id == -1) return null;
-        var entity = SerializationSupport.instance.findById(id);
-        if (entity == null) {
-            throw new IllegalStateException("Entity with id " + id + " not found in SerializationSupport during deserialization");
-        }
-        return entity;
+        return serializationSupport.findById(id);
     }
 }

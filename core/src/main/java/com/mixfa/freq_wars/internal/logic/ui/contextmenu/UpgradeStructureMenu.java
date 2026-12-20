@@ -2,7 +2,7 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.core.Game;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
@@ -28,7 +28,10 @@ public class UpgradeStructureMenu implements RenderableMenu {
     private final int x;
     private final int y;
 
-    public UpgradeStructureMenu(int x, int y) {
+    private final Game game;
+
+    public UpgradeStructureMenu(Game game, int x, int y) {
+        this.game = game;
         this.x = x;
         this.y = y;
     }
@@ -41,7 +44,7 @@ public class UpgradeStructureMenu implements RenderableMenu {
 
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-            GameCtx.instance().upgradeStructure(x, y, selectedTypeId >= 0 && selectedTypeId < updateTypeValues.length ? updateTypeValues[selectedTypeId].price : null);
+            game.upgradeStructure(x, y, selectedTypeId >= 0 && selectedTypeId < updateTypeValues.length ? updateTypeValues[selectedTypeId].price : null);
             return true;
         }
 

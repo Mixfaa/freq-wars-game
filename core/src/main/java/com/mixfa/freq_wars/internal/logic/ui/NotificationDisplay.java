@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 
 public class NotificationDisplay {
-    public static final NotificationDisplay instance = new NotificationDisplay();
     public static final float DEFAULT_TIME = 3.5f;
 
     private static class MutableFloat {

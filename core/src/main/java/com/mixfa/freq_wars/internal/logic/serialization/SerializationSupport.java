@@ -6,15 +6,11 @@ import com.badlogic.ashley.core.EntitySystem;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
 
 public final class SerializationSupport {
-    private SerializationSupport() {
-    }
 
     private Engine engine;
-    public static final SerializationSupport instance = new SerializationSupport();
 
     public void init(Engine engine) {
         this.engine = engine;
@@ -28,20 +24,26 @@ public final class SerializationSupport {
         return engine.getSystem(systemType);
     }
 
-    private static final List<Entity> entities = new ArrayList<>();
+    private final LinkedHashMap<Integer, Entity> entities = new LinkedHashMap<>();
 
-    public void addEntity(Entity entity) {
-        entities.add(entity);
+    void addEntity(Entity entity) {
+        int id = Flags.extractId(entity.flags);
+        if (entities.putIfAbsent(id, entity) != null)
+            throw new IllegalArgumentException("Duplicate entity ID " + id);
     }
 
-    public void addEntitiesToEngine() {
-        entities.forEach(engine::addEntity);
+    void addEntitiesToEngine() {
+        entities.values().forEach(engine::addEntity);
+    }
+
+    void clearPendingEntities() {
         entities.clear();
     }
 
     public Entity findById(int id) {
-        for (Entity entity : entities)
-            if (Flags.extractId(entity.flags) == id) return entity;
-        return null;
+        var entity = entities.get(id);
+        if (entity == null)
+            throw new IllegalArgumentException("Unknown entity ID " + id);
+        return entity;
     }
 }

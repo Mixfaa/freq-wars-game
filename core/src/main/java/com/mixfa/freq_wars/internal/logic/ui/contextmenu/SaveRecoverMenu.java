@@ -20,7 +20,7 @@ public class SaveRecoverMenu implements RenderableMenu {
     private final SerializationSystem serializationSystem;
 
     private final Runnable onSaveRecover;
-    private final ImInt choosenSavefile = new ImInt(0);
+    private final ImInt selectedSave = new ImInt(0);
     private String[] saveFiles = new String[0];
 
     public SaveRecoverMenu(boolean save, SerializationSystem serializationSystem) {
@@ -46,12 +46,18 @@ public class SaveRecoverMenu implements RenderableMenu {
                     this.saveFiles = stream
                             .filter(Files::isRegularFile)
                             .map(path -> path.getFileName().toString())
+                            .sorted()
                             .toArray(String[]::new);
                 }
             }
         } catch (Exception ex) {
             ex.printStackTrace();
         }
+    }
+
+    static boolean isValidName(String name) {
+        return !name.isBlank() && !name.equals(".") && !name.equals("..")
+                && !name.contains("/") && !name.contains("\\") && !name.contains(":");
     }
 
     private boolean renderSaveMenu() {
@@ -64,20 +70,14 @@ public class SaveRecoverMenu implements RenderableMenu {
             ImGui.inputText("Savefile name", saveFile);
 
             String name = saveFile.get().trim();
-            if (name.isEmpty()) {
-                ImGui.beginDisabled();
-            }
-
-            if (ImGui.button("Save!")) {
-                // Ensure we get the absolute path combining our dir and filename
-                String fullPath = Path.of(PATH, saveFile.get()).toAbsolutePath().toString();
-                serializationSystem.saveGameTo(fullPath);
+            boolean valid = isValidName(name);
+            if (!valid && !name.isEmpty()) ImGui.textDisabled("Enter a file name without folders.");
+            ImGui.beginDisabled(!valid);
+            boolean clicked = ImGui.button("Save!");
+            ImGui.endDisabled();
+            if (clicked && valid && serializationSystem.saveGameTo(Path.of(PATH, name).toString())) {
                 onSaveRecover.run();
                 closeMenu = true;
-            }
-
-            if (name.isEmpty()) {
-                ImGui.endDisabled();
             }
         } catch (Exception exception) {
             exception.printStackTrace();
@@ -98,16 +98,17 @@ public class SaveRecoverMenu implements RenderableMenu {
             if (saveFiles.length == 0) {
                 ImGui.textDisabled("No save files found.");
             } else {
-                ImGui.combo("Choose savefile", choosenSavefile, saveFiles);
+                ImGui.combo("Choose savefile", selectedSave, saveFiles);
 
                 if (ImGui.button("Load!")) {
-                    int selectedIdx = choosenSavefile.get();
+                    int selectedIdx = selectedSave.get();
                     if (selectedIdx >= 0 && selectedIdx < saveFiles.length) {
                         // Resolve back to the absolute path using the filename
                         String fullPath = Path.of(PATH, saveFiles[selectedIdx]).toAbsolutePath().toString();
-                        serializationSystem.recover(fullPath);
-                        onSaveRecover.run();
-                        closeMenu = true;
+                        if (serializationSystem.recover(fullPath)) {
+                            onSaveRecover.run();
+                            closeMenu = true;
+                        }
                     }
                 }
             }

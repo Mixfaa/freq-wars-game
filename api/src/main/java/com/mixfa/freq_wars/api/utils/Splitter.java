@@ -10,11 +10,12 @@ public class Splitter {
     private Splitter() {
     }
 
+    /** Produce at most one non-empty part per resource unit. The last part keeps the remainder. */
     public static List<ResourceToken> splitEven(
             ResourceToken token,
             int parts
     ) {
-        var list = new ArrayList<ResourceToken>(parts);
+        var list = new ArrayList<ResourceToken>((int) Math.min(token.amount(), parts));
         splitEven(token, parts, list::add);
         return list;
     }
@@ -24,8 +25,10 @@ public class Splitter {
             int parts,
             Consumer<ResourceToken> handler
     ) {
-        assert parts != 0;
-        var partAmount = (long) Math.floor((double) token.amount() / parts);
+        if (parts <= 0) throw new IllegalArgumentException("Part count must be positive");
+        if (token.consumed() || token.amount() <= 0) throw new IllegalArgumentException("Expected a live token");
+        parts = (int) Math.min(token.amount(), parts);
+        long partAmount = token.amount() / parts;
 
         for (int i = 0; i < parts - 1; i++)
             handler.accept(token.take(partAmount));

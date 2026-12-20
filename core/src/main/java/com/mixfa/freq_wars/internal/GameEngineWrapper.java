@@ -4,24 +4,23 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.core.GameCtx;
-import com.mixfa.freq_wars.api.time.Timer;
+import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeLoadingSystem;
 import com.mixfa.freq_wars.internal.logic.control.CameraControl;
-import com.mixfa.freq_wars.internal.logic.core.HeatMapService;
-import com.mixfa.freq_wars.internal.logic.core.LogicUpdateSupport;
+import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.QolSystem;
 import com.mixfa.freq_wars.internal.logic.core.StructureFactory;
+import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.internal.logic.core.impl.WorkloadProviderImpl;
+import com.mixfa.freq_wars.internal.logic.core.shared.CopypasteBuffer;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.damage.DamageSystem;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
+import com.mixfa.freq_wars.internal.logic.group.NameGenerator;
 import com.mixfa.freq_wars.internal.logic.health.HealthSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
@@ -30,35 +29,40 @@ import com.mixfa.freq_wars.internal.logic.mining.MinerSystem;
 import com.mixfa.freq_wars.internal.logic.moving.MovingSystem;
 import com.mixfa.freq_wars.internal.logic.radar.RadarSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
-import com.mixfa.freq_wars.internal.logic.rendering.EntityRenderingSystem;
-import com.mixfa.freq_wars.internal.logic.rendering.RadiusRenderer;
+import com.mixfa.freq_wars.internal.logic.rendering.GameRenderer;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.task.TaskSystem;
+import com.mixfa.freq_wars.internal.logic.ui.ErrorDisplay;
+import com.mixfa.freq_wars.internal.logic.ui.NetworkDataEditMenuRenderer;
+import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
+import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
+import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import com.mixfa.freq_wars.internal.logic.ui.UIRenderingSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
-import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
-import java.util.ArrayList;
-import java.util.List;
-
+import java.util.Random;
 
 @Accessors(fluent = true)
 public class GameEngineWrapper {
+    private final Random random = new Random();
     private final OrthographicCamera camera = new OrthographicCamera();
     private final WebSocketLoggerImpl webSocketLogger = new WebSocketLoggerImpl();
     private final CodeExecutionSystem codeExecutionSystem = new CodeExecutionSystem(webSocketLogger);
     private final CodeLoadingSystem codeLoadingSystem = new CodeLoadingSystem(codeExecutionSystem);
 
-    private final Timer logicTimer = new Timer(1.f / GameConstants.TICKS_PER_SECOND);
     @Getter
     private final Engine engine = new Engine();
 
-    private final List<EntitySystem> renderingSystems = new ArrayList<>();
+    @Getter private final NotificationDisplay notifications = new NotificationDisplay();
+    @Getter private final ErrorDisplay errors = new ErrorDisplay();
+    private final TokenTable tokens = new TokenTable();
+    private GameRenderer renderer;
+    private GameLoop loop;
     private boolean paused = false;
 
     public GameEngineWrapper() {
@@ -66,30 +70,24 @@ public class GameEngineWrapper {
     }
 
     public void createSystems() {
-        var networkModel = new NetworkModel();
+        var entities = new EntityFactory();
+        var names = new NameGenerator();
+        var networkModel = new NetworkModel(tokens);
         var logicContextSystem = new LogicContextSystem();
         var atlasManager = new AtlasManagerSystem();
         engine.addSystem(atlasManager);
-        var shapeRenderer = new ShapeRenderer();
-        var batch = new SpriteBatch();
-        var mapSystem = new MapSystem(shapeRenderer, camera);
-        var structureSystem = new StructureSystem(mapSystem);
-        var cloudStorageSystem = new CloudStorageSystem(structureSystem, atlasManager, networkModel);
+        var mapSystem = new MapSystem();
+        var structureSystem = new StructureSystem(mapSystem, tokens, notifications);
+        var cloudStorageSystem = new CloudStorageSystem(entities, structureSystem, atlasManager, networkModel);
         var structureUpdateSystem = new StructureUpdateSystem(mapSystem, cloudStorageSystem);
-        var heatMapService = new HeatMapService(mapSystem);
         var healthSystem = new HealthSystem(mapSystem);
 
-        var serializationSystem = new SerializationSystem(codeExecutionSystem, mapSystem, cloudStorageSystem);
+        var serializationSystem = new SerializationSystem(entities, tokens, notifications, codeExecutionSystem, mapSystem, cloudStorageSystem);
         var minerSystem = new MinerSystem(structureSystem, structureUpdateSystem);
         var resourceProcessingSystem = new ResourceProcessingSystem(structureSystem, structureUpdateSystem, cloudStorageSystem);
-        var uiRenderingSystem = new UIRenderingSystem(camera, codeExecutionSystem, structureSystem, mapSystem, serializationSystem, resourceProcessingSystem, structureUpdateSystem, networkModel);
-
-        var enemySystem = new EnemySystem(atlasManager, mapSystem, heatMapService, logicContextSystem);
+        var enemySystem = new EnemySystem(entities, atlasManager, mapSystem, logicContextSystem);
         var movingSystem = new MovingSystem(mapSystem);
         var damageSystem = new DamageSystem();
-
-        var cameraControl = new CameraControl(camera, uiRenderingSystem);
-        Gdx.input.setInputProcessor(cameraControl);
 
         engine.addSystem(new RadarSystem(networkModel));
         engine.addSystem(networkModel);
@@ -98,34 +96,31 @@ public class GameEngineWrapper {
         engine.addSystem(enemySystem);
         engine.addSystem(movingSystem);
         engine.addSystem(damageSystem);
-        engine.addSystem(uiRenderingSystem);
         engine.addSystem(cloudStorageSystem);
         engine.addSystem(structureSystem);
         engine.addSystem(minerSystem);
         engine.addSystem(resourceProcessingSystem);
-        engine.addSystem(new EntityRenderingSystem(camera, batch));
-        engine.addSystem(new RadiusRenderer(camera, shapeRenderer));
-        engine.addSystem(new TaskSystem(atlasManager, mapSystem));
+        engine.addSystem(new TaskSystem(entities, names, atlasManager, mapSystem));
         engine.addSystem(logicContextSystem);
-        engine.addSystem(uiRenderingSystem);
         engine.addSystem(new QolSystem());
         engine.addSystem(structureUpdateSystem);
         engine.addSystem(serializationSystem);
         engine.addSystem(new WorkloadProviderImpl());
 
-        renderingSystems.addAll(
-                List.of(
-                        engine.getSystem(MapSystem.class),
-                        engine.getSystem(RadiusRenderer.class),
-                        engine.getSystem(UIRenderingSystem.class),
-                        engine.getSystem(EntityRenderingSystem.class)
-                )
-        );
+        var options = new StructureImplOptions();
+        var game = new GameImpl(engine, new StructureFactory(engine, entities, names), options, notifications);
+        GameCtx.initialize(game, webSocketLogger);
+        DefaultImpl.registerDefaults(game);
 
+        var clipboard = new CopypasteBuffer(notifications);
+        var ui = new UIRenderingSystem(new SystemsContainer(
+                game, options, clipboard, new NetworkDataEditMenuRenderer(clipboard),
+                codeExecutionSystem, structureSystem, mapSystem, networkModel, serializationSystem,
+                resourceProcessingSystem, structureUpdateSystem, camera, errors, notifications));
+        Gdx.input.setInputProcessor(new CameraControl(camera, ui));
+        renderer = new GameRenderer(engine, camera, mapSystem, ui);
+        loop = new GameLoop(engine, renderer::render, webSocketLogger::logException);
 
-        GameImpl gameImpl = new GameImpl(engine);
-        GameCtx.initialize(gameImpl, webSocketLogger);
-        StructureFactory.initialize(engine);
         codeExecutionSystem.initVariables();
 
         codeLoadingSystem.reloadProject();
@@ -135,29 +130,29 @@ public class GameEngineWrapper {
     public void update(float deltaTime) {
         codeLoadingSystem.reloadIfRequired();
 
-        LogicUpdateSupport.logicDeltaTime += deltaTime;
-        if (logicTimer.update(deltaTime) > 0)
-            LogicUpdateSupport.updateLogic = true;
-
         try {
-            engine.update(deltaTime);
+            loop.frame(deltaTime, paused);
         } catch (Exception e) {
-            e.printStackTrace();
             webSocketLogger.logException(e);
         }
-        if (LogicUpdateSupport.updateLogic) {
-            LogicUpdateSupport.updateLogic = false;
-            LogicUpdateSupport.logicDeltaTime = 0f;
-        }
+    }
+
+    public boolean isControlProcessingPaused() {
+        return renderer.isControlProcessingPaused();
+    }
+
+    public void resetClock() {
+        loop.reset();
     }
 
     public void createNewGame() {
+        resetClock();
         engine.removeAllEntities();
+        tokens.clear();
         for (EntitySystem system : engine.getSystems())
             if (system instanceof InitializableSystem initializableSystem)
-                initializableSystem.initialize(Utils.random.nextInt());
+                initializableSystem.initialize(random.nextInt());
     }
-
 
     public boolean paused() {
         return paused;
@@ -165,10 +160,14 @@ public class GameEngineWrapper {
 
     public void pause(boolean pause) {
         this.paused = pause;
-        for (EntitySystem system : engine.getSystems()) {
-            if (renderingSystems.contains(system)) continue;
-            system.setProcessing(!paused);
-        }
+    }
+
+    public void dispose() {
+        codeLoadingSystem.dispose();
+        codeExecutionSystem.dispose();
+        GameCtx.clear();
+        renderer.dispose();
+        engine.getSystem(AtlasManagerSystem.class).getAtlas().dispose();
     }
 
     public void exit() {

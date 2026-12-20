@@ -18,19 +18,25 @@ import java.util.Arrays;
 import java.util.List;
 
 public final class NetworkDataEditMenuRenderer {
-    private static final ImDouble selectedDataNumberField = new ImDouble();
-    private static final ImString selectedDataStringField = new ImString();
-    private static final ImString newDataNameField = new ImString();
-    private static final ImString newDataTagField = new ImString();
-    private static final ImInt newDataType = new ImInt(0);
+    private final ImDouble selectedDataNumberField = new ImDouble();
+    private final ImString selectedDataStringField = new ImString();
+    private final ImString newDataNameField = new ImString();
+    private final ImString newDataTagField = new ImString();
+    private final ImInt newDataType = new ImInt(0);
     private static final NetworkStructData.DataType[] dataTypes = NetworkStructData.DataType.values();
     private static final String[] dataTypeNames = Arrays.stream(dataTypes).map(Enum::name).toArray(String[]::new);
 
-    private static final List<NetworkStructData> dataToDelete = new ArrayList<>();
+    private final List<NetworkStructData> dataToDelete = new ArrayList<>();
 
-    private static final ImFloat tempFloat = new ImFloat();
+    private final ImFloat tempFloat = new ImFloat();
 
-    public static void render(StructureControlImpl structControl) {
+    private final CopypasteBuffer clipboard;
+
+    public NetworkDataEditMenuRenderer(CopypasteBuffer clipboard) {
+        this.clipboard = clipboard;
+    }
+
+    public void render(StructureControlImpl structControl) {
         ImGui.separatorText("Data");
         ImGui.textDisabled("Class:");
         ImGui.textDisabled(StructureComponent.mapper.get(structControl.entity).impl.getClass().getName());
@@ -55,9 +61,9 @@ public final class NetworkDataEditMenuRenderer {
 
                 if (data instanceof Copyable<?> copyable) {
                     ImGui.sameLine();
-                    CopypasteBuffer.renderCopy(copyable);
+                    clipboard.renderCopy(copyable);
                     ImGui.sameLine();
-                    CopypasteBuffer.renderPaste(copyable);
+                    clipboard.renderPaste(copyable);
                 }
 
 

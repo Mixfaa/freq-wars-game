@@ -1,22 +1,26 @@
 package com.mixfa.freq_wars.api.core;
 
+/** Script compatibility facade. Child JShell execution threads inherit the active session. */
 public class GameCtx {
-    private static volatile Game game;
-    private static volatile Logger logger;
+    private record Session(Game game, Logger logger) {}
 
-    private static final LazyConstant<Game> instance = LazyConstant.of(() -> game);
-    private static final LazyConstant<Logger> loggerInstance = LazyConstant.of(() -> logger);
+    private static final InheritableThreadLocal<Session> current = new InheritableThreadLocal<>();
 
     public static void initialize(Game game, Logger logger) {
-        GameCtx.game = game;
-        GameCtx.logger = logger;
+        current.set(new Session(game, logger));
+    }
+
+    public static void clear() {
+        current.remove();
     }
 
     public static Game instance() {
-        return instance.get();
+        var session = current.get();
+        return session == null ? null : session.game();
     }
 
     public static Logger logger() {
-        return loggerInstance.get();
+        var session = current.get();
+        return session == null ? null : session.logger();
     }
 }

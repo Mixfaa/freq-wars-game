@@ -4,18 +4,18 @@ import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.*;
+import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
-import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
+import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.PacketHandler;
 import com.mixfa.freq_wars.api.network.PacketReceivedResult;
 import com.mixfa.freq_wars.api.network.StructureControl;
+import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
-import com.mixfa.freq_wars.internal.logic.core.StaticEntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
@@ -29,6 +29,7 @@ import java.util.Map;
 
 @RequiredArgsConstructor
 public class CloudStorageSystem extends LogicEntitySystem implements InitializableSystem {
+    private final EntityFactory entities;
     private final StructureSystem structureSystem;
     private final AtlasManagerSystem atlasManagerSystem;
     private final NetworkModel networkModel;
@@ -81,7 +82,7 @@ public class CloudStorageSystem extends LogicEntitySystem implements Initializab
     public void initialize(int seed) {
         getEngine().removeAllEntities(CloudStorageComponent.family);
 
-        var cloudStorageEntity = StaticEntityFactory.instance().createPlayerEntity(Flags.CLOUD_STORAGE);
+        var cloudStorageEntity = entities.createPlayerEntity(Flags.CLOUD_STORAGE);
         cloudStorageEntity.add(new CloudStorageComponent());
         cloudStorageEntity.add(PositionComponent.tile(64, 64, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));

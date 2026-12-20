@@ -29,7 +29,8 @@ public class PauseGameScreen implements GameScreen {
         if (ImGui.button("Save game", buttonSize))
             saveRecoverMenu = new SaveRecoverMenu(true, gameEngineWrapper.engine().getSystem(SerializationSystem.class));
         if (ImGui.button("Load save", buttonSize))
-            saveRecoverMenu = new SaveRecoverMenu(false, gameEngineWrapper.engine().getSystem(SerializationSystem.class));
+            saveRecoverMenu = new SaveRecoverMenu(false, gameEngineWrapper.engine().getSystem(SerializationSystem.class),
+                    gameEngineWrapper::resetClock);
         if (ImGui.button("Exit", buttonSize))
             gameEngineWrapper.exit();
 

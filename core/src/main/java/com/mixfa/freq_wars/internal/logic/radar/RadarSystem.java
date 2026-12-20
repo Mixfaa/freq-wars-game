@@ -4,6 +4,7 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.control.radar.RadarTarget;
+import com.mixfa.freq_wars.api.time.TickClock;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
@@ -12,19 +13,17 @@ import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.radar.component.RadarComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
+import com.mixfa.freq_wars.internal.logic.spatial.SpatialIndex;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
-import lombok.experimental.Accessors;
 
 import java.util.ArrayList;
-import java.util.function.Predicate;
 
 public class RadarSystem extends LogicIteratingSystem {
     private boolean isTimerTicked = false;
     private final NetworkModel networkModel;
 
-    @Accessors(fluent = true)
     private record RadarTargetImpl(float posX, float posY, float distance) implements RadarTarget {
     }
 
@@ -39,26 +38,17 @@ public class RadarSystem extends LogicIteratingSystem {
             DamageComponent.class
     ).get();
 
-    @FunctionalInterface
-    private interface EnemyHandler {
-        void accept(Entity entity, float distance);
-    }
-
-    private void findEnemies(float x, float y, Predicate<Entity> filter, EnemyHandler handler) {
-        getEngine().getEntitiesFor(enemyFamily)
-                .forEach(entity -> {
-                    if (!filter.test(entity)) return;
-                    var posCmp = PositionComponent.mapper.get(entity);
-
-                    var dist = Utils.distance(x, y, posCmp.x, posCmp.y);
-                    if (dist > RadarComponent.RADAR_RADIUS) return;
-                    handler.accept(entity, dist);
-                });
-    }
+    private final TickClock scanClock = TickClock.ofSeconds(0.5f);
+    private final SpatialIndex targets = new SpatialIndex();
 
     @Override
     public void processLogic(float deltaTime) {
-        isTimerTicked = RadarComponent.tickTimer.update();
+        isTimerTicked = scanClock.update();
+        targets.clear();
+        if (!isTimerTicked || getEntities().size() == 0) return;
+        for (var enemy : getEngine().getEntitiesFor(enemyFamily)) {
+            if (Flags.isEnemy(enemy) && HealthComponent.mapper.has(enemy)) targets.add(enemy);
+        }
     }
 
     @Override
@@ -75,22 +65,13 @@ public class RadarSystem extends LogicIteratingSystem {
 
         var targetsEvent = new RadarEvent.TargetsEvent(new ArrayList<>());
 
-        findEnemies(
-                posCmp.x,
-                posCmp.y,
-                (ent) -> Flags.isEnemy(ent) && PositionComponent.mapper.has(ent) && HealthComponent.mapper.has(ent),
-                (ent, dist) -> {
-                    var enemyPos = PositionComponent.mapper.get(ent);
-
-                    targetsEvent.targets.add(
-                            new RadarTargetImpl(
-                                    enemyPos.x,
-                                    enemyPos.y,
-                                    dist
-                            )
-                    );
-                }
-        );
+        int count = targets.query(posCmp.x, posCmp.y, RadarComponent.RADAR_RADIUS, true);
+        for (int i = 0; i < count; i++) {
+            var enemyPos = PositionComponent.mapper.get(targets.candidate(i));
+            float distance = Utils.distance(posCmp, enemyPos);
+            if (distance <= RadarComponent.RADAR_RADIUS)
+                targetsEvent.targets.add(new RadarTargetImpl(enemyPos.x, enemyPos.y, distance));
+        }
 
         if (targetsEvent.targets.isEmpty()) return;
 

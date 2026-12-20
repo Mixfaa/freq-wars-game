@@ -2,9 +2,8 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.mixfa.freq_wars.api.core.GameCtx;
-import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.StructureCreators;
+import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -29,7 +28,7 @@ public class StructureCreateMenu implements RenderableMenu {
         this.y = y;
         this.type = type;
 
-        this.availiableImpls = new ArrayList<>(StructureImplOptions.getDefaultImplementations().getOrDefault(type, Set.of()));
+        this.availiableImpls = new ArrayList<>(sc.options().getDefaultImplementations().getOrDefault(type, Set.of()));
     }
 
     @Override
@@ -55,22 +54,22 @@ public class StructureCreateMenu implements RenderableMenu {
             try {
                 var creator = availiableImpls.get(implIndex).creator();
                 switch (type) {
-                    case MINER -> GameCtx.instance().deployMiner(x, y,
+                    case MINER -> sc.game().deployMiner(x, y,
                             (StructureCreators.SimpleStructure<? extends Structure>) creator);
-                    case PROCESSOR -> GameCtx.instance().deployProcessor(x, y,
+                    case PROCESSOR -> sc.game().deployProcessor(x, y,
                             (StructureCreators.Processor<? extends Structure>) creator);
-                    case STRUCTURE -> GameCtx.instance().deployStructure(x, y,
+                    case STRUCTURE -> sc.game().deployStructure(x, y,
                             (StructureCreators.SimpleStructure<? extends Structure>) creator);
                     case TRANSMITTER ->
-                            GameCtx.instance().deployTransmitter(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
+                            sc.game().deployTransmitter(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
                     case JAMMER ->
-                            GameCtx.instance().deployJammer(x, y, (StructureCreators.Jammer<? extends Structure>) creator);
+                            sc.game().deployJammer(x, y, (StructureCreators.Jammer<? extends Structure>) creator);
                     case HEALER ->
-                            GameCtx.instance().deployHealer(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
+                            sc.game().deployHealer(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
                     case RADAR ->
-                            GameCtx.instance().deployRadar(x, y, (StructureCreators.Radar<? extends Structure>) creator);
+                            sc.game().deployRadar(x, y, (StructureCreators.Radar<? extends Structure>) creator);
                     case PORTABLE_JAMMER ->
-                            GameCtx.instance().deployPortableJammer(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
+                            sc.game().deployPortableJammer(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
                 }
             } catch (Exception e) {
                 sc.errorDisplay().displayError(e);

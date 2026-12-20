@@ -3,10 +3,9 @@ package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector3;
+import com.mixfa.freq_wars.api.StructureCreators;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.core.Structure;
-import com.mixfa.freq_wars.api.StructureCreators;
-import com.mixfa.freq_wars.internal.logic.core.StructureFactory;
 import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -35,7 +34,7 @@ public class BigMinerDeployMenu implements RenderableMenu {
         this.y = y;
         this.sc = sc;
 
-        this.availiableImpls = new ArrayList<>(StructureImplOptions.getDefaultImplementations().getOrDefault(StructureImplOptions.Type.MINER, Set.of()));
+        this.availiableImpls = new ArrayList<>(sc.options().getDefaultImplementations().getOrDefault(StructureImplOptions.Type.MINER, Set.of()));
     }
 
     private final Vector3 tempWorldMinVector = new Vector3();
@@ -100,7 +99,7 @@ public class BigMinerDeployMenu implements RenderableMenu {
 
                 if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
                     var creator = availiableImpls.get(implIndex).creator();
-                    StructureFactory.deployBigMiner(x, y, sideOptions[option], (StructureCreators.SimpleStructure<? extends Structure>) creator);
+                    sc.game().deployBigMiner(x, y, sideOptions[option], (StructureCreators.SimpleStructure<? extends Structure>) creator);
 
                     return true;
                 }

@@ -1,8 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.structure;
 
 import com.badlogic.ashley.core.*;
-import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
@@ -22,19 +20,8 @@ import java.util.function.Predicate;
 
 @Slf4j
 public class MapSystem extends EntitySystem implements EntityListener, InitializableSystem {
-    private final ShapeRenderer shapeRenderer;
-    private final OrthographicCamera camera;
-
-    private static final Family structTileFamily = Family.all(StructureComponent.class, PositionComponent.class).get();
-
     @Getter
-    private static final WorldMapComponent worldMapComponent = new WorldMapComponent();
-
-    public MapSystem(ShapeRenderer shapeRenderer, OrthographicCamera camera) {
-        this.shapeRenderer = shapeRenderer;
-        this.camera = camera;
-    }
-
+    private final WorldMapComponent worldMapComponent = new WorldMapComponent();
 
     public WorldMapTile[][] getWorldMap() {
         return worldMapComponent.worldMap;
@@ -42,13 +29,14 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
 
     @Override
     public void addedToEngine(Engine engine) {
-        engine.addEntityListener(this);
+        engine.addEntityListener(Family.all(StructureComponent.class, PositionComponent.class).get(), this);
         super.addedToEngine(engine);
     }
 
     public boolean canDeployOnTile(int x, int y) {
-        Utils.checkPos(x, y);
-        return worldMapComponent.worldMap[x][y].canPlaceStructure();
+        var world = worldMapComponent.worldMap;
+        return x >= 0 && x < world.length && y >= 0 && y < world[x].length
+                && world[x][y].canPlaceStructure();
     }
 
     public void checkTileForDeployment(int x, int y) {
@@ -58,63 +46,14 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
 
     public WorldStatus getStatus(int x, int y) {
         Utils.checkPos(x, y);
-        var world = worldMapComponent.worldMap;
-
-        var mapClean = true;
-        WorldMapTile mapType = WorldMapTile.empty();
-        Entity mapEntity = null;
-
-        if (!world[x][y].isEmpty()) {
-            mapType = world[x][y];
-            mapClean = false;
-        }
-
-        mapEntity = this.findEntity(x, y);
-
-        var entityClean = mapEntity == null;
-
-        return new WorldStatus(x, y, mapClean && entityClean, mapClean, entityClean, mapType, mapEntity);
-    }
-
-    private void renderMap(WorldMapComponent worldMapComponent, float deltaTime) {
-        camera.update();
-        shapeRenderer.setProjectionMatrix(camera.combined);
-
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-
-        int startX = Math.max(0,
-                (int) ((camera.position.x - (camera.viewportWidth * camera.zoom) / 2) / GameConstants.TILE_WIDTH));
-        int startY = Math.max(0,
-                (int) ((camera.position.y - (camera.viewportHeight * camera.zoom) / 2) / GameConstants.TILE_HEIGHT));
-        int endX = Math.min(GameConstants.WORLD_WIDTH,
-                (int) ((camera.position.x + (camera.viewportWidth * camera.zoom) / 2) / GameConstants.TILE_WIDTH) + 1);
-        int endY = Math.min(GameConstants.WORLD_HEIGHT,
-                (int) ((camera.position.y + (camera.viewportHeight * camera.zoom) / 2) / GameConstants.TILE_HEIGHT)
-                        + 1);
-
-        for (int x = startX; x < endX; x++) {
-            for (int y = startY; y < endY; y++) {
-                var type = worldMapComponent.worldMap[x][y];
-                shapeRenderer.setColor(type.color());
-                shapeRenderer.rect((x * GameConstants.TILE_WIDTH) + 1, (y * GameConstants.TILE_HEIGHT) + 1,
-                        GameConstants.TILE_WIDTH - 2, GameConstants.TILE_HEIGHT - 2);
-            }
-        }
-
-        shapeRenderer.end();
-    }
-
-    @Override
-    public void update(float deltaTime) {
-        renderMap(worldMapComponent, deltaTime);
+        var tile = worldMapComponent.worldMap[x][y];
+        var entity = findEntity(x, y);
+        return new WorldStatus(x, y, tile.isEmpty() && entity == null, tile.isEmpty(), entity == null, tile, entity);
     }
 
     public Entity findEntity(int x, int y, Predicate<Entity> filter) {
-        var tile = worldMapComponent.worldMap[x][y];
-        if (tile instanceof WorldMapTile.EntityContainer entityContainer)
-            return entityContainer.entity() == null ? null : filter.test(entityContainer.entity()) ? entityContainer.entity() : null;
-
-        return null;
+        var entity = findEntity(x, y);
+        return entity != null && filter.test(entity) ? entity : null;
     }
 
     public Entity findEntity(int x, int y) {
@@ -173,9 +112,6 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
 
 
     private void addRemoveEntity(Entity entity, boolean remove) {
-        if (!StructureComponent.mapper.has(entity))
-            return;
-
         var posComp = PositionComponent.mapper.get(entity);
         if (posComp == null || posComp.positionType != PositionType.STATIC)
             return;

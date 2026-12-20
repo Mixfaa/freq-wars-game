@@ -1,32 +1,22 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
-
-import com.badlogic.ashley.core.EntitySystem;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector3;
 import com.carrotsearch.hppc.ObjectLongHashMap;
-import com.mixfa.freq_wars.api.core.GameConstants;
-import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.GameException;
+import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
-import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
-import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
-import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.task.component.TaskComponent;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.*;
-import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
@@ -38,7 +28,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-public class UIRenderingSystem extends EntitySystem {
+public class UIRenderingSystem {
     private final OrthographicCamera camera;
     private final SystemsContainer sc;
 
@@ -79,11 +69,11 @@ public class UIRenderingSystem extends EntitySystem {
                 new ContextMenuOption(++idSeq, "Add portable jammer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.PORTABLE_JAMMER)),
                 new ContextMenuOption(++idSeq, "Add jammer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.JAMMER)),
                 new ContextMenuOption(++idSeq, "Add healer", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.HEALER)),
-                new ContextMenuOption(++idSeq, "Upgrade", (x, y) -> this.renderableMenu = new UpgradeStructureMenu(x, y)),
+                new ContextMenuOption(++idSeq, "Upgrade", (x, y) -> this.renderableMenu = new UpgradeStructureMenu(sc.game(), x, y)),
                 new ContextMenuOption(++idSeq, "Network edit menu", (_, _) -> this.renderableMenu = new NetworkEditMenu(sc)),
                 new ContextMenuOption(++idSeq, "Set processor conversion", (x, y) -> this.renderableMenu = new SetProcessorConversionMenu(x, y, sc)),
                 new ContextMenuOption(++idSeq, "Install module", (x, y) -> this.renderableMenu = new InstallProcessorModule(x, y, sc)),
-                new ContextMenuOption(++idSeq, "Create task", (x, y) -> GameCtx.instance().createTask(x, y)),
+                new ContextMenuOption(++idSeq, "Create task", (x, y) -> sc.game().createTask(x, y)),
                 new ContextMenuOption(++idSeq, "Add radar", (x, y) -> this.renderableMenu = new StructureCreateMenu(sc, x, y, StructureImplOptions.Type.RADAR)),
                 new ContextMenuOption(++idSeq, "Add big miner", (x, y) -> this.renderableMenu = new BigMinerDeployMenu(sc, x, y))
         ));
@@ -99,7 +89,7 @@ public class UIRenderingSystem extends EntitySystem {
         private final Comparator<ContextMenuOption> defaultComparator = Comparator.comparingInt(o -> o.defaultID);
 
         public void delete(int x, int y) {
-            GameCtx.instance().removeStructure(x, y);
+            sc.game().removeStructure(x, y);
         }
 
         public void copyCoords(int x, int y) {
@@ -170,30 +160,9 @@ public class UIRenderingSystem extends EntitySystem {
         }
     }
 
-    public UIRenderingSystem(
-            OrthographicCamera camera,
-            CodeExecutionSystem codeExecutionSystem,
-            StructureSystem structureSystem,
-            MapSystem mapSystem,
-            SerializationSystem serializationSystem,
-            ResourceProcessingSystem resourceProcessingSystem,
-            StructureUpdateSystem structureUpdateSystem,
-            NetworkModel networkModel
-    ) {
-        super(1000);
-        this.camera = camera;
-        this.sc = new SystemsContainer(
-                codeExecutionSystem,
-                structureSystem,
-                mapSystem,
-                networkModel,
-                serializationSystem,
-                resourceProcessingSystem,
-                structureUpdateSystem,
-                camera,
-                ErrorDisplay.instance,
-                NotificationDisplay.instance
-        );
+    public UIRenderingSystem(SystemsContainer sc) {
+        this.camera = sc.camera();
+        this.sc = sc;
     }
 
     public boolean isControlProcessingPaused() {
@@ -205,8 +174,7 @@ public class UIRenderingSystem extends EntitySystem {
     private final Vector3 tempWorldMaxVector = new Vector3();
     private final ObjectLongHashMap<ResourceType> minerDepositTable = new ObjectLongHashMap<>();
 
-    @Override
-    public void update(float deltaTime) {
+    public void render() {
         if (!contextMenu.isOpened()) {
             if (Gdx.input.isButtonJustPressed(com.badlogic.gdx.Input.Buttons.LEFT)) {
                 var x = Gdx.input.getX();
@@ -264,7 +232,7 @@ public class UIRenderingSystem extends EntitySystem {
         try {
             contextMenu.update(maxX, maxY);
         } catch (GameException e) {
-            ErrorDisplay.instance.displayError(e);
+            sc.errorDisplay().displayError(e);
         }
 
         ImGui.begin("###poswindow", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);

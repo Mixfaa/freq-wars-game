@@ -14,10 +14,14 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
+import lombok.RequiredArgsConstructor;
 
 import java.util.Set;
 
+@RequiredArgsConstructor
 public class StructureControlSerializer extends Serializer<StructureControlImpl> {
+    private final SerializationSupport serializationSupport;
+
     @Override
     public void write(Kryo kryo, Output output, StructureControlImpl object) {
         output.writeInt(Flags.extractId(object.entity.flags));
@@ -41,15 +45,11 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
 
     @Override
     public StructureControlImpl read(Kryo kryo, Input input, Class<? extends StructureControlImpl> type) {
-        var serializationSupport = SerializationSupport.instance;
 
         var entityId = input.readInt();
         var ent = serializationSupport.findById(entityId);
-        assert ent != null;
 
         var structureCmp = StructureComponent.mapper.get(ent);
-        if (structureCmp != null)
-            return structureCmp.structControl;
 
         var networkModel = serializationSupport.getSystem(NetworkModel.class);
         var structSystem = serializationSupport.getSystem(StructureSystem.class);
@@ -72,6 +72,8 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         for (int i = 0; i < handlers.length; i++)
             handlers[i] = (PacketHandlerWrapper<?>) kryo.readClassAndObject(input);
 
+        // Even a repeated reference has a full payload in the save stream.
+        if (structureCmp != null) return structureCmp.structControl;
         var ports = new PortsImpl(entities);
 
         return new StructureControlImpl(ent,

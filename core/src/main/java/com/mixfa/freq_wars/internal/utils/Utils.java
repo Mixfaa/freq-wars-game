@@ -1,6 +1,5 @@
 package com.mixfa.freq_wars.internal.utils;
 
-
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.MathUtils;
@@ -8,17 +7,14 @@ import com.badlogic.gdx.math.Vector2;
 import com.carrotsearch.hppc.ObjectLongHashMap;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.serializers.ImmutableCollectionsSerializers;
-import com.github.javafaker.Faker;
 import com.mixfa.freq_wars.api.*;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.EnemyType;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
-import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
+import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.StructureControl;
-import com.mixfa.freq_wars.internal.logic.enemy.DefaultEnemyLogic;
-import com.mixfa.freq_wars.internal.logic.enemy.EnemyLogic;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
@@ -29,30 +25,13 @@ import imgui.ImGui;
 import imgui.ImVec4;
 import imgui.flag.ImGuiCond;
 
-import javax.lang.model.element.ElementKind;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
-
-import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
+import javax.lang.model.element.ElementKind;
 
 public class Utils {
     private Utils() {
     }
-
-    public static final Random random = new Random(System.currentTimeMillis());
-    public static final Faker faker = new Faker();
-
-    public static final int[][] STRAIGHT_DIRECTIONS = new int[][]{
-            {1, 0}, {0, 1}, {-1, 0}, {0, -1}
-    };
-
-    public static final int[][] ALL_DIRECTIONS = new int[][]{
-            {1, 0}, {0, 1}, {-1, 0}, {0, -1},
-            {1, 1}, {-1, -1}, {1, -1}, {-1, 1}
-    };
 
     public static boolean checkHealthAndResourceConsumer(
             HealthComponent hc,
@@ -186,12 +165,6 @@ public class Utils {
         return (int) Math.floor(y / GameConstants.TILE_HEIGHT);
     }
 
-    private static final DefaultEnemyLogic defaultEnemyLogic = new DefaultEnemyLogic();
-
-    public static EnemyLogic getEnemyDefaultLogic(EnemyType type) {
-        return defaultEnemyLogic;
-    }
-
     public static AtlasManagerSystem.Texture getEnemyTexture(EnemyType enemyType) {
         return switch (enemyType) {
             case DRONE_1 -> AtlasManagerSystem.Texture.DRONE_1;
@@ -224,27 +197,21 @@ public class Utils {
             throw new GameException("Can`t use consumed token");
     }
 
-    private static final StringBuilder sb = new StringBuilder();
-
     public static String makeEnabledNodesString(boolean isInverted) {
-        sb.setLength(0);
-
-        sb.append("Select ");
-        sb.append(isInverted ? "disabled" : "enabled");
-        sb.append(" Nodes:");
-
-        return sb.toString().intern();
+        return isInverted ? "Select disabled Nodes:" : "Select enabled Nodes:";
     }
 
-    private static final ImVec4 GOOD_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF39C44C);
-    private static final ImVec4 BAD_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF3030D7);
-    private static final ImVec4 INFO_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF30D7C0);
+    private static final class NotificationColors {
+        private static final ImVec4 GOOD_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF39C44C);
+        private static final ImVec4 BAD_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF3030D7);
+        private static final ImVec4 INFO_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF30D7C0);
+    }
 
     public static ImVec4 notificationTypeToColor(NotificationType type) {
         return switch (type) {
-            case GOOD -> GOOD_TYPE_COLOR;
-            case BAD -> BAD_TYPE_COLOR;
-            case INFO -> INFO_TYPE_COLOR;
+            case GOOD -> NotificationColors.GOOD_TYPE_COLOR;
+            case BAD -> NotificationColors.BAD_TYPE_COLOR;
+            case INFO -> NotificationColors.INFO_TYPE_COLOR;
         };
     }
 
@@ -255,33 +222,15 @@ public class Utils {
     }
 
     public static String makeImGuiId(String prefix, int id) {
-        sb.setLength(0);
-
-        sb.append(prefix);
-        sb.append("###");
-        sb.append(prefix);
-        sb.append(id);
-
-        return sb.toString().intern();
+        return prefix + "###" + prefix + id;
     }
 
     public static String makePositionString(int x, int y) {
-        sb.delete(0, sb.length());
-        sb.append("Position: ");
-        sb.append(x);
-        sb.append(" : ");
-        sb.append(y);
-
-        return sb.toString().intern();
+        return "Position: " + x + " : " + y;
     }
 
     public static String makeConnectionName(StructureControlImpl node1, StructureControlImpl node2) {
-        sb.delete(0, sb.length());
-        sb.append(node1.name());
-        sb.append(" - ");
-        sb.append(node2.name());
-
-        return sb.toString().intern();
+        return node1.name() + " - " + node2.name();
     }
 
     public static boolean isInWorldBounds(int x, int y) {
@@ -319,41 +268,6 @@ public class Utils {
             case RECORD_COMPONENT -> "Property";
 
         };
-    }
-
-    public static void createCodeStructure() {
-        final String GAME_API_JAR = "game-api.jar";
-        final String CODE_PATH = "./code";
-        final String ASSETS = "./assets";
-
-        final String VSCODE_SETTINGS = """
-                {
-                    "java.project.referencedLibraries": [
-                        "lib/**/*.jar"
-                    ],
-                    "java.project.sourcePaths": [
-                        "src/main/java"
-                    ]
-                }""";
-
-        try {
-            Files.createDirectories(Path.of(CODE_PATH));
-            Files.createDirectories(Path.of(CODE_PATH, "lib"));
-            Files.createDirectories(Path.of(CODE_PATH, "src/main/java"));
-            Files.createDirectories(Path.of(CODE_PATH, ".vscode"));
-            var vscodeSettingsFile = Path.of(CODE_PATH, ".vscode/settings.json");
-            if (!Files.exists(vscodeSettingsFile))
-                Files.createFile(vscodeSettingsFile);
-
-            Files.writeString(vscodeSettingsFile, VSCODE_SETTINGS);
-            Files.copy(
-                    Path.of(ASSETS, "player-env", GAME_API_JAR),
-                    Path.of(CODE_PATH, "lib", GAME_API_JAR),
-                    REPLACE_EXISTING
-            );
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
     }
 
     public static StructureControlImpl castNetworkNode(StructureControl node) {

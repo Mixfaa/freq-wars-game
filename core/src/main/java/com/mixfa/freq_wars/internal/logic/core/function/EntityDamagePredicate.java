@@ -6,7 +6,6 @@ import com.mixfa.freq_wars.internal.logic.jammer.component.JammerComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
-
 public sealed interface EntityDamagePredicate {
     boolean shouldDamage(Entity src, Entity dst, float distance);
 
@@ -39,8 +38,8 @@ public sealed interface EntityDamagePredicate {
 
             var angle = Utils.angleBetween(srcPosCmp, dstPosCmp);
 
-            return angle >= jammerCmp.angle &&
-                    angle <= jammerCmp.angle + JammerComponent.DAMAGE_ANGLE &&
+            double offset = (angle - jammerCmp.angle + 360) % 360;
+            return offset <= JammerComponent.DAMAGE_ANGLE &&
                     distance <= srcDmgCmp.maxRadius;
         }
     }

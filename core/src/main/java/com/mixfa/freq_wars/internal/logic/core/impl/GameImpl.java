@@ -1,15 +1,14 @@
 package com.mixfa.freq_wars.internal.logic.core.impl;
 
-
 import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.*;
 import com.mixfa.freq_wars.api.core.Game;
+import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.core.WorkloadProvider;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.network.PacketHandler;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
@@ -36,8 +35,14 @@ public class GameImpl implements Game {
     private final TaskSystem taskSystem;
     private final WorkloadProviderImpl workloadProvider;
     private final NetworkModel networkModel;
+    private final StructureFactory structures;
+    private final StructureImplOptions options;
+    private final NotificationDisplay notifications;
 
-    public GameImpl(Engine eng) {
+    public GameImpl(Engine eng, StructureFactory structures, StructureImplOptions options, NotificationDisplay notifications) {
+        this.options = options;
+        this.notifications = notifications;
+        this.structures = structures;
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
         mapSystem = eng.getSystem(MapSystem.class);
         structureUpdate = eng.getSystem(StructureUpdateSystem.class);
@@ -55,17 +60,27 @@ public class GameImpl implements Game {
 
     @Override
     public <T extends Structure> T deployPortableJammer(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        return StructureFactory.deployPortableJammer(x, y, creator);
+        return structures.deployPortableJammer(x, y, creator);
     }
 
     @Override
     public <T extends Structure> T deployProcessor(int x, int y, StructureCreators.Processor<T> processorCreator) {
-        return StructureFactory.deployProcessor(x, y, processorCreator);
+        return structures.deployProcessor(x, y, processorCreator);
     }
 
     @Override
     public <T extends Structure> T deployRadar(int x, int y, StructureCreators.Radar<T> structureCreator) {
-        return StructureFactory.deployRadar(x, y, structureCreator);
+        return structures.deployRadar(x, y, structureCreator);
+    }
+
+    @Override
+    public boolean canPlaceStructure(int x, int y) {
+        return mapSystem.canDeployOnTile(x, y);
+    }
+
+    @Override
+    public <T extends Structure> T deployBigMiner(int x, int y, int side, StructureCreators.SimpleStructure<T> creator) {
+        return structures.deployBigMiner(x, y, side, creator);
     }
 
     @Override
@@ -75,17 +90,17 @@ public class GameImpl implements Game {
 
     @Override
     public <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> minerCreator) {
-        return StructureFactory.deployMiner(x, y, minerCreator);
+        return structures.deployMiner(x, y, minerCreator);
     }
 
     @Override
     public <T extends Structure> T deployStructure(int x, int y, StructureCreators.SimpleStructure<T> structureCreator) {
-        return StructureFactory.deployStructure(x, y, structureCreator);
+        return structures.deployStructure(x, y, structureCreator);
     }
 
     @Override
     public <T extends Structure> T deployTransmitter(int x, int y, StructureCreators.SimpleStructure<T> structureCreator) {
-        return StructureFactory.deployTransmitter(x, y, structureCreator);
+        return structures.deployTransmitter(x, y, structureCreator);
     }
 
     private static <T extends Structure> List<T> doMultiple(
@@ -127,12 +142,12 @@ public class GameImpl implements Game {
 
     @Override
     public <T extends Structure> T deployJammer(int x, int y, StructureCreators.Jammer<T> jammerCreator) {
-        return StructureFactory.deployJammer(x, y, jammerCreator);
+        return structures.deployJammer(x, y, jammerCreator);
     }
 
     @Override
     public <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> structureCreator) {
-        return StructureFactory.deployHealer(x, y, structureCreator);
+        return structures.deployHealer(x, y, structureCreator);
     }
 
     @Override
@@ -162,32 +177,32 @@ public class GameImpl implements Game {
 
     @Override
     public void registerCreator(String name, StructureCreators.Radar<?> radarCreator) {
-        StructureImplOptions.registerCreator(name, radarCreator);
+        options.registerCreator(name, radarCreator);
     }
 
     @Override
     public void registerCreator(String name, StructureCreators.Processor<?> processorCreator) {
-        StructureImplOptions.registerCreator(name, processorCreator);
+        options.registerCreator(name, processorCreator);
     }
 
     @Override
     public void registerCreator(String name, StructureCreators.SimpleStructure<?> structureCreator) {
-        StructureImplOptions.registerCreator(name, structureCreator);
+        options.registerCreator(name, structureCreator);
     }
 
     @Override
     public void registerCreator(String name, StructureCreators.Jammer<?> jammerCreator) {
-        StructureImplOptions.registerCreator(name, jammerCreator);
+        options.registerCreator(name, jammerCreator);
     }
 
     @Override
     public void registerPacketHandler(String name, Function<StructureControl, PacketHandler> packetHandlerCreator) {
-        StructureImplOptions.registerPacketHandlerCreator(name, packetHandlerCreator);
+        options.registerPacketHandlerCreator(name, packetHandlerCreator);
     }
 
     @Override
     public void addNotification(String title, String message, NotificationType type) {
-        NotificationDisplay.instance.add(title, message, type);
+        notifications.add(title, message, type);
     }
 
     @Override

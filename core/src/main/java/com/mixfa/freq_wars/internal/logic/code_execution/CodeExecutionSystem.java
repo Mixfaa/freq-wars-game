@@ -1,6 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.code_execution;
 
-import com.mixfa.freq_wars.api.JShellObjectStore;
+import com.badlogic.gdx.Gdx;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.internal.logic.serialization.serializer.JShellNameClassResolver;
 import io.javalin.Javalin;
@@ -13,14 +13,15 @@ import jdk.jshell.TypeDeclSnippet;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
-import javax.lang.model.element.ElementKind;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.StructuredTaskScope;
+import java.util.function.Consumer;
+import javax.lang.model.element.ElementKind;
 
 import static com.mixfa.freq_wars.internal.utils.Utils.toMonacoKind;
-
 
 @Slf4j
 @Accessors(fluent = true)
@@ -30,8 +31,9 @@ public class CodeExecutionSystem {
     private final WebSocketLoggerImpl webSocketLogger;
     @Getter
     private ClassLoader classLoader;
+    private Javalin server;
 
-    private final Map<String, Class<?>> jshellClassToId = new HashMap<>();
+    private final Map<String, Class<?>> jshellClassToId = new ConcurrentHashMap<>();
 
     public JShellNameClassResolver resolver() {
         return new JShellNameClassResolver(classLoader, jshellClassToId);
@@ -55,29 +57,32 @@ public class CodeExecutionSystem {
                 jShell.addToClasspath(classpath);
                 jShell.eval("import com.mixfa.freq_wars.api.*;");
                 jShell.eval("import com.mixfa.freq_wars.api.model.*;");
-                jShell.eval("import com.mixfa.freq_wars.api.model.impls.DefaultImpl;");
+                jShell.eval("import com.mixfa.freq_wars.api.core.*;");
+                jShell.eval("import com.mixfa.freq_wars.api.impls.DefaultImpl;");
 
                 jShell.eval("var classLoader = new Object(){}.getClass().getClassLoader();");
-                classLoader = getObjectFromCode("ClassLoader", "classLoader");
+                classLoader = provider.snippetLoader();
             });
             scope.fork(() -> {
-                Javalin.create(config -> {
+                server = Javalin.create(config -> {
                     config.bundledPlugins.enableCors(cors -> cors.addRule(CorsPluginConfig.CorsRule::anyHost));
                     configureWebSocket(config);
-                    configreCompletions(config);
-                }).start(8080);
+                    configureCompletions(config);
+                }).start("127.0.0.1", 8080);
             });
 
             scope.join();
+        } catch (ExecutionException e) {
+            throw new IllegalStateException("Failed to initialize code execution system", e.getCause());
         } catch (InterruptedException e) {
-            e.printStackTrace();
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Code execution startup interrupted", e);
         }
     }
 
-    public void initVariables() {
+    public synchronized void initVariables() {
         jShell.eval("var game = GameCtx.instance();");
         jShell.eval("var logger = GameCtx.logger();");
-        jShell.eval("var cloudStoreId = game.cloudStorageInventoryId();");
     }
 
     private final Set<TypeDeclSnippet> classesToInit = new HashSet<>();
@@ -112,7 +117,7 @@ public class CodeExecutionSystem {
         classesToInit.clear();
     }
 
-    private void configreCompletions(JavalinConfig config) {
+    private void configureCompletions(JavalinConfig config) {
         record Position(
                 int lineNumber,
                 int column
@@ -233,7 +238,10 @@ public class CodeExecutionSystem {
             });
             ws.onClose(webSocketLogger::onWsDisconnected);
 
-            ws.onMessage(it -> runCode(it.message()));
+            ws.onMessage(it -> {
+                String code = it.message();
+                Gdx.app.postRunnable(() -> runCode(code));
+            });
         });
     }
 
@@ -251,34 +259,29 @@ public class CodeExecutionSystem {
             // 3. ПРИНУДИТЕЛЬНО запускаем static-блок (MethodHandles гарантирует инициализацию)
             java.lang.invoke.MethodHandles.lookup().ensureInitialized(clazz);
 
-        } catch (ClassNotFoundException e) {
-            // Фолбэк: если JShell использовал точку вместо '$' между ID и именем
-            try {
-                String altFqcn = makeJShellClassName(snippet.id(), snippet.name());
-                Class<?> clazz = jshellClassLoader.loadClass(altFqcn);
-                java.lang.invoke.MethodHandles.lookup().ensureInitialized(clazz);
-            } catch (Exception ex) {
-                webSocketLogger.logException(ex);
-            }
         } catch (Exception e) {
             webSocketLogger.logException(e);
         }
     }
 
-    public void runCode(String code) {
-        var completion = jShell.sourceCodeAnalysis().analyzeCompletion(code);
-        handleEval(jShell.eval(completion.source()));
-        while (!StringUtils.isBlank(completion.remaining())) {
-            completion = jShell.sourceCodeAnalysis().analyzeCompletion(completion.remaining());
-            handleEval(jShell.eval(completion.source()));
+    public synchronized void runCode(String code) {
+        evaluate(jShell, code, this::handleEval, webSocketLogger::println);
+    }
+
+    static void evaluate(JShell shell, String code, Consumer<List<SnippetEvent>> events, Consumer<String> errors) {
+        while (!code.isBlank()) {
+            var completion = shell.sourceCodeAnalysis().analyzeCompletion(code);
+            if (completion.source() == null || completion.remaining().length() >= code.length()) {
+                errors.accept("Incomplete Java snippet. Finish the statement and try again.");
+                return;
+            }
+            if (!completion.source().isBlank()) events.accept(shell.eval(completion.source()));
+            code = completion.remaining();
         }
     }
 
-    public <T> T getObjectFromCode(String type, String code) {
-        var setObjectCode = String.format("JShellObjectStore.object = (%s)(%s);", type, code);
-        runCode(setObjectCode);
-        var obj = JShellObjectStore.object;
-        JShellObjectStore.object = null;
-        return (T) obj;
+    public void dispose() {
+        server.stop();
+        jShell.close();
     }
 }

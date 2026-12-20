@@ -38,11 +38,11 @@ public class AtlasManagerSystem extends EntitySystem {
     }
 
     @Getter
-    private static TextureAtlas atlas;
+    private TextureAtlas atlas;
 
     @Override
     public void addedToEngine(Engine engine) {
-        atlas = new TextureAtlas("texture.atlas");
+        atlas = new TextureAtlas("foundry.atlas");
         super.addedToEngine(engine);
     }
 

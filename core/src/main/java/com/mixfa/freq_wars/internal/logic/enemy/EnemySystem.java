@@ -2,9 +2,11 @@ package com.mixfa.freq_wars.internal.logic.enemy;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
+import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.EnemyType;
 import com.mixfa.freq_wars.api.time.TickClock;
-import com.mixfa.freq_wars.internal.logic.core.HeatMapService;
+import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
@@ -17,21 +19,21 @@ import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
 
-import java.util.List;
 import java.util.Random;
 
 public class EnemySystem extends LogicIteratingSystem {
+    private static final int DECISION_INTERVAL = GameConstants.TICKS_PER_SECOND / 2;
     private final AtlasManagerSystem atlasManagerSystem;
     private final MapSystem mapSystem;
-    private final HeatMapService heatMapService;
+    private int decisionSlot;
 
     private final Random random = new Random(System.currentTimeMillis());
     private final TickClock spawnTimer = TickClock.ofSeconds(360);
     private final TickClock spawnTimer2 = TickClock.ofSeconds(10);
-    private final EnemyFactory enemyFactory = new PrototypingEnemyFactory();
+    private final EnemyFactory enemyFactory;
     private final LogicContextSystem logicContextSystem;
 
-    public EnemySystem(AtlasManagerSystem atlasManagerSystem, MapSystem mapSystem, HeatMapService heatMapService,
+    public EnemySystem(EntityFactory entities, AtlasManagerSystem atlasManagerSystem, MapSystem mapSystem,
                        LogicContextSystem logicContextSystem) {
         var family = Family.all(
                 EnemyComponent.class,
@@ -40,9 +42,9 @@ public class EnemySystem extends LogicIteratingSystem {
                 DamageComponent.class,
                 HealthComponent.class).get();
         super(family);
+        enemyFactory = new PrototypingEnemyFactory(entities);
         this.atlasManagerSystem = atlasManagerSystem;
         this.mapSystem = mapSystem;
-        this.heatMapService = heatMapService;
         this.logicContextSystem = logicContextSystem;
     }
 
@@ -57,6 +59,7 @@ public class EnemySystem extends LogicIteratingSystem {
 
     @Override
     public void processLogic(float delta) {
+        decisionSlot = (decisionSlot + 1) % DECISION_INTERVAL;
         if (spawnTimer.update())
             enemiesToSpawn = 4;
 
@@ -75,25 +78,42 @@ public class EnemySystem extends LogicIteratingSystem {
 
     @Override
     public void processEntityLogic(Entity entity, float deltaTime) {
-        var healthComp = HealthComponent.mapper.get(entity);
-
-        if (healthComp.health == 0) {
+        var enemy = EnemyComponent.mapper.get(entity);
+        if (HealthComponent.mapper.get(entity).health <= 0) {
+            enemy.state = EnemyComponent.State.DEAD;
             getEngine().removeEntity(entity);
             return;
         }
 
-        var enemyComp = EnemyComponent.mapper.get(entity);
-        var movableComp = MovableComponent.mapper.get(entity);
+        var motion = MovableComponent.mapper.get(entity);
+        var position = PositionComponent.mapper.get(entity);
+        var grid = mapSystem.getWorldMapComponent().navigation();
+        boolean lostTarget = enemy.target != null && !enemy.target.isHealthy();
+        boolean newTerrain = !motion.isFlying && motion.terrain != grid;
+        boolean scheduled = Flags.extractId(entity.flags) % DECISION_INTERVAL == decisionSlot;
 
-        if (enemyComp.logicTimer.update(deltaTime) > 0 || !movableComp.hasTarget()) {
-            var posComp = PositionComponent.mapper.get(entity);
-            var poi = enemyComp.enemyLogic.pointOfInterest(posComp.x, posComp.y, logicContextSystem.getLogicContext());
-            movableComp.setTarget(
-                    Utils.tileToGamePosX(poi.x()),
-                    Utils.tileToGamePosY(poi.y()));
-
-            if (!movableComp.isFlying)
-                movableComp.setTargetHeatMap(heatMapService.heatMap(List.of(poi)));
+        boolean needsRoute = newTerrain || motion.state == MovableComponent.State.IDLE
+                || motion.state == MovableComponent.State.STUCK;
+        if (scheduled || lostTarget || needsRoute) {
+            var target = enemy.enemyLogic.selectTarget(position, motion.isFlying, grid,
+                    logicContextSystem.getLogicContext(), enemy.target);
+            if (target != enemy.target || needsRoute) {
+                enemy.target = target;
+                if (target == null) {
+                    motion.arrivalRadius = 0;
+                    var world = mapSystem.getWorldMap();
+                    motion.setTarget(Utils.tileToGamePosX(world.length / 2),
+                            Utils.tileToGamePosY(world.length == 0 ? 0 : world[0].length / 2));
+                } else {
+                    // Keep some standoff inside the existing continuous damage radius.
+                    motion.arrivalRadius = Math.min(GameConstants.TILE_WIDTH, DamageComponent.mapper.get(entity).maxRadius / 3);
+                    motion.setTarget(target.x, target.y);
+                }
+            }
         }
+
+        if (enemy.target == null) enemy.state = EnemyComponent.State.SEARCHING;
+        else if (motion.state == MovableComponent.State.ARRIVED) enemy.state = EnemyComponent.State.ATTACKING;
+        else enemy.state = EnemyComponent.State.APPROACHING;
     }
 }

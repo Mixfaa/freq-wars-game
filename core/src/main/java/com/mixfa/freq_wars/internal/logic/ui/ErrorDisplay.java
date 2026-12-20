@@ -18,7 +18,6 @@ public class ErrorDisplay {
     private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
     private final PrintStream ps = new PrintStream(baos);
 
-    public static final ErrorDisplay instance = new ErrorDisplay();
 
     public void displayError(
             Exception ex

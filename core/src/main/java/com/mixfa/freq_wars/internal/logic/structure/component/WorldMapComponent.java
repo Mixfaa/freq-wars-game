@@ -1,33 +1,33 @@
 package com.mixfa.freq_wars.internal.logic.structure.component;
 
-import com.mixfa.freq_wars.api.core.GameConstants;
+import com.mixfa.freq_wars.internal.logic.navigation.NavigationGrid;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
 import lombok.NonNull;
 
 import java.util.ArrayList;
 
-public class WorldMapComponent  {
+public class WorldMapComponent {
     public @NonNull WorldMapTile[][] worldMap = new WorldMapTile[0][0];
-    public int[][] djikstraMapCenter = new int[0][0];
+    private NavigationGrid navigation = new NavigationGrid(worldMap);
     public Vector2i[] spawners;
     public int seed;
 
-    public void init(
-            WorldMapTile[][] worldMap,
-            int[][] djikstraMapCenter,
-            int seed
-    ) {
-        assert worldMap.length == GameConstants.WORLD_WIDTH;
-        for (WorldMapTile[] rows : worldMap)
-            assert rows.length == GameConstants.WORLD_HEIGHT;
+    public NavigationGrid navigation() {
+        return navigation;
+    }
 
-        assert worldMap.length == djikstraMapCenter.length;
-        for (int[] rows : djikstraMapCenter)
-            assert rows.length == GameConstants.WORLD_HEIGHT;
+    /** Rebuild after editing obstacle tiles in place. Occupancy changes do not affect routing. */
+    public void terrainChanged() {
+        navigation = new NavigationGrid(worldMap);
+    }
 
+    public void init(WorldMapTile[][] worldMap, int seed) {
+        init(worldMap, new NavigationGrid(worldMap), seed);
+    }
+
+    public void init(WorldMapTile[][] worldMap, NavigationGrid navigation, int seed) {
         this.worldMap = worldMap;
-        this.djikstraMapCenter = djikstraMapCenter;
-
+        this.navigation = navigation;
         var spawners = new ArrayList<Vector2i>();
         for (int x = 0; x < this.worldMap.length; x++) {
             for (int y = 0; y < this.worldMap[x].length; y++) {
