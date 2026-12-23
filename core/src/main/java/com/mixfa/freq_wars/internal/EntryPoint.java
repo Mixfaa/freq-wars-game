@@ -2,11 +2,16 @@ package com.mixfa.freq_wars.internal;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.mixfa.freq_wars.internal.logic.player.MovementKeys;
 import com.mixfa.freq_wars.internal.ui.GameScreen;
 import com.mixfa.freq_wars.internal.ui.MainGameScreen;
 import com.mixfa.freq_wars.internal.ui.PlayGameScreen;
+import imgui.ImFont;
+import imgui.ImFontConfig;
 import imgui.ImGui;
+import com.mixfa.freq_wars.internal.logic.ui.CyberTheme;
 import imgui.extension.imnodes.ImNodes;
 import imgui.extension.implot.ImPlot;
 import imgui.gl3.ImGuiImplGl3;
@@ -20,6 +25,8 @@ import lombok.experimental.Accessors;
 public class EntryPoint extends ApplicationAdapter {
     private GameScreen currentScreen;
 
+    private ImFont titleFont;
+    private float fontDensity;
     private ImGuiImplGlfw imGuiGlfw;
     private ImGuiImplGl3 imGuiGl3;
     @Setter
@@ -40,33 +47,62 @@ public class EntryPoint extends ApplicationAdapter {
         imGuiGlfw.init(windowHandle, true);
         imGuiGl3.init("#version 150");
 
-        var io = ImGui.getIO();
-        var fonts = io.getFonts();
-        boolean fontLoaded = false;
-        var fontPaths = java.util.List.of("C:\\Windows\\Fonts\\segoeui.ttf", "C:\\Windows\\Fonts\\arial.ttf");
-        for (var path : fontPaths) {
-            if (new java.io.File(path).exists()) {
-                fonts.addFontFromFileTTF(path, 18.0f, new imgui.ImFontConfig(), fonts.getGlyphRangesCyrillic());
-                fontLoaded = true;
-                break;
-            }
-        }
-        if (!fontLoaded) {
-            fonts.addFontDefault().setLegacySize(18.f);
-        }
-        fonts.build();
-        ImGui.getStyle().setFrameRounding(6f);
+        updateFonts();
+        CyberTheme.apply();
 
-        gameEngineWrapper = new GameEngineWrapper();
+        gameEngineWrapper = new GameEngineWrapper(new MovementKeys(windowHandle));
         gameEngineWrapper.createSystems();
 
         this.currentScreen = new MainGameScreen(this);
+    }
+
+    private void updateFonts() {
+        int height = Gdx.graphics.getHeight();
+        if (height <= 0) return;
+        float density = Math.max(1f, (float) Gdx.graphics.getBackBufferHeight() / height);
+        if (Math.abs(fontDensity - density) < .01f) return;
+        if (fontDensity > 0) imGuiGl3.destroyFontsTexture();
+        titleFont = loadFonts(Gdx.files.internal("fonts/ibm-plex/IBM_Plex_Mono"), density);
+        fontDensity = density;
+    }
+
+    static ImFont loadFonts(FileHandle fonts, float density) {
+        var atlas = ImGui.getIO().getFonts();
+        atlas.clear();
+        var config = new ImFontConfig();
+        try {
+            config.setRasterizerDensity(density);
+            config.setOversampleH(2);
+            config.setOversampleV(2);
+            var ranges = atlas.getGlyphRangesCyrillic();
+            atlas.addFontFromMemoryTTF(fonts.child("IBMPlexMono-Regular.ttf").readBytes(), 18, config, ranges);
+            config.setMergeMode(true);
+            atlas.addFontFromMemoryTTF(fonts.parent().parent().child("resources.ttf").readBytes(), 18, config,
+                    new short[]{(short) 0xE000, (short) 0xE021, 0});
+            config.setMergeMode(false);
+            var title = atlas.addFontFromMemoryTTF(fonts.child("IBMPlexMono-SemiBold.ttf").readBytes(), 32, config, ranges);
+            if (!atlas.build()) throw new IllegalStateException("Could not build IBM Plex Mono font atlas");
+            return title;
+        } finally {
+            config.destroy();
+        }
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        if (width > 0 && height > 0) {
+            var camera = gameEngineWrapper.camera();
+            camera.viewportWidth = width;
+            camera.viewportHeight = height;
+            camera.update();
+        }
     }
 
     @Override
     public void render() {
         ScreenUtils.clear(0.05f, 0.05f, 0.1f, 1f);
         imGuiGlfw.newFrame();
+        updateFonts();
         imGuiGl3.newFrame();
         ImGui.newFrame();
 

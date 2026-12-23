@@ -45,7 +45,7 @@ public class StructureControlImpl implements StructureControl {
 
     public StructureControlImpl(Entity entity, NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
-        this.data = new HashSet<>();
+        this.data = new LinkedHashSet<>();
         this.ports = new PortsImpl();
         this.packetHandlers = new PacketHandlerWrapper[0];
         this.structureSystem = structureSystem;
@@ -62,7 +62,7 @@ public class StructureControlImpl implements StructureControl {
                                 List<NetworkStructData> data,
                                 NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
-        this.data = new HashSet<>(data);
+        this.data = new LinkedHashSet<>(data);
         this.packetHandlers = Arrays.copyOf(packetHandlers, packetHandlers.length);
         this.ports = ports;
         this.structureSystem = structureSystem;
@@ -161,6 +161,11 @@ public class StructureControlImpl implements StructureControl {
     }
 
     @Override
+    public boolean isEnabled() {
+        return Utils.isControlUnitEnabled(entity);
+    }
+
+    @Override
     public boolean isHealthy() {
         var healthCmp = HealthComponent.mapper.get(entity);
         return healthCmp == null || healthCmp.isWorking();
@@ -198,6 +203,13 @@ public class StructureControlImpl implements StructureControl {
     @Override
     public Map<ResourceType, Long> resources() {
         return resourcesUnmidifiableMap.get();
+    }
+
+    @Override
+    public long freeInventorySpace() {
+        long remaining = structureComponent().inventoryLimit;
+        for (long amount : resources().values()) remaining -= amount;
+        return Math.max(0, remaining);
     }
 
     @Override

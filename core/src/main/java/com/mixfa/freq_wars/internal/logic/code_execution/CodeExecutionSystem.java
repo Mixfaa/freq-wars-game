@@ -42,19 +42,11 @@ public class CodeExecutionSystem {
     public CodeExecutionSystem(WebSocketLoggerImpl webSocketLogger) {
         this.webSocketLogger = webSocketLogger;
 
-        String classpath = System.getProperty("java.class.path");
-        String javaVersion = System.getProperty("java.specification.version");
         var provider = new HotSwapExecutionControl.Provider();
-        this.jShell = JShell.builder()
-                .executionEngine(provider, provider.defaultParameters())
-                .remoteVMOptions("--class-path", classpath, "--enable-preview")
-                .compilerOptions("--class-path", classpath, "--release", javaVersion, "--enable-preview")
-                .build();
-
+        this.jShell = provider.openShell();
 
         try (var scope = StructuredTaskScope.open()) {
             scope.fork(() -> {
-                jShell.addToClasspath(classpath);
                 jShell.eval("import com.mixfa.freq_wars.api.*;");
                 jShell.eval("import com.mixfa.freq_wars.api.model.*;");
                 jShell.eval("import com.mixfa.freq_wars.api.core.*;");

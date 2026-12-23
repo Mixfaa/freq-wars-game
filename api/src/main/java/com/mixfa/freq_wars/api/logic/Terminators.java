@@ -1,10 +1,13 @@
 package com.mixfa.freq_wars.api.logic;
 
 import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.RecoverableAction;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
+
+import java.util.List;
 
 public interface Terminators {
     final class CircleSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
@@ -68,7 +71,12 @@ public interface Terminators {
 
             var balancingData = structControl.findFirstDataOfClass(NetworkStructData.BalancingData.class);
             if (balancingData == null) {
-                GameCtx.instance().addNotification("Balancing data not found", "Please add balancing data to structure: " + structControl.name(), NotificationType.BAD);
+                GameCtx.instance().addNotification("Balancing data not found",
+                        "Add balancing data to " + structControl.name() + " (#" + structControl.id() + ")",
+                        NotificationType.BAD, List.of(new RecoverableAction("Add balancing data", () -> {
+                            if (structControl.findFirstDataOfClass(NetworkStructData.BalancingData.class) == null)
+                                structControl.data().add(new NetworkStructData.BalancingData("Balancing data", structControl.id()));
+                        })));
                 return token;
             }
 

@@ -1,45 +1,38 @@
 package com.mixfa.freq_wars.internal.logic.core;
 
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
+
+import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
+import com.mixfa.freq_wars.internal.logic.structure.District;
+import com.mixfa.freq_wars.internal.logic.structure.component.OutpostComponent;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.*;
-import com.mixfa.freq_wars.api.core.GameConstants;
+import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.core.Structure;
-import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
-import com.mixfa.freq_wars.internal.logic.core.function.DamageScaleFunction;
-import com.mixfa.freq_wars.internal.logic.core.function.EntityDamagePredicate;
-import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.damage.component.JammerControlUnitImpl;
 import com.mixfa.freq_wars.internal.logic.group.NameGenerator;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
-import com.mixfa.freq_wars.internal.logic.health.component.HealingComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
-import com.mixfa.freq_wars.internal.logic.jammer.component.JammerComponent;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.radar.component.RadarComponent;
-import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
-import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
-import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
-import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.RectanglePositionsIterable;
 import com.mixfa.freq_wars.internal.utils.Utils;
-import com.mixfa.freq_wars.internal.utils.Vector2i;
 
 import java.util.ArrayList;
-import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -47,7 +40,6 @@ public final class StructureFactory {
     private final CloudStorageSystem cloudStorageSystem;
     private final StructureSystem structureSystem;
     private final MapSystem mapSystem;
-    private final AtlasManagerSystem atlasManagerSystem;
     private final NetworkModel networkModel;
     private final Engine engine;
     private final EntityFactory entities;
@@ -59,7 +51,6 @@ public final class StructureFactory {
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
         mapSystem = eng.getSystem(MapSystem.class);
         structureSystem = eng.getSystem(StructureSystem.class);
-        atlasManagerSystem = eng.getSystem(AtlasManagerSystem.class);
         networkModel = eng.getSystem(NetworkModel.class);
 
         engine = eng;
@@ -77,222 +68,96 @@ public final class StructureFactory {
             cloudStorageSystem.checkResources(price);
     }
 
+    private enum ElectricalEquipment implements Structure { INSTANCE }
+
+    public void deployPower(int x, int y, StructureType type) {
+        var definition = StructureDefinition.of(type);
+        if (!definition.powerEquipment()) throw new GameException("Expected power equipment");
+        deploy(x, y, 1, definition, NameComponent.named(type.name().replace('_', ' ')),
+                _ -> {}, _ -> ElectricalEquipment.INSTANCE);
+    }
+
+    public void deployOutpost(int x, int y) {
+        var district = District.at(x, y);
+        if (district == null) throw new GameException("Select a tile inside a marked district");
+        if (OutpostComponent.find(engine, district) != null)
+            throw new GameException("This district already has an outpost");
+        deploy(x, y, 1, StructureDefinition.OUTPOST, NameComponent.named(district.title),
+                entity -> entity.add(new OutpostComponent(district)), DefaultImpl::outpost);
+    }
+
     public <T extends Structure> T deployRadar(int x, int y, StructureCreators.Radar<T> creator) {
-        return deployAny(x, y,
-                AtlasManagerSystem.Texture.RADAR,
-                StructureType.RADAR,
-                StructurePrice.RADAR,
-                names.fakeRadarName(),
-                HealthComponent.forStructure(),
-                ent -> {
-                    ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent,
-                            Map.of(
-                                    ResourceType.EXECUTABLE_CODE,
-                                    10L,
-                                    ResourceType.METADATA,
-                                    5L
-                            ), structureSystem));
-                    ent.add(new RadarComponent(ent));
-                },
-                ctrl -> {
-                    var radarCmp = ctrl.entity.getComponent(RadarComponent.class);
-                    return creator.create(ctrl, radarCmp.controlUnit);
-                },
-                _ -> {
-                });
+        return deploy(x, y, 1, StructureDefinition.RADAR, names.fakeRadarName(), _ -> {},
+                ctrl -> creator.create(ctrl, ctrl.entity.getComponent(RadarComponent.class).controlUnit));
     }
 
     public <T extends Structure> T deployJammer(int x, int y, StructureCreators.Jammer<T> creator) {
-        return deployAny(x, y,
-                AtlasManagerSystem.Texture.JAMMER,
-                StructureType.JAMMER,
-                StructurePrice.JAMMER,
-                names.fakeJammerName(),
-                HealthComponent.forStructure(),
-                ent -> {
-                    ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent,
-                            Map.of(
-                                    ResourceType.METADATA,
-                                    5L
-                            ), structureSystem));
-                    ent.add(new DamageComponent(
-                            500,
-                            10 * GameConstants.TILE_HEIGHT,
-                            DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
-                            EntityDamagePredicate.JammerDamagePredicate.instance
-                    ));
-                    ent.add(new JammerComponent());
-                },
-                ctrl -> {
-                    var jammerController = new JammerControlUnitImpl(ctrl.entity);
-                    return creator.create(ctrl, jammerController);
-                },
-                _ -> {
-                });
+        return deploy(x, y, 1, StructureDefinition.JAMMER, names.fakeJammerName(), _ -> {},
+                ctrl -> creator.create(ctrl, new JammerControlUnitImpl(ctrl.entity)));
     }
 
     public <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        return deployAny(x, y,
-                AtlasManagerSystem.Texture.HEALER,
-                StructureType.HEALER,
-                StructurePrice.HEALER,
-                names.fakeHealerName(),
-                HealthComponent.forStructure(),
-                ent -> {
-                    ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent,
-                            Map.of(ResourceType.EXECUTABLE_CODE, 5L),
-                            structureSystem));
-                    ent.add(new HealingComponent(10, GameConstants.TILE_HEIGHT * 10));
-                },
-                creator::create,
-                _ -> {
-                });
+        return deploy(x, y, 1, StructureDefinition.REPAIR, names.fakeHealerName(), _ -> {}, creator::create);
     }
 
     public <T extends Structure> T deployBigMiner(int x, int y, int side, StructureCreators.SimpleStructure<T> creator) {
         if (side != 2 && side != 3) throw new GameException("Miner side must be 2 or 3");
-        var coordinates = new RectanglePositionsIterable(x, y, side, side);
-
-        for (Vector2i coord : coordinates) {
+        var tiles = new ArrayList<WorldMapTile>();
+        for (var coord : new RectanglePositionsIterable(x, y, side, side)) {
             if (!mapSystem.canDeployOnTile(coord.x(), coord.y()))
                 throw new GameException("Cannot deploy miner on non-empty tile or tile without ore");
-        }
-
-        cloudStorageSystem.checkResources(StructurePrice.MINER);
-
-        var entity = createStructure();
-        var tiles = new ArrayList<WorldMapTile>();
-        for (Vector2i coord : coordinates)
             tiles.add(mapSystem.getWorldMap()[coord.x()][coord.y()]);
-
-        entity.add(PositionComponent.tile(x, y, side, side, PositionType.STATIC));
-        entity.add(atlasManagerSystem.getComponentFor(AtlasManagerSystem.Texture.MINER));
-        entity.add(HealthComponent.forMiner());
-        entity.add(names.fakeExtractorName());
-        entity.add(new MinerComponent(tiles));
-        var inventory = new StructureControlImpl(entity, networkModel, structureSystem);
-        var impl = creator.create(inventory);
-        entity.add(structureSystem.createComponent(entity, inventory, StructureType.MINER, impl));
-
-        engine.addEntity(entity);
-
-        cloudStorageSystem.tryPayFor(StructurePrice.MINER);
-
-        return impl;
+        }
+        return deploy(x, y, side, StructureDefinition.BIG, names.fakeExtractorName(),
+                entity -> entity.add(new MinerComponent(tiles)), creator::create);
     }
 
     public <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        var worldStatus = mapSystem.getStatus(x, y);
-
-        var tile = worldStatus.mapTile();
-        if (!(tile instanceof WorldMapTile.OreDeposit oreDeposit))
+        if (!(mapSystem.getStatus(x, y).mapTile() instanceof WorldMapTile.OreDeposit deposit))
             throw new GameException("Cannot deploy miner on tile without ore");
-
-        return deployAny(x, y,
-                AtlasManagerSystem.Texture.MINER,
-                StructureType.MINER,
-                StructurePrice.MINER,
-                names.fakeExtractorName(),
-                HealthComponent.forStructure(),
-                ent -> ent.add(new MinerComponent(oreDeposit)),
-                creator::create,
-                _ -> {
-                });
+        return deploy(x, y, 1, StructureDefinition.DRILL, names.fakeExtractorName(),
+                entity -> entity.add(new MinerComponent(deposit)), creator::create);
     }
 
     public <T extends Structure> T deployProcessor(int x, int y, StructureCreators.Processor<T> creator) {
-        return deployAny(x, y,
-                AtlasManagerSystem.Texture.PROCESSOR,
-                StructureType.PROCESSOR,
-                StructurePrice.PROCESSOR,
-                names.fakeProcessorName(),
-                HealthComponent.forStructure(),
-                ent -> ent.add(new ResourceProcessorComponent(ent)),
-                ctrl -> {
-                    var resourceProcessorCmp = ctrl.entity.getComponent(ResourceProcessorComponent.class);
-                    return creator.create(ctrl, resourceProcessorCmp.resourceProcessingUnit);
-                },
-                ent -> ent.getComponent(StructureComponent.class)
-                        .structControl.data().add(new NetworkStructData.WorkloadData("Workload", Flags.extractId(ent.flags))));
+        return deploy(x, y, 1, StructureDefinition.CPU, names.fakeProcessorName(), _ -> {},
+                ctrl -> creator.create(ctrl, ResourceProcessorComponent.mapper.get(ctrl.entity).resourceProcessingUnit));
     }
 
     public <T extends Structure> T deployTransmitter(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        return deployAny(x, y,
-                AtlasManagerSystem.Texture.TRANSMITTER,
-                StructureType.TRANSMITTER,
-                StructurePrice.TRANSMITTER,
-                names.fakeTransmitterName(),
-                HealthComponent.forStructure(),
-                ent -> ent.add(new TransmitterComponent()),
-                creator::create,
-                _ -> {
-                }
-        );
+        return deploy(x, y, 1, StructureDefinition.RELAY, names.fakeTransmitterName(), _ -> {}, creator::create);
     }
 
     public <T extends Structure> T deployStructure(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        return deployAny(x, y,
-                AtlasManagerSystem.Texture.STRUCTURE,
-                StructureType.DATABASE,
-                StructurePrice.STRUCTURE,
-                names.fakeStructureName(),
-                HealthComponent.forStructure(),
-                _ -> {
-                },
-                creator::create,
-                _ -> {
-                });
+        return deploy(x, y, 1, StructureDefinition.ROUTER, names.fakeStructureName(), _ -> {}, creator::create);
     }
 
     public <T extends Structure> T deployPortableJammer(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        return deployAny(x, y,
-                AtlasManagerSystem.Texture.PORTABLE_JAMMER,
-                StructureType.PORTABLE_JAMMER,
-                StructurePrice.PORTABLE_JAMMER,
-                names.fakeJammerName(),
-                HealthComponent.forStructure(),
-                ent -> {
-                    ent.add(ResourceConsumerComponent.withDefault2SecTimer(ent, Map.of(ResourceType.METADATA, 2L), structureSystem));
-                    ent.add(new DamageComponent(
-                            500,
-                            4 * GameConstants.TILE_HEIGHT,
-                            DamageScaleFunction.LinearDamageScaleFunction.getInstance(),
-                            EntityDamagePredicate.SimpleRadiusDamagePredicate.instance
-                    ));
-                },
-                creator::create,
-                _ -> {
-                });
+        return deploy(x, y, 1, StructureDefinition.PORTABLE, names.fakeJammerName(), _ -> {}, creator::create);
     }
 
-    private <T extends Structure> T deployAny(
-            int x, int y, AtlasManagerSystem.Texture texture,
-            StructureType type,
-            StructurePrice price,
-            NameComponent nameCmp,
-            HealthComponent healthCmp,
-            Consumer<Entity> preImplCreate,
-            Function<StructureControlImpl, T> implSupplier,
-            Consumer<Entity> postImplCreate
-    ) {
-        checkBeforeDeployment(x, y, price);
-        var ent = createStructure();
-        ent.add(PositionComponent.tile(x, y, PositionType.STATIC));
-        ent.add(atlasManagerSystem.getComponentFor(texture));
-        ent.add(healthCmp);
-        ent.add(nameCmp);
+    private <T extends Structure> T deploy(int x, int y, int side, StructureDefinition definition,
+                                           NameComponent name, Consumer<Entity> placement,
+                                           Function<StructureControlImpl, T> creator) {
+        if (definition.research != null) engine.getSystem(ResearchSystem.class).require(definition.research);
+        checkBeforeDeployment(x, y, definition.price);
+        var entity = createStructure();
+        entity.add(PositionComponent.tile(x, y, side, side, PositionType.STATIC));
+        entity.add(side == 1 ? HealthComponent.forStructure() : HealthComponent.forMiner());
+        entity.add(name);
+        placement.accept(entity);
+        definition.assembleNew(entity, structureSystem);
 
-        preImplCreate.accept(ent);
+        var inventory = new StructureControlImpl(entity, networkModel, structureSystem);
+        var impl = creator.apply(inventory);
+        entity.add(structureSystem.createComponent(entity, inventory, definition.structure, impl));
+        int id = Flags.extractId(entity.flags);
+        if (ResourceProcessorComponent.mapper.has(entity))
+            inventory.data().add(new NetworkStructData.WorkloadData("Workload", id));
 
-        var inventory = new StructureControlImpl(ent, networkModel, structureSystem);
-        var impl = implSupplier.apply(inventory);
-        ent.add(structureSystem.createComponent(ent, inventory, type, impl));
-
-        postImplCreate.accept(ent);
-
-        engine.addEntity(ent);
-        cloudStorageSystem.tryPayFor(price);
-
+        engine.addEntity(entity);
+        cloudStorageSystem.tryPayFor(definition.price);
+        structureSystem.events.publish(new GameEvent.StructureBuilt(id, definition.structure, x, y));
         return impl;
     }
 }

@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.ui;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.mixfa.freq_wars.internal.GameEngineWrapper;
+import imgui.ImGui;
 
 
 public class PlayGameScreen implements GameScreen {
@@ -16,14 +17,18 @@ public class PlayGameScreen implements GameScreen {
 
     @Override
     public void render(float deltaTime) {
-        var controlProcessingPaused = gameEngineWrapper.isControlProcessingPaused();
+        var pause = gameEngineWrapper.pauseState();
+        if (!gameEngineWrapper.isControlProcessingPaused()) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
+                pause.toggleMenu();
+            else if (!pause.menuOpen() && !ImGui.getIO().getWantCaptureKeyboard()
+                    && Gdx.input.isKeyJustPressed(Input.Keys.P))
+                pause.toggleFreeze();
+        }
+
         gameEngineWrapper.update(deltaTime);
-
-        if (gameEngineWrapper.paused())
+        if (pause.menuOpen())
             pauseScreen.render(deltaTime);
-
-        if (!controlProcessingPaused && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
-            gameEngineWrapper.pause(!gameEngineWrapper.paused());
     }
 
     @Override

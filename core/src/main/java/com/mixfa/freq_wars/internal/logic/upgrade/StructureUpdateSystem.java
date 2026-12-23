@@ -15,15 +15,15 @@ public class StructureUpdateSystem extends LogicEntitySystem {
     private final MapSystem mapSystem;
     private final CloudStorageSystem cloudStorageSystem;
 
-    public StructureUpdateSystem(MapSystem mapSystem,CloudStorageSystem cloudStorageSystem) {
+    public StructureUpdateSystem(MapSystem mapSystem, CloudStorageSystem cloudStorageSystem) {
         this.mapSystem = mapSystem;
-this.cloudStorageSystem =cloudStorageSystem;
+        this.cloudStorageSystem = cloudStorageSystem;
         registerUpdater(
-                new StructureUpdaterData(
-                        StructureComponent.mapper::has,
-                        this::upgradeStructure,
-                        StructurePrice.STRUCTURE_UPDATE
-                )
+            new StructureUpdaterData(
+                StructureComponent.mapper::has,
+                this::upgradeStructure,
+                StructurePrice.STRUCTURE_UPDATE
+            )
         );
     }
 

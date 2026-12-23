@@ -1,14 +1,23 @@
 package com.mixfa.freq_wars.internal.logic.serialization;
 
+import com.mixfa.freq_wars.internal.logic.events.LogComponent;
+import com.mixfa.freq_wars.api.enumeration.Technology;
+import com.mixfa.freq_wars.internal.logic.industry.PowerSystem;
+import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
 import com.badlogic.ashley.core.*;
+import com.mixfa.freq_wars.internal.logic.project.AscensionSystem;
+import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.io.Input;
+import com.esotericsoftware.kryo.serializers.DefaultSerializers.EnumSerializer;
 import com.esotericsoftware.kryo.io.Output;
 import com.esotericsoftware.kryo.util.DefaultInstantiatorStrategy;
 import com.esotericsoftware.kryo.util.MapReferenceResolver;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.enumeration.ResourceConversion;
+import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -19,13 +28,15 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.rendering.component.TextureComponent;
+import com.mixfa.freq_wars.internal.logic.industry.PowerComponent;
+import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.serialization.serializer.*;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
-import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
+import com.mixfa.freq_wars.internal.logic.events.NotificationSink;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import org.objenesis.strategy.StdInstantiatorStrategy;
 
@@ -37,20 +48,29 @@ import java.util.HashSet;
 import java.util.Map;
 
 public class SerializationSystem extends EntitySystem {
-    private final NotificationDisplay notifications;
+    // Older saves have a non-negative entity count immediately after cloud storage.
+    private static final int INDUSTRY = -4;
+    private static final int ASCENSION = -3;
+    private static final int SHARED_COMPONENTS = -1;
+    private enum LegacyStock { REMOVED }
+    // A positive ID sequence followed the seed in saves before consumables.
+    private static final int CONSUMABLE_FORMAT = -2;
+    private boolean legacyResources;
+    private boolean readingCoreStock;
+    private final NotificationSink notifications;
     private final Kryo kryo;
     private final SerializationSupport pending = new SerializationSupport();
     private final EntityFactory factory;
     private final MapSystem mapSystem;
     private final CloudStorageSystem cloudStorageSystem;
 
-    public SerializationSystem(EntityFactory factory, TokenTable tokens, NotificationDisplay notifications,
+    public SerializationSystem(EntityFactory factory, TokenTable tokens, NotificationSink notifications,
                                CodeExecutionSystem codeExecutionSystem, MapSystem mapSystem, CloudStorageSystem cloudStorageSystem) {
         this(factory, tokens, notifications, new Kryo(codeExecutionSystem.resolver(), new MapReferenceResolver()), mapSystem, cloudStorageSystem);
         kryo.setClassLoader(codeExecutionSystem.classLoader());
     }
 
-    SerializationSystem(EntityFactory factory, TokenTable tokens, NotificationDisplay notifications,
+    SerializationSystem(EntityFactory factory, TokenTable tokens, NotificationSink notifications,
                         Kryo kryo, MapSystem mapSystem, CloudStorageSystem cloudStorageSystem) {
         this.notifications = notifications;
         this.kryo = kryo;
@@ -64,11 +84,47 @@ public class SerializationSystem extends EntitySystem {
         kryo.setWarnUnregisteredClasses(true);
 
         Utils.registerKryoSerializers(kryo);
+        // Kryo writes enum ordinals plus one. Earlier games started with stock of every material.
+        kryo.addDefaultSerializer(ResourceType.class, new EnumSerializer(ResourceType.class) {
+            @Override
+            public Enum read(Kryo kryo, Input input, Class<? extends Enum> type) {
+                int code = input.readVarInt(true);
+                if (code == 0) return null;
+                if (legacyResources && ((code >= 6 && code <= 9) || (code >= 14 && code <= 22))) {
+                    if (readingCoreStock) return LegacyStock.REMOVED;
+                    throw new IllegalArgumentException("Save uses a removed resource outside core storage");
+                }
+                if (code > 0 && code <= ResourceType.VALUES.length) return ResourceType.VALUES[code - 1];
+                throw new IllegalArgumentException("Save references an unsupported resource at index " + (code - 1));
+            }
+        });
 
+        kryo.addDefaultSerializer(ProcessingModule.class, new EnumSerializer(ProcessingModule.class) {
+            @Override
+            public Enum read(Kryo kryo, Input input, Class<? extends Enum> type) {
+                if (!legacyResources) return super.read(kryo, input, type);
+                return switch (input.readVarInt(true)) {
+                    case 0 -> null;
+                    case 1, 2 -> ProcessingModule.BASIC_SYNTHESIS_MODULE;
+                    case 3 -> ProcessingModule.ADVANCED_LOGIC_MODULE;
+                    case 4 -> ProcessingModule.QUANTUM_DECRYPTOR_MODULE;
+                    default -> throw new IllegalArgumentException("Unknown legacy processor module");
+                };
+            }
+        });
+        kryo.addDefaultSerializer(ResourceConversion.class, new EnumSerializer(ResourceConversion.class) {
+            @Override
+            public Enum read(Kryo kryo, Input input, Class<? extends Enum> type) {
+                var recipe = (ResourceConversion) super.read(kryo, input, type);
+                if (legacyResources && recipe != null && recipe.ordinal() < 4)
+                    throw new IllegalArgumentException("Save uses a removed processor recipe");
+                return recipe;
+            }
+        });
         kryo.addDefaultSerializer(ResourceTokenImpl.class, new TokenSerializer(tokens));
         var structControlSerializer = new StructureControlSerializer(pending);
         kryo.addDefaultSerializer(Entity.class, new EntitySerializer(pending));
-        kryo.addDefaultSerializer(TextureComponent.class, new TextureSerializer(pending));
+        kryo.addDefaultSerializer(TextureComponent.class, new TextureSerializer());
         kryo.addDefaultSerializer(StructureComponent.class, new StructureComponentSerializer());
         kryo.addDefaultSerializer(StructureControlImpl.class, structControlSerializer);
         kryo.addDefaultSerializer(ResourceConsumerComponent.class, new ResourceConsumerCompSerializer(pending));
@@ -89,11 +145,32 @@ public class SerializationSystem extends EntitySystem {
             SaveFiles.write(Path.of(filepath), stream -> {
                 try (var output = new Output(stream)) {
                     output.writeInt(mapSystem.getWorldMapComponent().seed);
+                    output.writeInt(CONSUMABLE_FORMAT);
                     output.writeInt(factory.sequence());
 
                     var cloudStorageResources = new HashMap<>(cloudStorageSystem.resourcesUnsafe());
                     kryo.writeClassAndObject(output, cloudStorageResources);
 
+                    var research = getEngine().getSystem(ResearchSystem.class);
+                    if (research != null) {
+                        output.writeInt(INDUSTRY);
+                        research.write(output);
+                        output.writeInt(getEngine().getSystem(PowerSystem.class).time());
+                    }
+                    var project = getEngine().getSystem(AscensionSystem.class);
+                    if (project != null) {
+                        output.writeInt(ASCENSION);
+                        var progress = project.progress();
+                        output.writeString(progress.phase().name());
+                        output.writeInt(progress.ticks());
+                    }
+                    output.writeInt(SHARED_COMPONENTS);
+                    int coreId = 0;
+                    for (var entity : getEngine().getEntities())
+                        if (Flags.hasFlag(entity.flags, Flags.CLOUD_STORAGE)) coreId = Flags.extractId(entity.flags);
+                    output.writeInt(coreId);
+                    // Keep a single object graph for controls, handlers and their editable data.
+                    kryo.setAutoReset(false);
                     output.writeInt(entities.size());
                     for (Entity entity : entities)
                         output.writeInt(Flags.clearFlag(entity.flags, Flags.DESERIALIZATION));
@@ -101,8 +178,12 @@ public class SerializationSystem extends EntitySystem {
                     for (Entity entity : entities) {
                         output.writeInt(Flags.extractId(entity.flags)); // ID сущности
                         var components = entity.getComponents();
-                        output.writeInt(components.size());
+                        int count = 0;
+                        for (var component : components)
+                            if (!(component instanceof PowerComponent)) count++;
+                        output.writeInt(count);
                         for (var component : components) {
+                            if (component instanceof PowerComponent) continue;
                             kryo.writeObject(output, component.getClass().getName());
                             kryo.writeClassAndObject(output, component);
                         }
@@ -116,25 +197,58 @@ public class SerializationSystem extends EntitySystem {
             return false;
         } finally {
             kryo.reset();
+            kryo.setAutoReset(true);
         }
     }
 
     public boolean recover(String filepath) {
         try (var input = new Input(new FileInputStream(filepath))) {
             int seed = input.readInt();
-            int idSequence = input.readInt();
+            int header = input.readInt();
+            legacyResources = header != CONSUMABLE_FORMAT;
+            int idSequence = legacyResources ? header : input.readInt();
             if (idSequence < 1 || idSequence >= Flags.MAX_ID)
                 throw new IllegalArgumentException("Invalid ID sequence");
 
-            if (!(kryo.readClassAndObject(input) instanceof Map<?, ?> saved))
+            readingCoreStock = true;
+            var stock = kryo.readClassAndObject(input);
+            readingCoreStock = false;
+            if (!(stock instanceof Map<?, ?> saved))
                 throw new IllegalArgumentException("Missing storage");
             var resources = new HashMap<ResourceType, Long>();
             saved.forEach((key, value) -> {
+                if (key == LegacyStock.REMOVED) return;
                 if (!(key instanceof ResourceType resource) || !(value instanceof Long quantity))
                     throw new IllegalArgumentException("Invalid resource entry");
                 resources.put(resource, quantity);
             });
-            readEntities(input, idSequence);
+            int count = input.readInt();
+            ResearchSystem.State research = null;
+            int daylight = 0;
+            if (count == INDUSTRY) {
+                if (getEngine().getSystem(ResearchSystem.class) == null || getEngine().getSystem(PowerSystem.class) == null)
+                    throw new IllegalArgumentException("Missing industry systems");
+                research = ResearchSystem.read(input);
+                daylight = input.readInt();
+                if (daylight < 0 || daylight >= PowerSystem.PERIOD) throw new IllegalArgumentException("Invalid solar clock");
+                count = input.readInt();
+            }
+            var project = getEngine().getSystem(AscensionSystem.class);
+            AscensionSystem.Progress progress = null;
+            if (count == ASCENSION) {
+                if (project == null) throw new IllegalArgumentException("Missing project system");
+                progress = new AscensionSystem.Progress(AscensionSystem.Phase.valueOf(input.readString()), input.readInt());
+                count = input.readInt();
+            }
+            int coreId = 0;
+            if (count == SHARED_COMPONENTS) {
+                coreId = input.readInt();
+                if (coreId < 0 || coreId > idSequence)
+                    throw new IllegalArgumentException("Invalid core ID");
+                count = input.readInt();
+                kryo.setAutoReset(false);
+            }
+            readEntities(input, idSequence, count, coreId);
 
             // Keep the current world intact until all entity references have resolved.
             getEngine().removeAllEntities();
@@ -143,10 +257,29 @@ public class SerializationSystem extends EntitySystem {
                 if (system instanceof InitializableSystem initializable)
                     initializable.initialize(seed);
 
+            // Port selections and per-resource shares use the original core ID.
+            if (coreId != 0) {
+                var core = cloudStorageSystem.getCloudStorageEntity();
+                core.flags = Flags.setId(core.flags, coreId);
+            }
             var storage = cloudStorageSystem.resourcesUnsafe();
             storage.clear();
             storage.putAll(resources);
-            pending.addEntitiesToEngine();
+            if (research != null) {
+                getEngine().getSystem(ResearchSystem.class).restore(research);
+                getEngine().getSystem(PowerSystem.class).restore(daylight);
+            }
+            if (progress != null) project.restore(progress);
+            pending.addEntitiesToEngine(cloudStorageSystem);
+            var lab = getEngine().getSystem(ResearchSystem.class);
+            if (research == null && lab != null) {
+                if (progress != null && progress.phase() != AscensionSystem.Phase.FRAME)
+                    lab.grandfather(Technology.ASCENSION);
+                for (var entity : getEngine().getEntities()) {
+                    var cpu = ResourceProcessorComponent.mapper.get(entity);
+                    if (cpu != null) lab.grandfather(Technology.required(cpu.processingModule));
+                }
+            }
             restoreTileOccupants();
             return true;
         } catch (Exception e) {
@@ -154,20 +287,22 @@ public class SerializationSystem extends EntitySystem {
             e.printStackTrace();
             return false;
         } finally {
+            readingCoreStock = false;
             pending.clearPendingEntities();
             kryo.reset();
+            kryo.setAutoReset(true);
         }
     }
 
-    private void readEntities(Input input, int idSequence) {
-        int count = input.readInt();
+    private void readEntities(Input input, int idSequence, int count, int coreId) {
         if (count < 0 || count > idSequence)
             throw new IllegalArgumentException("Invalid entity count");
 
         for (int i = 0; i < count; i++) {
-            var entity = new Entity();
+            var entity = new Entity().add(new LogComponent());
             entity.flags = Flags.setFlag(input.readInt(), Flags.DESERIALIZATION);
-            if (!Flags.isSerializable(entity) || Flags.extractId(entity.flags) > idSequence)
+            if (!Flags.isSerializable(entity) || Flags.extractId(entity.flags) > idSequence
+                    || Flags.extractId(entity.flags) == coreId)
                 throw new IllegalArgumentException("Invalid entity flags");
             pending.addEntity(entity);
         }
@@ -184,7 +319,15 @@ public class SerializationSystem extends EntitySystem {
                 var component = (Component) kryo.readClassAndObject(input);
                 if (!component.getClass().getName().equals(name))
                     throw new IllegalArgumentException("Unexpected component for " + name);
-                entity.add(component);
+                if (!(component instanceof TextureComponent)) entity.add(component);
+            }
+            var built = StructureComponent.mapper.get(entity);
+            if (built != null) StructureDefinition.of(built.type).attachCapabilities(entity);
+            var consumer = ResourceConsumerComponent.mapper.get(entity);
+            if (legacyResources && consumer != null) {
+                var structure = StructureComponent.mapper.get(entity);
+                consumer.resources.clear();
+                consumer.resources.putAll(ResourceConsumerComponent.operatingInputs.get(structure.type));
             }
             var pos = PositionComponent.mapper.get(entity);
             if (pos != null && pos.positionType == PositionType.STATIC &&

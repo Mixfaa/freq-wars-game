@@ -15,6 +15,7 @@ class SpatialIndexTest {
     void matchesExhaustiveScanAfterMotionRemovalAndGrowth() {
         var random = new Random(1729);
         var index = new SpatialIndex();
+        var candidates = new SpatialQuery();
         var entities = new ArrayList<Entity>();
         for (int size : new int[]{0, 15, 32, 33, 1300, 500, 1}) {
             while (entities.size() < size)
@@ -37,9 +38,7 @@ class SpatialIndexTest {
                     if (Utils.distance(x, y, p.x, p.y) <= radius) expected.add(entity);
                 }
                 var results = new ArrayList<Entity>();
-                int count = index.query(x, y, radius, true);
-                for (int i = 0; i < count; i++) {
-                    var entity = index.candidate(i);
+                for (var entity : index.query(x, y, radius, true, candidates)) {
                     var p = PositionComponent.mapper.get(entity);
                     if (Utils.distance(x, y, p.x, p.y) <= radius) results.add(entity);
                 }
@@ -49,13 +48,33 @@ class SpatialIndexTest {
     }
 
     @Test
+    void queriesOnTheSameIndexCanBeInterleaved() {
+        var index = new SpatialIndex();
+        var first = new Entity().add(PositionComponent.entity(0, 0));
+        var second = new Entity().add(PositionComponent.entity(1, 1));
+        index.add(first);
+        index.add(second);
+        for (int i = 0; i < 100; i++)
+            index.add(new Entity().add(PositionComponent.entity(2000, 2000)));
+
+        var nearby = index.query(0, 0, 8, true, new SpatialQuery()).iterator();
+        assertSame(first, nearby.next());
+        var other = new SpatialQuery();
+        assertEquals(100, index.query(2000, 2000, 8, false, other).size());
+        assertEquals(102, index.query(2000, 2000, 8, true, other).size());
+        assertSame(second, nearby.next());
+        assertFalse(nearby.hasNext());
+    }
+
+    @Test
     void includesExactBoundaryAndSkipsDistantCells() {
         var index = new SpatialIndex();
+        var candidates = new SpatialQuery();
         var boundary = new Entity().add(PositionComponent.entity(256, 128));
         index.add(boundary);
         for (int i = 0; i < 100; i++)
             index.add(new Entity().add(PositionComponent.entity(2000, 2000)));
-        assertEquals(1, index.query(128, 128, 128, false));
-        assertSame(boundary, index.candidate(0));
+        assertEquals(1, index.query(128, 128, 128, false, candidates).size());
+        assertSame(boundary, candidates.getFirst());
     }
 }

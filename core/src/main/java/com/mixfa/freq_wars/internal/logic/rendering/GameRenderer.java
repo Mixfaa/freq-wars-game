@@ -39,6 +39,7 @@ public final class GameRenderer implements Disposable {
 
     @Override
     public void dispose() {
+        ui.dispose();
         batch.dispose();
         shapes.dispose();
     }

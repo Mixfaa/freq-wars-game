@@ -6,6 +6,8 @@ import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
+import com.mixfa.freq_wars.api.GameException;
+import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.nsdata.ConnectionsDependent;
@@ -33,6 +35,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     private float totalTime = 0;
 
     private final TokenTable tokens;
+    private final DefaultImpl.CoreSupplier coreSupplier = new DefaultImpl.CoreSupplier();
 
     public NetworkModel(TokenTable tokens) {
         super(structureComponentFamily);
@@ -69,7 +72,12 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     public void processEntityLogic(Entity entity, float deltaTime) {
         var structCmp = StructureComponent.mapper.get(entity);
 
+        structCmp.sentThisTick = false;
         var requestQueue = structCmp.transferRequestQueue;
+        // Dispatch on a free slot so the rebuilt core never holds a pending withdrawal at save time.
+        if (Flags.hasFlag(entity.flags, Flags.CLOUD_STORAGE) && requestQueue.isEmpty()
+                && totalTime - structCmp.nodeLastSendTime > 1.f / structCmp.level.throughput)
+            coreSupplier.supply(structCmp.structControl);
         if (requestQueue.isEmpty()) return;
 
 
@@ -93,6 +101,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
 
                 transferRequestPool.free(request);
                 structCmp.nodeLastSendTime = totalTime;
+                structCmp.sentThisTick = true;
             } else
                 untransferedRequestQueue.add(request);
         }
@@ -131,6 +140,11 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     }
 
     public static void connectNodes(StructureControlImpl node1, StructureControlImpl node2) {
+        if (node1.entity == node2.entity) throw new GameException("Select two different structures");
+        if (!node1.ports().hasFreePorts() || !node2.ports().hasFreePorts())
+            throw new GameException("No free ports");
+        if (node1.ports().contains(node2) || node2.ports().contains(node1))
+            throw new GameException("Already connected");
         node1.ports().connect(node2);
         node2.ports().connect(node1);
     }
@@ -168,7 +182,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     @Override
     public void entityRemoved(Entity entity) {
         var structCtrl = StructureComponent.mapper.get(entity).structControl; // get deleted node
-        for (StructureControlImpl port : structCtrl.ports())
-            disconnectNodes(structCtrl, port); // disconnect from other nodes
+        while (!structCtrl.ports().isEmpty())
+            disconnectNodes(structCtrl, structCtrl.ports().get(0));
     }
 }

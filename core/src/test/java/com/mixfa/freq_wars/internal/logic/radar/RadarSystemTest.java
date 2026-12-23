@@ -16,6 +16,7 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.radar.component.RadarComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
+import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class RadarSystemTest {
     void scansInFamilyOrderAndRefreshesPositionsOnNextScan() {
         var engine = new Engine();
         var network = new NetworkModel(new TokenTable());
-        engine.addSystem(new RadarSystem(network));
+        engine.addSystem(new RadarSystem(network, new WorldSpatialIndex(engine)));
         var scans = new ArrayList<List<Float>>();
         var radar = new Entity().add(new ControlUnitComponent()).add(PositionComponent.entity(0, 0));
         var control = new StructureControlImpl(radar, network, null);
@@ -47,6 +48,10 @@ class RadarSystemTest {
         engine.addEntity(radar);
         var far = target(engine, RadarComponent.RADAR_RADIUS);
         target(engine, 10);
+        var unarmed = new Entity().add(PositionComponent.entity(5, 0))
+                .add(new EnemyComponent(null, null)).add(new HealthComponent(100, 100));
+        unarmed.flags = Flags.ENEMY_ENTITY;
+        engine.addEntity(unarmed);
         for (int i = 0; i < 64; i++) target(engine, 2000 + i);
 
         for (int i = 0; i < 29; i++) engine.update(1f / 60);

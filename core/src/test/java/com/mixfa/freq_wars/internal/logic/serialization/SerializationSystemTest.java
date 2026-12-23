@@ -24,17 +24,52 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SerializationSystemTest {
     @Test
+    void canLoadCoreStockFromBeforeResourcesWereRetired(@TempDir Path dir) throws Exception {
+        var engine = new Engine();
+        var inventory = new HashMap<ResourceType, Long>();
+        var entities = new EntityFactory();
+        var storage = new CloudStorageSystem(entities, null, null) {
+            @Override public Map<ResourceType, Long> resourcesUnsafe() { return inventory; }
+        };
+        var writer = new Kryo();
+        writer.setRegistrationRequired(false);
+        writer.setReferences(true);
+        writer.addDefaultSerializer(ResourceType.class,
+                new com.esotericsoftware.kryo.serializers.DefaultSerializers.EnumSerializer(ResourceType.class) {
+                    @Override public void write(Kryo kryo, com.esotericsoftware.kryo.io.Output output, Enum value) {
+                        // Encode two keys with the old wire IDs for ferro-titanium and energy cells.
+                        if (value == ResourceType.METADATA) output.writeVarInt(14, true);
+                        else if (value == ResourceType.MALWARE) output.writeVarInt(22, true);
+                        else super.write(kryo, output, value);
+                    }
+                });
+        var save = dir.resolve("legacy");
+        try (var output = new com.esotericsoftware.kryo.io.Output(Files.newOutputStream(save))) {
+            output.writeInt(42);
+            output.writeInt(1);
+            writer.writeClassAndObject(output, new HashMap<>(Map.of(ResourceType.METADATA, 500L,
+                    ResourceType.MALWARE, 500L, ResourceType.RADAR_PULSE, 500L, ResourceType.RAW_TRAFFIC, 27L)));
+            output.writeInt(0);
+        }
+        var system = new SerializationSystem(entities, new TokenTable(), new NotificationDisplay(),
+                new Kryo(new com.esotericsoftware.kryo.util.MapReferenceResolver()), new MapSystem(), storage);
+        engine.addSystem(system);
+        assertTrue(system.recover(save.toString()));
+        assertEquals(Map.of(ResourceType.RAW_TRAFFIC, 27L), inventory);
+    }
+
+    @Test
     void truncatedSavePreservesLiveStateAndAllowsRetry(@TempDir Path dir) throws Exception {
         var engine = new Engine();
         var inventory = new HashMap<ResourceType, Long>();
         var entities = new EntityFactory();
-        var storage = new CloudStorageSystem(entities, null, null, null) {
+        var storage = new CloudStorageSystem(entities, null, null) {
             @Override public Map<ResourceType, Long> resourcesUnsafe() { return inventory; }
         };
         var resolver = new JShellNameClassResolver(ClassLoader.getPlatformClassLoader(), Map.of());
         var system = new SerializationSystem(entities, new TokenTable(), new NotificationDisplay(), new Kryo(resolver, new com.esotericsoftware.kryo.util.MapReferenceResolver()), new MapSystem(), storage);
         engine.addSystem(system);
-        var resource = ResourceType.values()[0];
+        var resource = ResourceType.RADAR_PULSE;
         inventory.put(resource, 123L);
         var entity = entities.createPlayerEntity(Flags.SERIALIZABLE);
         var health = new HealthComponent(80, 100);

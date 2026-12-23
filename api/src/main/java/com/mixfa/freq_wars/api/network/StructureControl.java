@@ -21,6 +21,10 @@ public interface StructureControl {
 
     Map<ResourceType, Long> resources();
 
+    default long freeInventorySpace() {
+        return Long.MAX_VALUE;
+    }
+
     ResourceToken obtainToken(ResourceType type, long amount);
 
     void putToken(ResourceToken token);
@@ -76,7 +80,7 @@ public interface StructureControl {
     default <T extends NetworkStructData> T findFirstDataOfClass(Class<T> clazz, String tag) {
         return tag == null ?
                 findFirstDataOfClass(clazz, _ -> true) :
-                findFirstDataOfClass(clazz, data -> data.tag().equals(tag));
+                findFirstDataOfClass(clazz, data -> tag.equals(data.tag()));
     }
 
     default <T extends NetworkStructData> T findFirstDataOfClassOr(Class<T> clazz, String tag, T defaultValue) {
@@ -94,6 +98,10 @@ public interface StructureControl {
     }
 
     boolean isHealthy();
+
+    default boolean isEnabled() {
+        return true;
+    }
 
     default boolean isCloudStorage() {
         return structureType() == StructureType.CLOUD_STORAGE;

@@ -151,6 +151,8 @@ public interface NetworkStructData {
 
         @Override
         public void copyTo(ResourceData dst) {
+            if (dst == this) return;
+            dst.resourceTypes.clear();
             dst.resourceTypes.addAll(resourceTypes);
             dst.setTag(tag());
         }
@@ -181,6 +183,7 @@ public interface NetworkStructData {
 
         @Override
         public void copyTo(ConnectionSelectData dst) {
+            if (dst == this) return;
             dst.isInverted = isInverted;
             dst.selectedConnections.clear();
             dst.selectedConnections.addAll(selectedConnections);
@@ -244,8 +247,11 @@ public interface NetworkStructData {
 
         @Override
         public void copyTo(BalancingData dst) {
-            dst.table.clear();
-            dst.table.putAll(table);
+            if (dst == this) return;
+            table.forEach((type, shares) -> {
+                PortObjectMap<Float> target = dst.table.get(type);
+                if (target != null) shares.copyTo(target);
+            });
             dst.setTag(tag());
         }
 

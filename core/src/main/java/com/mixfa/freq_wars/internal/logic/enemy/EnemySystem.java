@@ -14,7 +14,6 @@ import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
 import com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
@@ -23,17 +22,16 @@ import java.util.Random;
 
 public class EnemySystem extends LogicIteratingSystem {
     private static final int DECISION_INTERVAL = GameConstants.TICKS_PER_SECOND / 2;
-    private final AtlasManagerSystem atlasManagerSystem;
     private final MapSystem mapSystem;
     private int decisionSlot;
 
     private final Random random = new Random(System.currentTimeMillis());
-    private final TickClock spawnTimer = TickClock.ofSeconds(360);
+    private final TickClock spawnTimer = TickClock.ofSeconds(1);
     private final TickClock spawnTimer2 = TickClock.ofSeconds(10);
     private final EnemyFactory enemyFactory;
     private final LogicContextSystem logicContextSystem;
 
-    public EnemySystem(EntityFactory entities, AtlasManagerSystem atlasManagerSystem, MapSystem mapSystem,
+    public EnemySystem(EntityFactory entities, MapSystem mapSystem,
                        LogicContextSystem logicContextSystem) {
         var family = Family.all(
                 EnemyComponent.class,
@@ -43,14 +41,13 @@ public class EnemySystem extends LogicIteratingSystem {
                 HealthComponent.class).get();
         super(family);
         enemyFactory = new PrototypingEnemyFactory(entities);
-        this.atlasManagerSystem = atlasManagerSystem;
         this.mapSystem = mapSystem;
         this.logicContextSystem = logicContextSystem;
     }
 
     private void createEnemy(EnemyType enemyType, int x, int y) {
         var gameCoords = Utils.tileToGamePos(x, y);
-        var ent = enemyFactory.createEnemyEntity(enemyType, gameCoords.x, gameCoords.y, atlasManagerSystem);
+        var ent = enemyFactory.createEnemyEntity(enemyType, gameCoords.x, gameCoords.y);
         getEngine().addEntity(ent);
     }
 
@@ -67,6 +64,10 @@ public class EnemySystem extends LogicIteratingSystem {
             return;
 
         --enemiesToSpawn;
+        spawnWave();
+    }
+
+    public void spawnWave() {
         for (Vector2i spawner : mapSystem.getWorldMapComponent().spawners) {
             createEnemy(
                     ENEMY_TYPES[random.nextInt(ENEMY_TYPES.length)],

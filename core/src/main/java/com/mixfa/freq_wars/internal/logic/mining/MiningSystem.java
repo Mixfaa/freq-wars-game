@@ -15,18 +15,15 @@ import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdaterData;
+import com.mixfa.freq_wars.internal.utils.Utils;
 
-import java.util.Random;
-
-public class MinerSystem extends LogicIteratingSystem {
-    private final Random random = new Random();
+public class MiningSystem extends LogicIteratingSystem {
     private final StructureSystem structureSystem;
 
-    public MinerSystem(StructureSystem structureSystem, StructureUpdateSystem structureUpdate) {
+    public MiningSystem(StructureSystem structureSystem, StructureUpdateSystem structureUpdate) {
         super(Family.all(MinerComponent.class, HealthComponent.class, PositionComponent.class, StructureComponent.class)
                 .get());
         this.structureSystem = structureSystem;
-
         structureUpdate.registerUpdater(new StructureUpdaterData(
                 MinerComponent.mapper::has,
                 this::upgradeMiner,
@@ -52,6 +49,8 @@ public class MinerSystem extends LogicIteratingSystem {
 
         var minerComp = MinerComponent.mapper.get(entity);
 
+        if (!Utils.isControlUnitEnabled(entity)) return;
+
         var process = minerComp.timer.update();
         if (!process) return;
 
@@ -59,20 +58,8 @@ public class MinerSystem extends LogicIteratingSystem {
         if (!healthComp.isWorking())
             return;
 
-
-        for (MinerComponent.DepositData deposit : minerComp.deposits) {
-            var amountSpeedMultiplier = deposit.amountSpeedMultipler();
-            var oreType = deposit.type();
-
-            var oreAmount = (long) ((minerComp.level.extractionRate * amountSpeedMultiplier));
-            if (amountSpeedMultiplier < 1 && random.nextBoolean()) {
-                var infectedAmount = (long) (oreAmount * random.nextFloat(0f, 0.2f));
-                tempTokenTable.addTo(oreType, oreAmount - infectedAmount);
-                tempTokenTable.addTo(oreType.infected(), infectedAmount);
-            } else
-                tempTokenTable.addTo(oreType, oreAmount);
-        }
+        minerComp.production(getEngine(), entity, tempTokenTable);
         for (ObjectLongCursor<ResourceType> cursor : tempTokenTable)
-            structureSystem.putUnsafe(cursor.key, cursor.value, entity);
+            structureSystem.sendOrThrow(cursor.key, cursor.value, entity);
     }
 }

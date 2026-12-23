@@ -90,19 +90,23 @@ ores = dict(HARDWARE_SCRAP=('#9b482e','#f78249','#ffd094'),
             EXECUTABLE_CODE=('#2e795d','#47d792','#c3ffad'),
             CRYPTO_HASH=('#a67929','#f5bc39','#fff6ad'),
             SEALED_IDENTITIES=('#854092','#d970fa','#ffd5ff'))
-for name, (dark, mid, bright) in ores.items():
-    for i in range(8):
-        start(name+str(i))
-        for _ in range(22):
-            box(rng.randrange(31),rng.randrange(31),2,2,dark)
-        for j in range(4+3*(i//4)):
-            x,y = rng.randint(5,26),rng.randint(7,26)
-            r = rng.randint(3,5)
-            draw.polygon([(x-r,y),(x+1,y-r-2),(x+r,y-2),(x+r,y+3),(x,y+5),(x-r,y+3)],ink)
-            draw.polygon([(x-r+1,y),(x+1,y-r-1),(x+r-1,y-2),(x+r-1,y+2),(x,y+3),(x-r+1,y+2)],dark)
-            draw.polygon([(x-r+1,y),(x+1,y-r-1),(x+r-1,y-2),(x,y+1)],mid)
-            line(bright,x-r+1,y,x+1,y-r-1)
-            line(mid,x,y+1,x,y+3)
+def draw_veins(ores):
+    for name, (dark, mid, bright) in ores.items():
+        for i in range(8):
+            start(name+str(i))
+            for _ in range(22):
+                box(rng.randrange(31),rng.randrange(31),2,2,dark)
+            for j in range(4+3*(i//4)):
+                x,y = rng.randint(5,26),rng.randint(7,26)
+                r = rng.randint(3,5)
+                draw.polygon([(x-r,y),(x+1,y-r-2),(x+r,y-2),(x+r,y+3),(x,y+5),(x-r,y+3)],ink)
+                draw.polygon([(x-r+1,y),(x+1,y-r-1),(x+r-1,y-2),(x+r-1,y+2),(x,y+3),(x-r+1,y+2)],dark)
+                draw.polygon([(x-r+1,y),(x+1,y-r-1),(x+r-1,y-2),(x,y+1)],mid)
+                line(bright,x-r+1,y,x+1,y-r-1)
+                line(mid,x,y+1,x,y+3)
+
+
+draw_veins(ores)
 
 
 def chassis(name, trim=amber):
@@ -151,7 +155,7 @@ plate(9,9,14,14,ink,4)
 plate(11,11,10,10,amber,3)
 box(14,14,4,4,deep)
 
-for name,c in [('task-storage',amber),('database',cyan)]:
+for name,c in [('regional-hub',amber),('database',cyan)]:
     chassis(name,c)
     for y in (5,12,19):
         box(8,y,16,6,steel)
@@ -244,6 +248,20 @@ disc(16,16,2,gold)
 start('pixel')
 box(0,0,32,32,'white')
 
+start('sword')
+# The renderer pivots this right-facing blade around the grip at (4, 16).
+draw.polygon([(8,12),(25,12),(31,14),(27,17),(23,19),(8,19)], ink)
+draw.polygon([(9,13),(25,13),(29,14),(23,18),(9,18)], steel)
+draw.polygon([(9,13),(25,13),(28,14),(23,15),(9,15)], white)
+line(cyan,10,16,24,16)
+box(0,14,9,5,ink)
+box(1,15,6,3,rust)
+box(2,15,1,3,gold)
+box(5,15,1,3,amber)
+plate(7,9,4,14,ink,1)
+box(8,10,2,12,amber)
+box(8,10,2,3,gold)
+
 sheet = Image.new('RGBA',(512,256))
 with (assets/'foundry.atlas').open('w') as atlas:
     atlas.write('foundry.png\nsize: 512, 256\nfilter: Nearest, Nearest\n')
@@ -253,3 +271,52 @@ with (assets/'foundry.atlas').open('w') as atlas:
         sheet.paste(tile,(x,y))
         atlas.write(f'{name}\n  bounds: {x}, {y}, 32, 32\n')
 sheet.save(assets/'foundry.png')
+
+# Title screen vignette. Keep the central aisle clear for the menu.
+scene = Image.new('RGBA', (768,448))
+for y in range(14):
+    for x in range(24):
+        scene.paste(tiles['floor'+str(rng.randrange(16))], (32*x,32*y))
+
+
+def place(name, x, y):
+    sprite = tiles[name]
+    px, py = int(x*32), int(y*32)
+    shadow = Image.new('RGBA',sprite.size,(4,7,15,130))
+    scene.paste(shadow, (px+3,py+4),sprite)
+    scene.alpha_composite(sprite,(px,py))
+
+
+for x,y,w,h,name in [(1,2,6,4,'RAW_TRAFFIC'),(2,9,5,5,'HARDWARE_SCRAP'),
+                      (17,0,5,4,'EXECUTABLE_CODE'), (18,11,6,3,'CRYPTO_HASH')]:
+    for i in range(w):
+        for j in range(h):
+            if i in (0,w-1) and j in (0,h-1):
+                continue
+            scene.alpha_composite(tiles[name+str(rng.randrange(8))],((x+i)*32,(y+j)*32))
+for x in range(24):
+    for y in range(14):
+        if x+y<4 or 23-x+y<3 or x+13-y<5 or 23-x+13-y<4:
+            scene.paste(tiles['cliff'+str(4 if y<7 else 1)],(x*32,y*32))
+draw = ImageDraw.Draw(scene)
+for coords in [(3,4, 5,4, 5,7, 7,7), (4,10, 5,10, 5,7),
+               (18,2, 18,6, 16,6), (20,12, 18,12, 18,6, 20,6)]:
+    path = [v*32+16 for v in coords]
+    for c,w in [(ink,10),(steel,6),(deep,4),(cyan,1)]:
+        line(c,*path,width=w)
+for name, positions in {
+    'drill':[(3,4),(4,4),(3,10),(4,10),(18,2),(19,2),(20,12),(19,12)],
+    'router':[(5,4),(5,10),(18,6),(18,12)],
+    'processor':[(5,6),(5,8),(18,4),(18,8),(18,9)],
+    'evil':[(5,7)], 'radar':[(7,7),(16,6)],'healer':[(6,7),(17,6)],
+    'jammer':[(7,6),(7,8),(20,6),(20,7)],
+    'regional-hub':[(4,7),(3,7),(18,10)],
+    'drone-1':[(1.5,6.5),(15.3,10.5),(21.5,4)],
+    'drone-3':[(1,8),(22,5.5)], 'robot':[(22.3,7.3)]
+}.items():
+    for x,y in positions:
+        place(name,x,y)
+scene.save(assets/'outpost.png')
+with (assets/'foundry.atlas').open('a') as atlas:
+    atlas.write('\noutpost.png\nsize: 768, 448\nfilter: Nearest, Nearest\noutpost\n  bounds: 0, 0, 768, 448\n')
+    atlas.write('\ntextures/ninja.png\nsize: 256, 256\nfilter: Linear, Linear\nninja\n  bounds: 0, 0, 256, 256\n')

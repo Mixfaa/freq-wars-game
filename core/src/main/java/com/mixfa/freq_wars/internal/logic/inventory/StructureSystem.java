@@ -1,36 +1,38 @@
 package com.mixfa.freq_wars.internal.logic.inventory;
 
+import com.mixfa.freq_wars.internal.logic.events.LogComponent;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.mixfa.freq_wars.api.*;
 import com.mixfa.freq_wars.api.core.Structure;
-import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.Map;
+import java.util.Objects;
 
 public class StructureSystem extends EntitySystem {
     private final MapSystem mapSystem;
-
+    public final GameEvents events;
     private final TokenTable tokens;
-    private final NotificationDisplay notifications;
 
-    public StructureSystem(MapSystem mapSystem, TokenTable tokens, NotificationDisplay notifications) {
+    public StructureSystem(MapSystem mapSystem, TokenTable tokens, GameEvents events) {
         this.tokens = tokens;
-        this.notifications = notifications;
+        this.events = Objects.requireNonNull(events);
         this.mapSystem = mapSystem;
     }
 
@@ -39,26 +41,48 @@ public class StructureSystem extends EntitySystem {
                                               StructureType type,
                                               Structure impl) {
         assert inventory.entity == ent;
+        StructureDefinition.of(type).attachCapabilities(ent);
         return new StructureComponent(type, inventory, impl);
     }
 
-    public void putUnsafe(ResourceType type, long amount, Entity entity) {
-        if (amount == 0) return;
+    private StructureComponent findStructCmpOrThrow(Entity entity) {
         var structCmp = StructureComponent.mapper.get(entity);
         if (structCmp == null)
             throw new GameException("Inventory not found for entity: " + entity);
+        return structCmp;
+    }
+
+    public void putOrThrow(ResourceType type, long amount, Entity entity) {
+        if (amount <= 0) return;
+        var structCmp = findStructCmpOrThrow(entity);
+
+        structCmp.resources.compute(type, (k, value) -> {
+            value = Objects.requireNonNullElse(value, 0L);
+            value += amount;
+
+            return value > structCmp.inventoryLimit ? structCmp.inventoryLimit : value;
+        });
+    }
+
+    public void sendOrThrow(ResourceType type, long amount, Entity entity) {
+        if (amount <= 0) return;
+        var structCmp = findStructCmpOrThrow(entity);
 
         var inventoryId = Flags.extractId(entity.flags);
         var token = tokens.createToken(type, inventoryId, amount);
-        sendUnsafe(entity, token, structCmp.structControl, 0);
+        var produced = structCmp.type == StructureType.MINER || structCmp.type == StructureType.PROCESSOR
+                ? new GameEvent.Produced(inventoryId, type, amount) : null;
+        if (produced != null) LogComponent.mapper.get(entity).add(produced);
+        sendOrThrow(entity, token, structCmp.structControl, 0);
+        if (produced != null) events.publish(produced);
     }
 
-    public void sendUnsafe(Entity target, NetworkPacket packet, StructureControlImpl source, long flags) {
+    public void sendOrThrow(Entity target, NetworkPacket packet, StructureControlImpl source, long flags) {
         var inventory = StructureComponent.mapper.get(target);
         inventory.structControl.receive(source, packet, flags);
     }
 
-    public void tryTakeUnsafe(ResourceType type, long amount, Entity entity) {
+    public void takeOrThrow(ResourceType type, long amount, Entity entity) {
         if (!tryTake(type, amount, entity))
             throw new GameException("Not enough resources");
     }
@@ -107,6 +131,9 @@ public class StructureSystem extends EntitySystem {
 
             availableResources.compute(oreType, (_, value) -> value == null ? 0 : value - cost);
         }
+        for (var entry : costs.entrySet()) {
+            events.publish(new GameEvent.Spent(Flags.extractId(entity.flags), entry.getKey(), entry.getValue()));
+        }
 
         return true;
     }
@@ -135,25 +162,15 @@ public class StructureSystem extends EntitySystem {
         if (token.inventoryId() != inventoryId)
             throw new GameException("Token does not belong to this inventory");
 
-        long totalSlots = 0;
-        for (Long value : structureCmp.resources.values())
-            totalSlots += value;
-
-        if (structureCmp.inventoryLimit == totalSlots) {
-            notifications.add("Resource burned", "Resource burned: " + token, NotificationType.BAD);
-            token.consume();
-            return;
-        } else if ((token.amount() + totalSlots) > structureCmp.inventoryLimit) {
-            // split
-            var amountToBurn = (token.amount() + totalSlots) - structureCmp.inventoryLimit;
-            token.drop(amountToBurn);
-            notifications.add("Resource burned", "Resource burned: " + token.resourceType() + " Amount: " + amountToBurn, NotificationType.BAD);
+        long stored = Math.min(token.amount(), structureCmp.structControl.freeInventorySpace());
+        long burned = token.amount() - stored;
+        if (burned > 0) {
+            var event = new GameEvent.Burned(token.resourceType(), burned);
+            LogComponent.mapper.get(entity).add(event);
+            events.publish(event);
         }
-
-        if (!token.consumed()) {
-            structureCmp.resources.merge(token.resourceType(), token.amount(), Long::sum);
-            token.consume();
-        }
+        if (stored > 0) structureCmp.resources.merge(token.resourceType(), stored, Long::sum);
+        token.consume();
     }
 
     private static boolean isTransmitter(Entity entity) {
@@ -165,9 +182,9 @@ public class StructureSystem extends EntitySystem {
         var posCmp = PositionComponent.mapper.get(entity);
 
         var transmitters = mapSystem.findStructuresAround(
-                posCmp.tilePosX(), posCmp.tilePosY(),
-                TransmitterComponent.RADIUS_TILES, true,
-                StructureSystem::isTransmitter);
+            posCmp.tilePosX(), posCmp.tilePosY(),
+            TransmitterComponent.RADIUS_TILES, true,
+            StructureSystem::isTransmitter);
 
         if (transmitters.isEmpty()) return false;
         var transmitter = transmitters.iterator().next();

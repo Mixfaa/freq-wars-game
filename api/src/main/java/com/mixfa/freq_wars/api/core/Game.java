@@ -6,6 +6,7 @@ import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
 
@@ -45,7 +46,9 @@ public interface Game {
 
     <T extends Structure> T deployRadar(int x, int y, StructureCreators.Radar<T> structureCreator);
 
-    void createTask(int x, int y);
+    void deployPower(int x, int y, StructureType type);
+
+    void deployOutpost(int x, int y);
 
     void installModule(int x, int y, ProcessingModule module);
 
@@ -61,6 +64,11 @@ public interface Game {
 
     void registerCreator(String name, StructureCreators.Processor<?> processorCreator);
 
+    /** Offer a creator only for the specified type, including both sizes of miner. */
+    default void registerCreator(StructureType type, String name, StructureCreators.SimpleStructure<?> creator) {
+        registerCreator(name, creator);
+    }
+
     void registerCreator(String name, StructureCreators.SimpleStructure<?> structureCreator);
 
     void registerCreator(String name, StructureCreators.Jammer<?> jammerCreator);
@@ -69,7 +77,9 @@ public interface Game {
 
     void addNotification(String title, String message, NotificationType type);
 
+    default void addNotification(String title, String message, NotificationType type, List<RecoverableAction> actions) {
+        addNotification(title, message, type);
+    }
+
     <T> PortObjectMap<T> createPortObjectMap(int structId);
-
-
 }

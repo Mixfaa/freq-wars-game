@@ -9,6 +9,8 @@ import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.jammer.component.JammerComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.spatial.SpatialQuery;
+import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,7 +18,8 @@ class DamageSystemTest {
     @Test
     void hitsUnarmedOpponentsAcrossZeroDegreesButSparesAllies() {
         var engine = new Engine();
-        var damage = new DamageSystem();
+        var spatial = new WorldSpatialIndex(engine);
+        var damage = new DamageSystem(spatial);
         engine.addSystem(damage);
         var source = new Entity();
         source.flags = Flags.ENEMY_ENTITY;
@@ -30,7 +33,18 @@ class DamageSystemTest {
         var ally = addTarget(engine, Flags.ENEMY_ENTITY, 5, 0);
         var outside = addTarget(engine, Flags.PLAYER_ENTITY, 0, 5);
         for (int i = 0; i < 64; i++) addTarget(engine, Flags.PLAYER_ENTITY, 2000 + i, 0);
+        // Force the pre-movement grid to be built, then move a target across cells.
+        var moving = PositionComponent.entity(2000, 0);
+        var movedHealth = new HealthComponent(100, 100);
+        var movedTarget = new Entity().add(moving).add(movedHealth);
+        movedTarget.flags = Flags.PLAYER_ENTITY;
+        engine.addEntity(movedTarget);
+        spatial.refreshTargets();
+        assertFalse(spatial.players.query(0, 0, 10, false, new SpatialQuery()).contains(movedTarget));
+        moving.x = 5;
+
         damage.processLogic(1);
+        assertEquals(90, movedHealth.health);
         assertEquals(90, target.health);
         assertEquals(100, ally.health);
         assertEquals(100, outside.health);

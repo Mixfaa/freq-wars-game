@@ -10,6 +10,7 @@ import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
 import com.mixfa.freq_wars.internal.logic.core.StructureFactory;
@@ -17,9 +18,8 @@ import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
-import com.mixfa.freq_wars.internal.logic.task.TaskSystem;
-import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
-import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
+import com.mixfa.freq_wars.internal.logic.events.NotificationSink;
+import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
@@ -32,14 +32,13 @@ public class GameImpl implements Game {
     private final MapSystem mapSystem;
     private final StructureUpdateSystem structureUpdate;
     private final ResourceProcessingSystem resourceProcessingSystem;
-    private final TaskSystem taskSystem;
     private final WorkloadProviderImpl workloadProvider;
     private final NetworkModel networkModel;
     private final StructureFactory structures;
     private final StructureImplOptions options;
-    private final NotificationDisplay notifications;
+    private final NotificationSink notifications;
 
-    public GameImpl(Engine eng, StructureFactory structures, StructureImplOptions options, NotificationDisplay notifications) {
+    public GameImpl(Engine eng, StructureFactory structures, StructureImplOptions options, NotificationSink notifications) {
         this.options = options;
         this.notifications = notifications;
         this.structures = structures;
@@ -47,7 +46,6 @@ public class GameImpl implements Game {
         mapSystem = eng.getSystem(MapSystem.class);
         structureUpdate = eng.getSystem(StructureUpdateSystem.class);
         resourceProcessingSystem = eng.getSystem(ResourceProcessingSystem.class);
-        taskSystem = eng.getSystem(TaskSystem.class);
         workloadProvider = eng.getSystem(WorkloadProviderImpl.class);
         networkModel = eng.getSystem(NetworkModel.class);
     }
@@ -151,8 +149,13 @@ public class GameImpl implements Game {
     }
 
     @Override
-    public void createTask(int x, int y) {
-        taskSystem.createRandomTask(x, y);
+    public void deployPower(int x, int y, StructureType type) {
+        structures.deployPower(x, y, type);
+    }
+
+    @Override
+    public void deployOutpost(int x, int y) {
+        structures.deployOutpost(x, y);
     }
 
     @Override
@@ -186,6 +189,11 @@ public class GameImpl implements Game {
     }
 
     @Override
+    public void registerCreator(StructureType type, String name, StructureCreators.SimpleStructure<?> creator) {
+        options.registerCreator(type, name, creator);
+    }
+
+    @Override
     public void registerCreator(String name, StructureCreators.SimpleStructure<?> structureCreator) {
         options.registerCreator(name, structureCreator);
     }
@@ -203,6 +211,11 @@ public class GameImpl implements Game {
     @Override
     public void addNotification(String title, String message, NotificationType type) {
         notifications.add(title, message, type);
+    }
+
+    @Override
+    public void addNotification(String title, String message, NotificationType type, List<RecoverableAction> actions) {
+        notifications.add(title, message, type, actions);
     }
 
     @Override

@@ -9,6 +9,8 @@ import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.spatial.SpatialIndex;
+import com.mixfa.freq_wars.internal.logic.spatial.SpatialQuery;
+import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.ArrayList;
@@ -20,10 +22,14 @@ public class DamageSystem extends LogicEntitySystem {
     private final List<Entity> enemyAttackers = new ArrayList<>();
     private final List<Entity> playerAttackers = new ArrayList<>();
 
-    private final SpatialIndex enemyTargets = new SpatialIndex();
-    private final SpatialIndex playerTargets = new SpatialIndex();
+    private final WorldSpatialIndex spatial;
+    private final SpatialQuery candidates = new SpatialQuery();
 
-    private static void castDamage(
+    public DamageSystem(WorldSpatialIndex spatial) {
+        this.spatial = spatial;
+    }
+
+    private void castDamage(
             List<Entity> src,
             SpatialIndex dst,
             float deltaTime
@@ -41,9 +47,7 @@ public class DamageSystem extends LogicEntitySystem {
 
             var posCmp = PositionComponent.mapper.get(ent);
 
-            int count = dst.query(posCmp.x, posCmp.y, damageCmp.maxRadius, false);
-            for (int i = 0; i < count; i++) {
-                Entity target = dst.candidate(i);
+            for (Entity target : dst.query(posCmp.x, posCmp.y, damageCmp.maxRadius, false, candidates)) {
                 var targetHealthCmp = HealthComponent.mapper.get(target);
 
                 var targetPosCmp = PositionComponent.mapper.get(target);
@@ -59,8 +63,6 @@ public class DamageSystem extends LogicEntitySystem {
 
     @Override
     public void processLogic(float deltaTime) {
-        enemyTargets.clear();
-        playerTargets.clear();
         enemyAttackers.clear();
         playerAttackers.clear();
         var entities = getEngine().getEntitiesFor(family);
@@ -72,11 +74,11 @@ public class DamageSystem extends LogicEntitySystem {
 
             if (DamageComponent.mapper.has(entity))
                 (isEnemy ? enemyAttackers : playerAttackers).add(entity);
-            if (HealthComponent.mapper.has(entity))
-                (isEnemy ? enemyTargets : playerTargets).add(entity);
         }
 
-        castDamage(enemyAttackers, playerTargets, deltaTime);
-        castDamage(playerAttackers, enemyTargets, deltaTime);
+        if (enemyAttackers.isEmpty() && playerAttackers.isEmpty()) return;
+        spatial.refreshTargets();
+        castDamage(enemyAttackers, spatial.players, deltaTime);
+        castDamage(playerAttackers, spatial.enemies, deltaTime);
     }
 }

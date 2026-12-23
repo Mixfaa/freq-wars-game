@@ -26,6 +26,6 @@ public abstract class ControlUnitImpl implements ControlUnit {
 
     @Override
     public boolean isEnabled() {
-        return controlUnitComponent.isEnabledData.value;
+        return controlUnitComponent.isEnabledData.value && !controlUnitComponent.powerLost;
     }
 }

@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent;
 import com.mixfa.freq_wars.internal.logic.moving.component.VelocityComponent;
 import com.mixfa.freq_wars.internal.logic.navigation.NavigationGrid;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
@@ -17,12 +18,13 @@ public class MovingSystem extends LogicIteratingSystem {
     private static final float EPSILON = 0.001f;
     private static final float MAX_GROUND_STEP = Math.min(GameConstants.TILE_WIDTH, GameConstants.TILE_HEIGHT) * 0.5f;
     private final MapSystem mapSystem;
-    private final Separation separation = new Separation();
+    private final Separation separation;
     private boolean refreshSteering = true;
 
-    public MovingSystem(MapSystem mapSystem) {
+    public MovingSystem(MapSystem mapSystem, WorldSpatialIndex spatial) {
         super(Family.all(MovableComponent.class, PositionComponent.class).get());
         this.mapSystem = mapSystem;
+        this.separation = new Separation(spatial);
     }
 
     @Override

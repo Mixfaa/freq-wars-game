@@ -1,12 +1,17 @@
 package com.mixfa.freq_wars.internal.logic.resource.component;
 
+import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
+import com.mixfa.freq_wars.api.enumeration.Technology;
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.*;
+import com.mixfa.freq_wars.api.impls.DefaultImpl;
+import com.mixfa.freq_wars.api.network.StructureControl;
+import com.mixfa.freq_wars.api.nsdata.NetworkStructData.ResourceData;
 import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
 import com.mixfa.freq_wars.api.enumeration.ProcessorLevel;
-import com.mixfa.freq_wars.api.enumeration.ResourceConvertion;
+import com.mixfa.freq_wars.api.enumeration.ResourceConversion;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.time.TickTimer;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingUnitImpl;
@@ -15,11 +20,13 @@ import lombok.experimental.Accessors;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
+import java.util.function.Consumer;
 
 @Accessors(fluent = true)
 public class ResourceProcessorComponent implements Component {
     @Getter
-    private ResourceConvertion resourceConvertion = null;
+    private ResourceConversion resourceConversion = null;
     public final Map<ResourceType, Long> conversionInputs = new HashMap<>();
     public final Map<ResourceType, Long> conversionOutputs = new HashMap<>();
     public final TickTimer timer = TickTimer.default2secTimer();
@@ -30,32 +37,62 @@ public class ResourceProcessorComponent implements Component {
 
     public void setLevel(ProcessorLevel newLevel) {
         this.level = newLevel;
-        if (resourceConvertion == null)
+        if (resourceConversion == null)
             return;
 
         this.conversionInputs.clear();
         this.conversionOutputs.clear();
 
-        resourceConvertion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultiplier)));
-        resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultiplier)));
+        resourceConversion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultiplier)));
+        resourceConversion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultiplier)));
     }
 
-    public void setResourceConversion(ResourceConvertion resourceConvertion) {
-        if (resourceConvertion != null && resourceConvertion.requiredModule() != processingModule)
-            throw new GameException("Required module not installed");
+    // Attached by the processing system when the processor enters a world, including on load.
+    public transient Consumer<ProcessingModule> installer;
+    public transient ResearchSystem research;
 
-        this.resourceConvertion = resourceConvertion;
+    private transient StructureControl control;
+
+    public void bindRequests(StructureControl control) {
+        this.control = control;
+        if (control == null) return;
+        DefaultImpl.addSupplySettings(control);
+        // Preserve edited requests when loading a saved processor.
+        if (control.findFirstDataOfClass(ResourceData.class, DefaultImpl.RECIPE_INPUTS) == null)
+            updateRequests();
+    }
+
+    private void updateRequests() {
+        if (control == null) return;
+        var requests = control.findFirstDataOfClassOrPut(ResourceData.class, DefaultImpl.RECIPE_INPUTS,
+                _ -> new ResourceData("Requested inputs (reset when recipe changes)", DefaultImpl.RECIPE_INPUTS));
+        requests.getResourceTypes().clear();
+        requests.getResourceTypes().addAll(conversionInputs.keySet());
+    }
+
+    public void setResourceConversion(ResourceConversion conversion) {
+        if (research != null && conversion != null) research.require(Technology.required(conversion));
+        if (conversion != null && conversion.requiredModule() != processingModule)
+            throw new RecoverableGameException("Required module not installed: " + conversion.requiredModule(),
+                    List.of(new RecoverableAction("Install module", () -> {
+                        if (installer == null) throw new GameException("Processor no longer available");
+                        installer.accept(conversion.requiredModule());
+                        setResourceConversion(conversion);
+                    })));
+
+        this.resourceConversion = conversion;
 
         this.conversionInputs.clear();
         this.conversionOutputs.clear();
 
-        if (resourceConvertion != null) {
-            timer.tickDuration(resourceConvertion.tickDuration());
+        if (conversion != null) {
+            timer.tickDuration(conversion.tickDuration());
             timer.reset();
 
-            resourceConvertion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultiplier)));
-            resourceConvertion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultiplier)));
+            conversion.input().forEach((type, amount) -> conversionInputs.put(type, (long) (amount * level.ioMultiplier)));
+            conversion.output().forEach((type, amount) -> conversionOutputs.put(type, (long) (amount * level.ioMultiplier)));
         }
+        updateRequests();
     }
 
     public ResourceProcessorComponent(Entity entity) {

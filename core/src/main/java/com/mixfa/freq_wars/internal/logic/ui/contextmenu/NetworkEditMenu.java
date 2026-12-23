@@ -1,9 +1,13 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
+import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+
 import com.badlogic.gdx.Gdx;
+import com.mixfa.freq_wars.internal.logic.ui.StructureIcons;
 import com.badlogic.gdx.Input;
 import com.carrotsearch.hppc.ObjectLongHashMap;
 import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -49,6 +53,7 @@ public class NetworkEditMenu implements RenderableMenu {
             NodeEditor.getNodePositionY(ctrl2.id())
     );
 
+    private final NetworkEditManipulationMenu.ConfigureButton configureButton = new NetworkEditManipulationMenu.ConfigureButton();
     private NetworkEditManipulationMenu currentNetworkEditManipulationMenu;
 
     public static StructureControlImpl getNodeByEmptyPid(Iterable<StructureControlImpl> nodes, long emtyPinId) {
@@ -76,7 +81,7 @@ public class NetworkEditMenu implements RenderableMenu {
             case DATABASE -> "database";
             case PROCESSOR -> "processor";
             case TRANSMITTER -> "transmitter";
-            default -> "undefined node";
+            default -> node.structureType().name().toLowerCase(java.util.Locale.ROOT);
         };
     }
 
@@ -97,12 +102,8 @@ public class NetworkEditMenu implements RenderableMenu {
 
     @Override
     public boolean render() {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            if (currentNetworkEditManipulationMenu != null)
-                currentNetworkEditManipulationMenu = null;
-            else
-                return true;
-        }
+        if (currentNetworkEditManipulationMenu == null && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
+            return true;
 
         ImGui.begin("Network Edit Menu");
         if (ImGui.checkbox("Show ports for nodes", renderPins))
@@ -122,8 +123,8 @@ public class NetworkEditMenu implements RenderableMenu {
             if (!Flags.hasFlag(node.flags(), NODE_FLAG_POSITIONED)) {
                 float nodeX = node.x() * GRID_SCALE_X;
                 float nodeY = -node.y() * GRID_SCALE_Y;
-                nodeX -= 64 * GRID_SCALE_X;
-                nodeY -= 64 * GRID_SCALE_Y;
+                nodeX -= (GameConstants.WORLD_WIDTH / 2f) * GRID_SCALE_X;
+                nodeY -= (GameConstants.WORLD_HEIGHT / 2f) * GRID_SCALE_Y;
                 node.flags(Flags.setFlag(node.flags(), NODE_FLAG_POSITIONED));
                 NodeEditor.setNodePosition(nodeId, nodeX, nodeY);
             }
@@ -133,7 +134,7 @@ public class NetworkEditMenu implements RenderableMenu {
 
             NodeEditor.beginNode(nodeId);
             var nodeColor = getNodeColor(node);
-            ImGui.textColored(nodeColor, node.name());
+            ImGui.textColored(nodeColor, StructureIcons.name(node));
             ImGui.textColored(nodeColor, getNodeType(node));
             ImGui.spacing();
 
@@ -142,8 +143,8 @@ public class NetworkEditMenu implements RenderableMenu {
                 ImGui.dummy(240.0f, 0.0f);
 
                 int tableFlags = ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit;
-                Utils.renderImGuiResourceTableAndPerSecond("Convertion inputs", resourceProcessorComponent.conversionInputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
-                Utils.renderImGuiResourceTableAndPerSecond("Convertion outputs", resourceProcessorComponent.conversionOutputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
+                UiUtils.renderImGuiResourceTableAndPerSecond("Convertion inputs", resourceProcessorComponent.conversionInputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
+                UiUtils.renderImGuiResourceTableAndPerSecond("Convertion outputs", resourceProcessorComponent.conversionOutputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
             }
 
             var workloadData = node.findFirstDataOfClass(NetworkStructData.WorkloadData.class);
@@ -157,22 +158,17 @@ public class NetworkEditMenu implements RenderableMenu {
             if (minerComp != null) {
 
                 miningTable.clear();
-                for (MinerComponent.DepositData deposit : minerComp.deposits) {
-                    miningTable.addTo(
-                            deposit.type(), (long) deposit.amountSpeedMultipler() * minerComp.level.extractionRate
-                    );
-                }
+                minerComp.production(sc.mapSystem().getEngine(), node.entity, miningTable);
 
-                Utils.renderImGuiResourceTableAndPerSecond(
+                UiUtils.renderImGuiResourceTableAndPerSecond(
                         "Mining:", miningTable, minerComp.timer.tickDuration(), 0
                 );
 
             }
 
-            if (ImGui.button(Utils.makeImGuiId("Show maniplation menu", nodeId))) {
-                currentNetworkEditManipulationMenu = new NetworkEditManipulationMenu(sc, node.entity);
-                ImGui.openPopup("Manipulate node");
-            }
+            var settings = configureButton.render(sc, node.entity, Utils.makeImGuiId("Configure node", nodeId),
+                    currentNetworkEditManipulationMenu == null, currentNetworkEditManipulationMenu);
+            if (settings != null) currentNetworkEditManipulationMenu = settings;
 
             ImGui.spacing();
 
@@ -202,18 +198,18 @@ public class NetworkEditMenu implements RenderableMenu {
                             ImGui.bullet();
                             NodeEditor.endPin();
                             ImGui.sameLine();
-                            ImGui.textColored(nodeColor, node.name());
+                            ImGui.textColored(nodeColor, StructureIcons.name(node));
                             ImGui.sameLine();
                             ImGui.text(" -> ");
                             ImGui.sameLine();
-                            ImGui.textColored(getNodeColor(connection), connection.name());
+                            ImGui.textColored(getNodeColor(connection), StructureIcons.name(connection));
 
                         } else {
-                            ImGui.textColored(nodeColor, node.name());
+                            ImGui.textColored(nodeColor, StructureIcons.name(node));
                             ImGui.sameLine();
                             ImGui.text(" -> ");
                             ImGui.sameLine();
-                            ImGui.textColored(getNodeColor(connection), connection.name());
+                            ImGui.textColored(getNodeColor(connection), StructureIcons.name(connection));
                             ImGui.sameLine();
                             NodeEditor.beginPin(attrid, NodeEditorPinKind.Output);
                             ImGui.bullet();
@@ -302,9 +298,8 @@ public class NetworkEditMenu implements RenderableMenu {
 
         NodeEditor.suspend();
 
-        if (currentNetworkEditManipulationMenu != null) {
-            currentNetworkEditManipulationMenu.render();
-        }
+        if (currentNetworkEditManipulationMenu != null && currentNetworkEditManipulationMenu.render())
+            currentNetworkEditManipulationMenu = null;
         // Проверяем ПКМ по Ноде
         final long nodeWithContextMenu = NodeEditor.getNodeWithContextMenu();
         if (nodeWithContextMenu != -1) {
@@ -321,7 +316,7 @@ public class NetworkEditMenu implements RenderableMenu {
                 if (targetNode != null) {
                     ImGui.text("Node: ");
                     ImGui.sameLine();
-                    ImGui.text(targetNode.name());
+                    ImGui.text(StructureIcons.name(targetNode));
                     ImGui.separator();
                     sc.dataEditor().render(targetNode);
                 }

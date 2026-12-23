@@ -1,52 +1,48 @@
 package com.mixfa.freq_wars.api.enumeration;
 
-import java.util.Arrays;
 import java.util.Map;
 
 public enum ResourceType {
-    // can be obtained via excavation
-    HARDWARE_SCRAP, //used only to create structures
+    HARDWARE_SCRAP("Salvaged hardware pays for construction and upgrades. Mine scrap deposits or collect it as a processor byproduct."),
+    RAW_TRAFFIC("Packet traffic from a drill. Parse it for metadata and scrap, or feed it into advanced recipes."),
+    EXECUTABLE_CODE("Program fragments for radar pulses and repair patches. Mine them directly or assemble them from metadata."),
+    CRYPTO_HASH("Hashes recovered from deposits or produced with compiled scripts. Processors use them to forge malware and decrypt identities."),
+    SEALED_IDENTITIES("Locked identity records recovered from deposits or extracted from traffic. Combine them with crypto hashes to recover decrypted minds."),
+    RADAR_PULSE("Powers a radar for two seconds.", true),
+    NOISE_BURST("Powers a jammer for two seconds.", true),
+    REPAIR_PATCH("Powers a healer for two seconds.", true),
+    NOISE_CAPSULE("Powers a portable jammer for two seconds.", true),
+    METADATA("Data extracted from traffic or executable code. Use it to produce radar pulses and jammer supplies or use it to compile scripts."),
+    COMPILED_SCRIPT("A program assembled from executable code and metadata. It is consumed when producing hashes or multiplying malware."),
+    MALWARE("A payload forged from traffic and hashes. Use it to extract sealed identities or replicate it with compiled scripts."),
+    DECRYPTED_MINDS("Recovered identity data from the quantum decryptor. Deliver it to the core for Project Ascension."),
+    PLATE("Pressed scrap for coils, capacitor housings and power infrastructure."),
+    WIRE("Conductive strands for circuits, coils and solar arrays."),
+    COIL("A wound electromagnet for batteries, fusion reactors and quantum cores."),
+    CIRCUIT_BOARD("A wired board etched with metadata. Used in logic chips and grid equipment."),
+    CAPACITOR("Charge storage for battery banks, quantum cores and fusion research."),
+    LOGIC_CHIP("Programmable silicon for industrial automation and quantum computing."),
+    QUANTUM_CORE("A stabilized quantum processor for fusion and Project Ascension.");
 
-    // Базовые чистые ресурсы (добываются майнером)
-    RAW_TRAFFIC,
-    EXECUTABLE_CODE,
-    CRYPTO_HASH,
-    SEALED_IDENTITIES,
+    private final String description;
 
-    // Зараженные ресурсы (добываются майнером на зараженных жилах)
-    INFECTED_RAW_TRAFFIC,
-    INFECTED_EXECUTABLE_CODE,
-    INFECTED_CRYPTO_HASH,
-    INFECTED_SEALED_IDENTITIES,
+    private final boolean consumable;
 
-    // Промежуточные и высокоуровневые ресурсы
-    METADATA,
-    COMPILED_SCRIPT,
-    MALWARE,
-    DECRYPTED_MINDS;
-
-    public static final ResourceType[] forTasks = Arrays.stream(ResourceType.values())
-            .filter(type -> !type.name().startsWith("INFECTED"))
-            .toArray(ResourceType[]::new);
-
-    public ResourceType infected() {
-        return switch (this) {
-            case RAW_TRAFFIC -> INFECTED_RAW_TRAFFIC;
-            case EXECUTABLE_CODE -> INFECTED_EXECUTABLE_CODE;
-            case CRYPTO_HASH -> INFECTED_CRYPTO_HASH;
-            case SEALED_IDENTITIES -> INFECTED_SEALED_IDENTITIES;
-            default -> this;
-        };
+    ResourceType(String description) {
+        this(description, false);
     }
 
-    public ResourceType uninfected() {
-        return switch (this) {
-            case INFECTED_CRYPTO_HASH -> CRYPTO_HASH;
-            case INFECTED_SEALED_IDENTITIES -> SEALED_IDENTITIES;
-            case INFECTED_EXECUTABLE_CODE ->  EXECUTABLE_CODE;
-            case INFECTED_RAW_TRAFFIC ->  RAW_TRAFFIC;
-            default -> this;
-        };
+    ResourceType(String description, boolean consumable) {
+        this.consumable = consumable;
+        this.description = description;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public boolean isConsumable() {
+        return consumable;
     }
 
     public static final ResourceType[] VALUES = values();

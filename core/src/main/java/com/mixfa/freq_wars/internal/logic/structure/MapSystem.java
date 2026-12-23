@@ -1,8 +1,12 @@
 package com.mixfa.freq_wars.internal.logic.structure;
 
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
+import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+
 import com.badlogic.ashley.core.*;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.GameException;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
@@ -105,7 +109,13 @@ public class MapSystem extends EntitySystem implements EntityListener, Initializ
             if (ent == null)
                 return;
 
+            if (Flags.hasFlag(ent.flags, Flags.CLOUD_STORAGE))
+                throw new GameException("The storage core cannot be removed");
+            var structure = StructureComponent.mapper.get(ent);
             getEngine().removeEntity(ent);
+            var inventory = getEngine().getSystem(StructureSystem.class);
+            if (inventory != null && structure != null)
+                inventory.events.publish(new GameEvent.StructureRemoved(Flags.extractId(ent.flags), structure.type));
         }
 
     }

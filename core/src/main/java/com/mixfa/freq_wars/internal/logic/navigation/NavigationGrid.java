@@ -12,8 +12,10 @@ import java.util.Arrays;
  * All queries and scratch storage belong to the simulation thread.
  */
 public final class NavigationGrid {
-    private static final int EAST = 1, WEST = 2, NORTH = 4, SOUTH = 8;
-    private static final int NORTH_EAST = 16, SOUTH_WEST = 32, NORTH_WEST = 64, SOUTH_EAST = 128;
+    // Cardinal directions first, with each direction beside its opposite.
+    private static final int[] DX = {1, -1, 0,  0, 1, -1, -1,  1};
+    private static final int[] DY = {0,  0, 1, -1, 1, -1,  1, -1};
+    private static final int CARDINAL_COUNT = 4;
     private static final int STRAIGHT = 10;
     private static final int DIAGONAL = 14;
     private static final int MAX_FIELDS = 64;
@@ -49,7 +51,8 @@ public final class NavigationGrid {
     public NavigationGrid(WorldMapTile[][] tiles) {
         width = tiles.length;
         height = width == 0 ? 0 : tiles[0].length;
-        offsets = new int[]{1, -1, width, -width, width + 1, -width - 1, width - 1, 1 - width};
+        offsets = new int[DX.length];
+        Arrays.setAll(offsets, d -> DX[d] + DY[d] * width);
         exits = new byte[width * height];
         regions = new int[exits.length];
         byGoal = new Field[exits.length];
@@ -62,20 +65,27 @@ public final class NavigationGrid {
                     regions[i] = -1;
                     continue;
                 }
-                boolean east = open(tiles, x + 1, y);
-                boolean west = open(tiles, x - 1, y);
-                boolean north = open(tiles, x, y + 1);
-                boolean south = open(tiles, x, y - 1);
-                int mask = (east ? EAST : 0) | (west ? WEST : 0) | (north ? NORTH : 0) | (south ? SOUTH : 0);
-                // Both adjacent cardinal tiles must be clear for a diagonal.
-                if (east && north && open(tiles, x + 1, y + 1)) mask |= NORTH_EAST;
-                if (west && south && open(tiles, x - 1, y - 1)) mask |= SOUTH_WEST;
-                if (west && north && open(tiles, x - 1, y + 1)) mask |= NORTH_WEST;
-                if (east && south && open(tiles, x + 1, y - 1)) mask |= SOUTH_EAST;
-                exits[i] = (byte) mask;
+                exits[i] = exitsAt(tiles, x, y);
             }
         }
         labelRegions();
+    }
+
+    private byte exitsAt(WorldMapTile[][] tiles, int x, int y) {
+        int mask = 0;
+        for (int d = 0; d < offsets.length; d++) {
+            int nx = x + DX[d];
+            int ny = y + DY[d];
+            if (!open(tiles, nx, ny)) continue;
+            // A diagonal must clear both sides of the corner.
+            if (d >= CARDINAL_COUNT && (!open(tiles, nx, y) || !open(tiles, x, ny))) continue;
+            mask |= 1 << d;
+        }
+        return (byte) mask;
+    }
+
+    private boolean hasExit(int tile, int direction) {
+        return (exits[tile] & (1 << direction)) != 0;
     }
 
     private boolean open(WorldMapTile[][] tiles, int x, int y) {
@@ -99,8 +109,9 @@ public final class NavigationGrid {
             int tail = 1;
             for (int head = 0; head < tail; head++) {
                 int current = queue[head];
-                for (int mask = exits[current] & 15; mask != 0; mask &= mask - 1) {
-                    int neighbor = current + offsets[Integer.numberOfTrailingZeros(mask)];
+                for (int d = 0; d < CARDINAL_COUNT; d++) {
+                    if (!hasExit(current, d)) continue;
+                    int neighbor = current + offsets[d];
                     if (regions[neighbor] == 0) {
                         regions[neighbor] = i + 1;
                         queue[tail++] = neighbor;
@@ -117,9 +128,13 @@ public final class NavigationGrid {
 
     public boolean canStep(int from, int to) {
         if (!reachable(from, to)) return false;
-        if (from == to) return true;
-        for (int mask = exits[from] & 255; mask != 0; mask &= mask - 1)
-            if (from + offsets[Integer.numberOfTrailingZeros(mask)] == to) return true;
+        return from == to || hasStep(from, to);
+    }
+
+    private boolean hasStep(int from, int to) {
+        for (int d = 0; d < offsets.length; d++) {
+            if (from + offsets[d] == to && hasExit(from, d)) return true;
+        }
         return false;
     }
 
@@ -160,22 +175,19 @@ public final class NavigationGrid {
     private int clearRoute(int start, int goal) {
         int dx = x(goal) - x(start);
         int dy = y(goal) - y(start);
-        int horizontal = Integer.signum(dx);
-        int vertical = Integer.signum(dy) * width;
-        int diagonals = Math.min(Math.abs(dx), Math.abs(dy));
-        int straight = Math.abs(dx) > Math.abs(dy) ? horizontal : vertical;
-        int diagonalMask = dx > 0 ? (dy > 0 ? NORTH_EAST : SOUTH_EAST) : (dy > 0 ? NORTH_WEST : SOUTH_WEST);
-        int straightMask = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? EAST : WEST) : (dy > 0 ? NORTH : SOUTH);
         int current = start;
-        for (int i = 0; i < diagonals; i++) {
-            if ((exits[current] & diagonalMask) == 0) return -1;
-            current += horizontal + vertical;
-        }
+        int first = -1;
         while (current != goal) {
-            if ((exits[current] & straightMask) == 0) return -1;
-            current += straight;
+            int sx = Integer.signum(dx);
+            int sy = Integer.signum(dy);
+            int next = current + sx + sy * width;
+            if (!hasStep(current, next)) return -1;
+            if (current == start) first = next;
+            current = next;
+            dx -= sx;
+            dy -= sy;
         }
-        return start + horizontal + vertical;
+        return first;
     }
 
     int nextTile(int start, int goal) {
@@ -193,21 +205,27 @@ public final class NavigationGrid {
     private Field field(int goal) {
         Field field = byGoal[goal];
         if (field == null) {
-            if (fieldCount < cache.length) {
-                field = new Field(exits.length);
-                cache[fieldCount++] = field;
-            } else {
-                field = cache[0];
-                for (Field entry : cache)
-                    if (entry.lastUsed < field.lastUsed) field = entry;
-                byGoal[field.goal] = null;
-            }
+            field = acquireField();
             field.goal = goal;
             build(field);
             byGoal[goal] = field;
         }
         field.lastUsed = ++clock;
         return field;
+    }
+
+    private Field acquireField() {
+        if (fieldCount < cache.length) {
+            Field field = new Field(exits.length);
+            cache[fieldCount++] = field;
+            return field;
+        }
+        Field oldest = cache[0];
+        for (Field entry : cache) {
+            if (entry.lastUsed < oldest.lastUsed) oldest = entry;
+        }
+        byGoal[oldest.goal] = null;
+        return oldest;
     }
 
     private void build(Field field) {
@@ -223,10 +241,10 @@ public final class NavigationGrid {
                 int current = bucket.pop();
                 pending--;
                 if (field.cost[current] != distance) continue;
-                for (int mask = exits[current] & 255; mask != 0; mask &= mask - 1) {
+                for (int mask = Byte.toUnsignedInt(exits[current]); mask != 0; mask &= mask - 1) {
                     int direction = Integer.numberOfTrailingZeros(mask);
                     int neighbor = current + offsets[direction];
-                    int cost = distance + (direction < 4 ? STRAIGHT : DIAGONAL);
+                    int cost = distance + (direction < CARDINAL_COUNT ? STRAIGHT : DIAGONAL);
                     if (cost >= field.cost[neighbor]) continue;
                     field.cost[neighbor] = cost;
                     // Opposite directions are stored in adjacent pairs.

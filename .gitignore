@@ -15,7 +15,7 @@ gradle-app.setting
 /server/build/
 /shared/build/
 **/node_modules/
-
+old-game
 ## Java:
 *.class
 *.war

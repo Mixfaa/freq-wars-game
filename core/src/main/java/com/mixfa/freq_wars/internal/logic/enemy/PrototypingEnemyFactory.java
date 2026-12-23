@@ -12,7 +12,6 @@ import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent;
 import com.mixfa.freq_wars.internal.logic.moving.component.VelocityComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.HashMap;
@@ -75,10 +74,9 @@ public class PrototypingEnemyFactory implements EnemyFactory {
     }
 
     @Override
-    public Entity createEnemyEntity(EnemyType type, float posX, float posY, AtlasManagerSystem atlasManagerSystem) {
+    public Entity createEnemyEntity(EnemyType type, float posX, float posY) {
         var ent = entities.createEnemyEntity();
         ent.add(PositionComponent.entity(posX, posY));
-        ent.add(atlasManagerSystem.getComponentFor(Utils.getEnemyTexture(type)));
         ent.add(new EnemyComponent(type, defaultLogic));
         ent.add(new VelocityComponent());
 

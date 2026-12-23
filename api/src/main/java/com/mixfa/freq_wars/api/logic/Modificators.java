@@ -16,8 +16,8 @@ public interface Modificators {
             }
 
             var remaining = limit - token.amount();
-            var availiable = context.control().resources().getOrDefault(token.resourceType(), 0L);
-            if (availiable >= remaining) {
+            var available = context.control().resources().getOrDefault(token.resourceType(), 0L);
+            if (available >= remaining) {
                 var newToken = context.control().obtainToken(token.resourceType(), remaining);
                 token.put(newToken);
             }
@@ -93,7 +93,6 @@ public interface Modificators {
     static <T extends NetworkPacket> Logger<T> logger() {
         return new Logger<>();
     }
-
 
     static Conditional condition(
             BiPredicate<ResourceToken, Context> condition,

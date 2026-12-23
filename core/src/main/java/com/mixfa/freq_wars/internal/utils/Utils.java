@@ -1,32 +1,22 @@
 package com.mixfa.freq_wars.internal.utils;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
+import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
-import com.carrotsearch.hppc.ObjectLongHashMap;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.serializers.ImmutableCollectionsSerializers;
 import com.mixfa.freq_wars.api.*;
 import com.mixfa.freq_wars.api.core.GameConstants;
-import com.mixfa.freq_wars.api.enumeration.EnemyType;
-import com.mixfa.freq_wars.api.enumeration.NotificationType;
-import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.StructureControl;
+import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
-import imgui.ImGui;
-import imgui.ImVec4;
-import imgui.flag.ImGuiCond;
 
-import java.util.Map;
-import java.util.Set;
 import javax.lang.model.element.ElementKind;
 
 public class Utils {
@@ -42,81 +32,11 @@ public class Utils {
         return working && fullOfResource;
     }
 
-    public static void renderImGuiResourceTableAndPerSecond(String name, Set<Map.Entry<ResourceType, Long>> entrySet, int tickDuration) {
-        renderImGuiResourceTableAndPerSecond(name, entrySet, tickDuration, 0);
-    }
+    public static boolean isControlUnitEnabled(Entity entity) {
+        var cmp = ControlUnitComponent.mapper.get(entity);
+        if (cmp == null) return true;
 
-    public static void renderImGuiResourceTableAndPerSecond(String name, ObjectLongHashMap<ResourceType> map, int tickDuration, int tableFlags) {
-        ImGui.text(name);
-        ImGui.beginTable(name, 3, tableFlags, 250.f, 0f);
-        ImGui.tableSetupColumn("Resource");
-        ImGui.tableSetupColumn("Amount");
-        ImGui.tableSetupColumn("Per sec");
-        ImGui.tableHeadersRow();
-
-        for (ResourceType type : ResourceType.VALUES) {
-            var amount = map.get(type);
-            if (amount == 0) continue;
-
-            ImGui.tableNextRow();
-            ImGui.tableSetColumnIndex(0);
-            ImGui.text(type.name());
-            ImGui.tableSetColumnIndex(1);
-            ImGui.text(String.valueOf(amount));
-            ImGui.tableSetColumnIndex(2);
-            ImGui.text(String.valueOf(((float) (amount) / ((float) tickDuration / GameConstants.TICKS_PER_SECOND))));
-        }
-
-
-        ImGui.endTable();
-    }
-
-    public static void renderImGuiResourceTableAndPerSecond(String name, Set<Map.Entry<ResourceType, Long>> entrySet, int tickDuration, int tableFlags) {
-        ImGui.text(name);
-        ImGui.beginTable(name, 3, tableFlags, 250.f, 0f);
-        ImGui.tableSetupColumn("Resource");
-        ImGui.tableSetupColumn("Amount");
-        ImGui.tableSetupColumn("Per sec");
-        ImGui.tableHeadersRow();
-
-        for (Map.Entry<ResourceType, Long> entry : entrySet) {
-            ImGui.tableNextRow();
-            ImGui.tableSetColumnIndex(0);
-            ImGui.text(entry.getKey().name());
-            ImGui.tableSetColumnIndex(1);
-            ImGui.text(String.valueOf(entry.getValue()));
-            ImGui.tableSetColumnIndex(2);
-            ImGui.text(String.valueOf(((float) (entry.getValue()) / ((float) tickDuration / GameConstants.TICKS_PER_SECOND))));
-        }
-
-        ImGui.endTable();
-    }
-
-    public static void renderImGuiResourceTable(String name, Set<Map.Entry<ResourceType, Long>> entrySet) {
-        ImGui.beginTable(name, 2);
-        ImGui.tableSetupColumn("Resource");
-        ImGui.tableSetupColumn("Amount");
-        ImGui.tableHeadersRow();
-
-        for (Map.Entry<ResourceType, Long> entry : entrySet) {
-            ImGui.tableNextRow();
-            ImGui.tableSetColumnIndex(0);
-            ImGui.text(entry.getKey().name());
-            ImGui.tableSetColumnIndex(1);
-            ImGui.text(String.valueOf(entry.getValue()));
-        }
-
-        ImGui.endTable();
-    }
-
-    public static void setNextWindowPosCenter() {
-        ImGui.setNextWindowPos(
-                Gdx.graphics.getWidth() / 2f,
-                Gdx.graphics.getHeight() / 2f,
-                ImGuiCond.Appearing,
-                0.5f,
-                0.5f
-        );
+        return cmp.isEnabledData.value && !cmp.powerLost;
     }
 
     public static float distanceSq(float x1, float y1, float x2, float y2) {
@@ -165,30 +85,6 @@ public class Utils {
         return (int) Math.floor(y / GameConstants.TILE_HEIGHT);
     }
 
-    public static AtlasManagerSystem.Texture getEnemyTexture(EnemyType enemyType) {
-        return switch (enemyType) {
-            case DRONE_1 -> AtlasManagerSystem.Texture.DRONE_1;
-            case DRONE_2 -> AtlasManagerSystem.Texture.DRONE_2;
-            case DRONE_3 -> AtlasManagerSystem.Texture.DRONE_3;
-            case FOOD_BOT -> AtlasManagerSystem.Texture.FOOD_BOT;
-            case ROBOT -> AtlasManagerSystem.Texture.ROBOT;
-        };
-    }
-
-    public static int handleContextMenuKeys(
-            int contextMenuOption,
-            int contextMenuOptionsSize
-    ) {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
-            if (--contextMenuOption < 0) contextMenuOption = contextMenuOptionsSize - 1;
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
-            if (++contextMenuOption >= contextMenuOptionsSize) contextMenuOption = 0;
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
-            return -1;
-
-        return contextMenuOption;
-    }
-
     public static void checkToken(ResourceToken token) {
         if (!(token instanceof ResourceTokenImpl))
             throw new GameException("Token substitution detected");
@@ -199,20 +95,6 @@ public class Utils {
 
     public static String makeEnabledNodesString(boolean isInverted) {
         return isInverted ? "Select disabled Nodes:" : "Select enabled Nodes:";
-    }
-
-    private static final class NotificationColors {
-        private static final ImVec4 GOOD_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF39C44C);
-        private static final ImVec4 BAD_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF3030D7);
-        private static final ImVec4 INFO_TYPE_COLOR = ImGui.colorConvertU32ToFloat4(0xFF30D7C0);
-    }
-
-    public static ImVec4 notificationTypeToColor(NotificationType type) {
-        return switch (type) {
-            case GOOD -> NotificationColors.GOOD_TYPE_COLOR;
-            case BAD -> NotificationColors.BAD_TYPE_COLOR;
-            case INFO -> NotificationColors.INFO_TYPE_COLOR;
-        };
     }
 
     public static long makeId(String str, int id) {

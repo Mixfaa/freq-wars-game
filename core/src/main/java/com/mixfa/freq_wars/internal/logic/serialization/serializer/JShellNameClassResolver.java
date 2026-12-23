@@ -15,6 +15,15 @@ import java.util.Map;
 public class JShellNameClassResolver extends DefaultClassResolver {
 
     private static final String PREFIX = "JSHELL.";
+    private static final String BUILTIN = "com.mixfa.freq_wars.api.impls.DefaultImpl$";
+    // Old saves store the exact nested class name and field layout.
+    private static final Map<String, String> renamed = Map.of(
+            BUILTIN + "CircularRouterImpl", BUILTIN + "RoundRobinRouter",
+            BUILTIN + "EvenPartsRouter", BUILTIN + "EqualSplitRouter",
+            BUILTIN + "NopStructrue", BUILTIN + "LocalStorage",
+            BUILTIN + "NopRouter", BUILTIN + "LocalStorage",
+            BUILTIN + "SimpleJammer", BUILTIN + "NearestTargetJammer"
+    );
 
     private final ClassLoader jshellClassLoader;
     private final Map<String, Class<?>> nameToJShellClass;
@@ -60,6 +69,7 @@ public class JShellNameClassResolver extends DefaultClassResolver {
         Class type = nameIdToClass.get(nameId);
         if (type == null) {
             String name = input.readString();
+            name = renamed.getOrDefault(name, name);
 
             if (name.startsWith(PREFIX)) {
                 String simple = name.substring(PREFIX.length());

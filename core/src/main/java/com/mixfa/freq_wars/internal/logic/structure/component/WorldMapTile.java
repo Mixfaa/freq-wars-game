@@ -150,7 +150,7 @@ public sealed interface WorldMapTile {
         }
 
         private static Color calculateColor(ResourceType oreType, float amount) {
-            Color base = baseColors.getOrDefault(oreType.uninfected(), Color.WHITE);
+            Color base = baseColors.getOrDefault(oreType, Color.WHITE);
             float factor = 0.3f + 0.7f * ((amount - 0.5f) / 1.5f);
             return new Color(base.r * factor, base.g * factor, base.b * factor, 1f);
         }

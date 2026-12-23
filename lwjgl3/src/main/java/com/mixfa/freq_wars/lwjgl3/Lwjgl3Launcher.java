@@ -5,6 +5,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
 import com.mixfa.freq_wars.internal.EntryPoint;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
 
@@ -34,6 +35,7 @@ public class Lwjgl3Launcher {
     }
 
     private static Lwjgl3Application createApplication(String[] args) {
+        GLFW.glfwInitHint(GLFW.GLFW_PLATFORM, GLFW.GLFW_PLATFORM_WAYLAND);
         return new Lwjgl3Application(new MainProxy(args), getDefaultConfiguration());
     }
 

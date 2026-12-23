@@ -1,5 +1,9 @@
 package com.mixfa.freq_wars.internal.logic.resource;
 
+import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
+import com.mixfa.freq_wars.api.enumeration.Technology;
+import com.badlogic.ashley.core.Engine;
+import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.GameException;
@@ -18,7 +22,7 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 
 import java.util.Map;
 
-public class ResourceProcessingSystem extends LogicIteratingSystem {
+public class ResourceProcessingSystem extends LogicIteratingSystem implements EntityListener {
     private final StructureSystem structureSystem;
     private final CloudStorageSystem cloudStorageSystem;
 
@@ -38,11 +42,44 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
         ));
     }
 
+    @Override
+    public void addedToEngine(Engine engine) {
+        super.addedToEngine(engine);
+        engine.addEntityListener(getFamily(), this);
+        for (var entity : getEntities()) entityAdded(entity);
+    }
+
+    @Override
+    public void removedFromEngine(Engine engine) {
+        engine.removeEntityListener(this);
+        for (var entity : getEntities()) entityRemoved(entity);
+        super.removedFromEngine(engine);
+    }
+
+    @Override
+    public void entityAdded(Entity entity) {
+        var processor = ResourceProcessorComponent.mapper.get(entity);
+        processor.research = getEngine().getSystem(ResearchSystem.class);
+        processor.installer = module -> installModule(entity, module);
+        processor.bindRequests(StructureComponent.mapper.get(entity).structControl);
+    }
+
+    @Override
+    public void entityRemoved(Entity entity) {
+        var processor = ResourceProcessorComponent.mapper.get(entity);
+        if (processor != null) {
+            processor.research = null;
+            processor.installer = null;
+            processor.bindRequests(null);
+        }
+    }
+
     public void installModule(Entity entity, ProcessingModule module) {
         var resourceProcessorComp = entity.getComponent(ResourceProcessorComponent.class);
 
         if (resourceProcessorComp.processingModule == module) return;
 
+        if (resourceProcessorComp.research != null) resourceProcessorComp.research.require(Technology.required(module));
         cloudStorageSystem.tryPayFor(StructurePrice.INSTALL_MODULE);
         resourceProcessorComp.processingModule = module;
         resourceProcessorComp.setResourceConversion(null);
@@ -62,10 +99,12 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
         var resourceProcComp = ResourceProcessorComponent.mapper.get(entity);
 
         if (!resourceProcComp.resourceProcessingUnit.isEnabled()) return;
-        if (resourceProcComp.resourceConvertion() == null) {
+        var recipe = resourceProcComp.resourceConversion();
+        if (recipe == null) {
             resourceProcComp.timer.reset();
             return;
         }
+        if (resourceProcComp.research != null && !resourceProcComp.research.unlocked(Technology.required(recipe))) return;
 
         var healthComp = HealthComponent.mapper.get(entity);
         if (!healthComp.isWorking()) {
@@ -77,7 +116,7 @@ public class ResourceProcessingSystem extends LogicIteratingSystem {
             for (Map.Entry<ResourceType, Long> entry : resourceProcComp.conversionOutputs.entrySet()) {
                 var type = entry.getKey();
                 var amount = entry.getValue();
-                structureSystem.putUnsafe(type, amount, entity);
+                structureSystem.sendOrThrow(type, amount, entity);
             }
         }
 

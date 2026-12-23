@@ -1,7 +1,8 @@
-package com.mixfa.freq_wars.internal.logic.core.shared;
+package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.nsdata.Copyable;
+import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import imgui.ImGui;
 import imgui.flag.ImGuiTableFlags;
@@ -64,8 +65,7 @@ public final class CopypasteBuffer {
         ImGui.pushID(dst.hashCode());
         if (ImGui.button("Paste"))
             ImGui.openPopup("Paste object");
-        ImGui.popID();
-        if (ImGui.beginPopupContextItem("Paste object")) {
+        if (ImGui.beginPopup("Paste object")) {
             ImGui.separatorText("Select object to copy from");
             for (var entry : storage.entrySet()) {
                 var name = entry.getKey();
@@ -73,11 +73,19 @@ public final class CopypasteBuffer {
 
                 if (src.getClass().isInstance(dst))
                     if (ImGui.selectable(name)) {
-                        src.copyTo((T) dst);
+                        // The destination tag identifies the setting read by its implementation.
+                        if (dst instanceof NetworkStructData setting) {
+                            var tag = setting.tag();
+                            src.copyTo((T) dst);
+                            setting.setTag(tag);
+                        } else {
+                            src.copyTo((T) dst);
+                        }
                         notifications.add("Object pasted!", "Object pasted from buffer", NotificationType.INFO);
                     }
             }
             ImGui.endPopup();
         }
+        ImGui.popID();
     }
 }

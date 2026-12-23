@@ -1,13 +1,20 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
+import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.nsdata.Copyable;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
-import com.mixfa.freq_wars.internal.logic.core.shared.CopypasteBuffer;
+import com.mixfa.freq_wars.internal.logic.ui.CopypasteBuffer;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
+import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
+import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
+import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import imgui.ImGui;
+import java.util.Set;
+import java.util.Map;
+import java.util.WeakHashMap;
 import imgui.type.ImDouble;
 import imgui.type.ImFloat;
 import imgui.type.ImInt;
@@ -36,26 +43,71 @@ public final class NetworkDataEditMenuRenderer {
         this.clipboard = clipboard;
     }
 
-    public void render(StructureControlImpl structControl) {
-        ImGui.separatorText("Data");
-        ImGui.textDisabled("Class:");
-        ImGui.textDisabled(StructureComponent.mapper.get(structControl.entity).impl.getClass().getName());
+    private final Map<NetworkStructData, ImString> filters = new WeakHashMap<>();
 
-        ImGui.inputText("New data object name", newDataNameField);
-        ImGui.inputText("New data object tag", newDataTagField);
-        ImGui.combo("Data object type", newDataType, dataTypeNames);
-        if (ImGui.button("Add data object")) {
-            var type = dataTypes[newDataType.get()];
-            var tag = newDataTagField.get();
-            var nsData = type.creator.apply(newDataNameField.get(), tag.isBlank() ? null : tag, structControl.id());
+    private String filter(NetworkStructData data) {
+        var field = filters.computeIfAbsent(data, _ -> new ImString(80));
+        ImGui.inputTextWithHint("##filter", "Filter resources", field);
+        ImGui.sameLine();
+        if (ImGui.button("Clear")) field.set("");
+        return field.get();
+    }
 
-            structControl.data().add(nsData);
+    private void preset(String name, Set<ResourceType> selected, Map<ResourceType, Long> inputs) {
+        if (ImGui.button(name)) {
+            selected.clear();
+            selected.addAll(inputs.keySet());
         }
+        if (ImGui.isItemHovered()) ImGui.setTooltip("Replace selection with " + ProductionTreeTable.amounts(inputs));
+    }
+
+    private void requests(StructureControlImpl node, NetworkStructData.ResourceData data) {
+        var selected = data.getResourceTypes();
+        var consumer = ResourceConsumerComponent.mapper.get(node.entity);
+        var processor = ResourceProcessorComponent.mapper.get(node.entity);
+        ImGui.textWrapped("Connected suppliers can send the selected resources. Presets replace the selection.");
+        if (consumer != null) {
+            preset("Operating supplies", selected, consumer.resources);
+            ImGui.sameLine();
+        } else if (processor != null && processor.resourceConversion() != null) {
+            preset("Recipe inputs", selected, processor.conversionInputs);
+            ImGui.sameLine();
+        }
+        if (ImGui.button("All")) selected.addAll(Arrays.asList(ResourceType.VALUES));
+        ImGui.sameLine();
+        if (ImGui.button("None")) selected.clear();
+        ImGui.textWrapped(selected.isEmpty() ? "Nothing requested" : selected.stream().sorted()
+                .map(ProductionTreeTable::label).collect(java.util.stream.Collectors.joining(", ")));
+        String query = filter(data);
+        ImGui.beginChild("Choices", 0, ImGui.getTextLineHeightWithSpacing() * 9);
+        for (var type : ResourceType.VALUES) {
+            if (!ProductionTreeTable.matches(type, query)) continue;
+            if (ImGui.checkbox(ProductionTreeTable.label(type), selected.contains(type))) {
+                if (!selected.remove(type)) selected.add(type);
+            }
+        }
+        ImGui.endChild();
+    }
+
+    public void render(StructureControlImpl structControl) {
+        ImGui.separatorText("Node settings");
+        ImGui.pushID(structControl.id());
+        ImGui.textDisabled(DefaultImpl.displayName(StructureComponent.mapper.get(structControl.entity).impl));
 
         int i = -1;
         for (NetworkStructData data : structControl.data()) {
             ++i;
-            if (ImGui.treeNode(Utils.makeImGuiId(data.name(), i))) {
+            if (data instanceof NetworkStructData.BooleanData toggle) {
+                if (ImGui.checkbox("##toggle" + i, toggle.isValue())) toggle.setValue(!toggle.isValue());
+                ImGui.sameLine();
+            }
+            String summary = switch (data) {
+                case NetworkStructData.ResourceData r -> "  (" + r.getResourceTypes().size() + " selected)";
+                case NetworkStructData.NumberData n -> "  " + n.getValue();
+                default -> "";
+            };
+            if (ImGui.treeNode(data.name() + summary + "###setting" + i)) {
+                ImGui.textDisabled(data.tag() == null ? "Custom data" : data.tag());
                 if (ImGui.button(Utils.makeImGuiId("Delete data", i)))
                     dataToDelete.add(data);
 
@@ -69,44 +121,39 @@ public final class NetworkDataEditMenuRenderer {
 
                 switch (data) {
                     case NetworkStructData.BooleanData booleanData -> {
-                        if (ImGui.checkbox("value", booleanData.isValue()))
-                            booleanData.setValue(!booleanData.isValue());
+                        ImGui.textDisabled(booleanData.isValue() ? "On" : "Off");
                     }
                     case NetworkStructData.NumberData numberData -> {
+                        if (DefaultImpl.STOCK_LIMIT.equals(numberData.tag()))
+                            ImGui.textWrapped("Request more when stock falls below this number. Zero accepts unlimited deliveries and stops core refills.");
                         selectedDataNumberField.set(numberData.getValue().doubleValue());
                         if (ImGui.inputDouble("value", selectedDataNumberField))
                             numberData.setValue(selectedDataNumberField.get());
                     }
                     case NetworkStructData.StringData stringData -> {
-                        selectedDataStringField.set(stringData.getValue());
+                        selectedDataStringField.set(stringData.getValue() == null ? "" : stringData.getValue());
                         if (ImGui.inputText("value", selectedDataStringField))
                             stringData.setValue(selectedDataStringField.get());
                     }
-                    case NetworkStructData.ResourceData resourcedata -> {
-                        ImGui.text("Consuming resources:");
-
-                        for (ResourceType value : ResourceType.VALUES) {
-                            if (ImGui.checkbox(value.name(), resourcedata.getResourceTypes().contains(value))) {
-                                if (resourcedata.getResourceTypes().contains(value))
-                                    resourcedata.getResourceTypes().remove(value);
-                                else
-                                    resourcedata.getResourceTypes().add(value);
-                            }
-                        }
-                    }
+                    case NetworkStructData.ResourceData resources -> requests(structControl, resources);
                     case NetworkStructData.ConnectionSelectData connectionSelectData -> {
-                        var isInverted = connectionSelectData.isInverted();
-                        if (ImGui.checkbox("Invert", isInverted))
-                            connectionSelectData.setInverted(!isInverted);
-
-                        ImGui.text(Utils.makeEnabledNodesString(isInverted));
+                        if (ImGui.button("Enable all")) {
+                            connectionSelectData.getSelectedConnections().clear();
+                            connectionSelectData.setInverted(true);
+                        }
+                        ImGui.sameLine();
+                        if (ImGui.button("Disable all")) {
+                            connectionSelectData.getSelectedConnections().clear();
+                            connectionSelectData.setInverted(false);
+                        }
+                        ImGui.textDisabled(connectionSelectData.isInverted()
+                                ? "New connections start enabled" : "New connections start disabled");
+                        var selected = connectionSelectData.getSelectedConnections();
                         for (var port : structControl.ports()) {
-                            var contains = connectionSelectData.getSelectedConnections().contains(port.id());
-                            if (ImGui.checkbox(port.name(), contains))
-                                if (contains)
-                                    connectionSelectData.getSelectedConnections().remove(port.id());
-                                else
-                                    connectionSelectData.getSelectedConnections().add(port.id());
+                            if (ImGui.checkbox(Utils.makeImGuiId(StructureIcons.name(port), port.id()), connectionSelectData.isEnabled(port))) {
+                                if (selected.contains(port.id())) selected.remove(port.id());
+                                else selected.add(port.id());
+                            }
                         }
                     }
                     case NetworkStructData.WorkloadData workloadData -> {
@@ -115,20 +162,24 @@ public final class NetworkDataEditMenuRenderer {
                         ImGui.progressBar(workloadData.load());
                     }
                     case NetworkStructData.BalancingData balancingData -> {
+                        ImGui.textWrapped("Set each port's share from 0 to 1. Unassigned amounts stay here.");
                         var table = balancingData.getTable();
                         var ports = structControl.ports();
+                        String query = filter(balancingData);
+                        if (ports.isEmpty()) ImGui.textDisabled("Connect an output port to assign shares.");
                         for (var entry : table.entrySet()) {
+                            if (!ProductionTreeTable.matches(entry.getKey(), query)) continue;
                             var resourceType = entry.getKey();
                             var balanceMap = entry.getValue();
 
-                            if (ImGui.treeNode(resourceType.name())) {
+                            if (ImGui.treeNode(ProductionTreeTable.label(resourceType))) {
                                 for (var port : ports) {
                                     var key = port.id();
                                     var value = balanceMap.getOrDefault(key, 0.f);
 
                                     tempFloat.set(value);
-                                    if (ImGui.inputFloat(Utils.makeImGuiId(port.name(), key), tempFloat))
-                                        balanceMap.put(port.id(), tempFloat.get());
+                                    if (ImGui.inputFloat(Utils.makeImGuiId(StructureIcons.name(port), key), tempFloat))
+                                        balanceMap.put(port.id(), Math.clamp(tempFloat.get(), 0f, 1f));
                                     ImGui.sameLine();
                                     if (ImGui.button(Utils.makeImGuiId("Delete", key)))
                                         balanceMap.delete(key);
@@ -144,9 +195,25 @@ public final class NetworkDataEditMenuRenderer {
             }
         }
 
+        if (ImGui.treeNode("Add custom data")) {
+            ImGui.inputText("New data object name", newDataNameField);
+            ImGui.inputText("New data object tag", newDataTagField);
+            ImGui.combo("Data object type", newDataType, dataTypeNames);
+            if (ImGui.button("Add data object")) {
+                var type = dataTypes[newDataType.get()];
+                var tag = newDataTagField.get();
+                var nsData = type.creator.apply(newDataNameField.get(), tag.isBlank() ? null : tag, structControl.id());
+
+                structControl.data().add(nsData);
+            }
+
+            ImGui.treePop();
+        }
+
         if (!dataToDelete.isEmpty()) {
             dataToDelete.forEach(structControl.data()::remove);
             dataToDelete.clear();
         }
+        ImGui.popID();
     }
 }

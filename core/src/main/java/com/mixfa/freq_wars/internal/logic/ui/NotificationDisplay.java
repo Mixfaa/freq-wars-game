@@ -1,81 +1,102 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
+import com.mixfa.freq_wars.internal.logic.events.NotificationSink;
+import com.mixfa.freq_wars.internal.logic.project.AscensionSystem.Phase;
+
 import com.badlogic.gdx.Gdx;
+import com.mixfa.freq_wars.api.RecoverableAction;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
-import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
 
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public class NotificationDisplay {
+public class NotificationDisplay implements NotificationSink {
+    public void bind(GameEvents events) {
+        events.subscribe(GameEvent.Burned.class, e -> add("Resource burned",
+                e.resource() + "   " + e.amount(), NotificationType.BAD));
+        events.subscribe(GameEvent.Researched.class, e -> add("Research complete",
+                e.topic().title + " / " + e.topic().unlocks, NotificationType.GOOD));
+        events.subscribe(GameEvent.ProjectAdvanced.class, e -> {
+            if (e.phase() == Phase.COMPLETE)
+                add("Victory", "Ascension complete. Your network is free. Keep building!", NotificationType.GOOD);
+            else add("Project Ascension", e.phase().title, NotificationType.GOOD);
+        });
+        events.subscribe(GameEvent.UploadInterrupted.class, e -> add("Upload interrupted",
+                e.reason() + ". Relaunch from Project Ascension.", NotificationType.BAD));
+    }
+
     public static final float DEFAULT_TIME = 3.5f;
 
-    private static class MutableFloat {
-        public float value = 0.f;
-    }
-
-    private final Map<Notification, MutableFloat> notifications = new HashMap<>();
-
-    public record Notification(String title, String message, NotificationType type, float time) {
-    }
+    // Repeated warnings may supply a fresh callback every tick.
+    private record Key(String title, String message, NotificationType type) {}
+    private record Notice(List<RecoverableAction> actions, float expires) {}
+    private final Map<Key, Notice> notifications = new LinkedHashMap<>();
+    private float elapsed;
 
     public void add(String title, String message, NotificationType type) {
-        add(new Notification(title, message, type, DEFAULT_TIME));
+        add(title, message, type, List.of());
     }
 
-    public void add(Notification notification) {
-        notifications.put(notification, new MutableFloat());
+    public void add(String title, String message, NotificationType type, List<RecoverableAction> actions) {
+        notifications.put(new Key(title, message, type), new Notice(List.copyOf(actions), elapsed + DEFAULT_TIME));
     }
 
-    private final List<Notification> deleteQueue = new ArrayList<>();
+    static RecoverableAction buttons(List<RecoverableAction> actions) {
+        RecoverableAction selected = null;
+        int index = 0;
+        for (var action : actions) {
+            ImGui.pushID(index++);
+            if (ImGui.button(action.caption())) selected = action;
+            ImGui.popID();
+        }
+        return selected;
+    }
+
+    public void clearActions() {
+        notifications.values().removeIf(notice -> !notice.actions.isEmpty());
+    }
 
     public void update(float deltaTime) {
+        elapsed += deltaTime;
+        notifications.values().removeIf(notice -> notice.expires <= elapsed);
         if (notifications.isEmpty()) return;
 
-        var notificationCounter = 1;
-        var screenWidth = Gdx.graphics.getWidth();
-        var screenHeight = Gdx.graphics.getHeight();
-
-        var windowWidth = 300;
-        var windowHeight = 100;
-
-        for (var entry : notifications.entrySet()) {
+        RecoverableAction selected = null;
+        float bottom = Gdx.graphics.getHeight() - 15;
+        var iterator = notifications.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
             var notification = entry.getKey();
-            var timer = entry.getValue();
-            timer.value += deltaTime;
-            if (timer.value >= notification.time) deleteQueue.add(notification);
-
-            // render notification
-            ImGui.setNextWindowPos(
-                    screenWidth - (windowWidth + 15),
-                    screenHeight - (((windowHeight + 5) * notificationCounter) + 15),
-                    ImGuiCond.Appearing,
-                    0.f, 0.f);
-
-            ImGui.setNextWindowSize(windowWidth, windowHeight);
-            var flags = ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoMove;
-            ImGui.begin(notification.title, flags);
+            var actions = entry.getValue().actions;
+            ImGui.setNextWindowPos(Gdx.graphics.getWidth() - 15, bottom, ImGuiCond.Always, 1, 1);
+            ImGui.setNextWindowSize(300, 0);
+            int flags = ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration
+                    | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoFocusOnAppearing;
+            if (actions.isEmpty()) flags |= ImGuiWindowFlags.NoInputs;
+            ImGui.begin("##notification" + notification.hashCode(), flags);
             ImGui.separatorText(notification.title);
             ImGui.pushStyleColor(
                     ImGuiCol.Text,
-                    Utils.notificationTypeToColor(notification.type)
+                    UiUtils.notificationTypeToColor(notification.type)
             );
             ImGui.textWrapped(notification.message);
             ImGui.popStyleColor();
+            var clicked = buttons(actions);
+            bottom -= ImGui.getWindowHeight() + 5;
             ImGui.end();
-
-            ++notificationCounter;
+            if (clicked != null) {
+                selected = clicked;
+                iterator.remove();
+            }
         }
-
-        if (!deleteQueue.isEmpty()) {
-            deleteQueue.forEach(notifications::remove);
-            deleteQueue.clear();
-        }
+        // Actions may enqueue another notification.
+        if (selected != null) selected.runSafe();
     }
 }

@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
 import com.mixfa.freq_wars.internal.logic.moving.MovingSystem;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 
@@ -23,8 +24,8 @@ public final class NavigationBenchmark {
         map.initialize(12345);
         var context = new LogicContextSystem();
         engine.addSystem(context);
-        engine.addSystem(new EnemySystem(entities, null, map, context));
-        engine.addSystem(new MovingSystem(map));
+        engine.addSystem(new EnemySystem(entities, map, context));
+        engine.addSystem(new MovingSystem(map, new WorldSpatialIndex(engine)));
         var random = new Random(19);
         int spacing = dispersedGoals ? 6 : 1;
         int offset = 64 - spacing * 5;

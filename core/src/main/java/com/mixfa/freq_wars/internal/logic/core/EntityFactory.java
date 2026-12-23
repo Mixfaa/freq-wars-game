@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.core;
 
+import com.mixfa.freq_wars.internal.logic.events.LogComponent;
 import com.badlogic.ashley.core.Entity;
 
 /** Entity IDs belong to one simulation and are restored with its save. */
@@ -15,7 +16,7 @@ public final class EntityFactory {
     }
 
     private Entity create(int flags) {
-        var entity = new Entity();
+        var entity = new Entity().add(new LogComponent());
         entity.flags = Flags.setId(flags, ++sequence);
         return entity;
     }

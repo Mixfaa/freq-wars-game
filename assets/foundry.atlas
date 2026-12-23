@@ -157,7 +157,7 @@ processor
   bounds: 384, 128, 32, 32
 router
   bounds: 416, 128, 32, 32
-task-storage
+regional-hub
   bounds: 448, 128, 32, 32
 database
   bounds: 480, 128, 32, 32
@@ -187,3 +187,17 @@ spawn
   bounds: 352, 160, 32, 32
 pixel
   bounds: 384, 160, 32, 32
+sword
+  bounds: 416, 160, 32, 32
+
+outpost.png
+size: 768, 448
+filter: Nearest, Nearest
+outpost
+  bounds: 0, 0, 768, 448
+
+textures/ninja.png
+size: 256, 256
+filter: Linear, Linear
+ninja
+  bounds: 0, 0, 256, 256

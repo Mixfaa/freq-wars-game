@@ -1,25 +1,60 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.ashley.core.Entity;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.mixfa.freq_wars.internal.logic.ui.contextmenu.RenderableMenu;
+import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import com.mixfa.freq_wars.api.enumeration.*;
-import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.network.PacketHandlerWrapper;
-import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.task.component.TaskComponent;
-import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
+import imgui.flag.ImGuiCond;
+import imgui.flag.ImGuiHoveredFlags;
 import imgui.extension.implot.ImPlot;
 import imgui.type.ImString;
 
-import java.util.function.Function;
 
-public class NetworkEditManipulationMenu {
+public class NetworkEditManipulationMenu implements RenderableMenu {
+    public static final class ConfigureButton {
+        private int hoveredId;
+        private int lastFrame = -2;
+        private boolean opened;
+
+        public NetworkEditManipulationMenu render(SystemsContainer sc, Entity entity, String label, boolean available, RenderableMenu current) {
+            boolean clicked = ImGui.button(label);
+            if (!ImGui.isItemHovered() && !clicked) return null;
+
+            int frame = ImGui.getFrameCount();
+            if (hoveredId != entity.flags || lastFrame < frame - 1) {
+                hoveredId = entity.flags;
+                opened = false;
+            }
+            lastFrame = frame;
+            if (!available) {
+                if (current instanceof NetworkEditManipulationMenu preview && preview.entity == entity) {
+                    preview.lastHover = ImGui.getTime();
+                    if (clicked) preview.floating = false;
+                }
+                return null;
+            }
+            if (!clicked && (opened || !ImGui.isItemHovered(ImGuiHoveredFlags.DelayShort))) return null;
+            opened = true;
+            var preview = new NetworkEditManipulationMenu(sc, entity);
+            preview.floating = !clicked;
+            preview.lastHover = ImGui.getTime();
+            return preview;
+        }
+    }
+
+    private boolean floating;
+    private double lastHover;
     private final SystemsContainer sc;
     private final Entity entity;
 
@@ -28,10 +63,9 @@ public class NetworkEditManipulationMenu {
 
     private final MinerComponent minerComponent;
     private final ResourceProcessorComponent resourceProcessorComponent;
-    private final TaskComponent taskComponent;
 
     private static final ProcessingModule[] availableModules = ProcessingModule.values();
-    private static final ResourceConvertion[] convertions = ResourceConvertion.values();
+    private static final ResourceConversion[] conversions = ResourceConversion.values();
 
     private final AvgCounter backpressureAvgCounter = new AvgCounter();
 
@@ -47,27 +81,25 @@ public class NetworkEditManipulationMenu {
         this.nameComponent = NameComponent.mapper.get(entity);
         this.minerComponent = MinerComponent.mapper.get(entity);
         this.resourceProcessorComponent = ResourceProcessorComponent.mapper.get(entity);
-        this.taskComponent = TaskComponent.mapper.get(entity);
     }
 
     private void renderPacketHandlerMenu() {
         var packetHandlers = structureComponent.structControl.packetHandlers();
+        ImGui.textWrapped("Handlers run from top to bottom. Drag a name to change priority. The first handler that processes a packet wins.");
 
         if (ImGui.button("Add new"))
             ImGui.openPopup("add new packet handler");
 
-        if (ImGui.beginPopupContextItem("add new packet handler")) {
+        if (ImGui.beginPopup("add new packet handler")) {
             ImGui.separatorText("Select packet handler creator");
 
             var packetHandlerCreators = sc.options().getPacketHandlerCreators();
 
-            for (var creatorOption : packetHandlerCreators) {
-                if (ImGui.selectable(creatorOption.text())) {
-                    var creator = (Function<StructureControl, PacketHandler>) creatorOption.creator();
-
-                    var handler = creator.apply(structureComponent.structControl);
+            for (var creatorOption : packetHandlerCreators.entrySet()) {
+                if (ImGui.selectable(creatorOption.getKey())) {
+                    var handler = creatorOption.getValue().apply(structureComponent.structControl);
                     structureComponent.structControl.addPacketHandler(handler);
-                    sc.notificationDisplay().add("Packet handler added", "Packet handler added: " + handler, NotificationType.INFO);
+                    sc.notificationDisplay().add("Packet handler added", "Packet handler added: " + creatorOption.getKey(), NotificationType.INFO);
                 }
             }
 
@@ -78,7 +110,7 @@ public class NetworkEditManipulationMenu {
         for (int i = 0; i < packetHandlers.length; i++) {
             var packetHandler = packetHandlers[i];
 
-            var handlerName = packetHandler.packetHandler.toString().intern();
+            var handlerName = DefaultImpl.displayName(packetHandler.packetHandler);
             ImGui.pushID(i);
             ImGui.textLink(handlerName);
             ImGui.popID();
@@ -86,8 +118,6 @@ public class NetworkEditManipulationMenu {
             if (ImGui.isItemActive() && !ImGui.isItemHovered()) {
                 int n_next = i + (ImGui.getMouseDragDelta(0).y < 0.0f ? -1 : 1);
                 if (n_next >= 0 && n_next < packetHandlers.length) {
-                    packetHandlers[i] = packetHandlers[n_next];
-
                     packetHandlers[i] = packetHandlers[n_next];
                     packetHandlers[n_next] = packetHandler;
                     ImGui.resetMouseDragDelta();
@@ -140,13 +170,14 @@ public class NetworkEditManipulationMenu {
                 sc.errorDisplay().displayError(e);
             }
         }
+        if (ImGui.isItemHovered()) ImGui.setTooltip(ProductionTreeTable.amounts(StructurePrice.STRUCTURE_UPDATE.getCosts()));
 
         ImGui.text("AVG Backpressure: ");
         ImGui.sameLine();
         ImGui.text(String.valueOf(backpressureAvgCounter.accept(sc.networkModel().backpressure(entity))));
 
         if (ImGui.treeNode("Inventory")) {
-            Utils.renderImGuiResourceTable("Structure resources", structureComponent.resources.entrySet());
+            UiUtils.renderImGuiResourceTable("Structure resources", structureComponent.resources.entrySet());
             ImGui.treePop();
         }
 
@@ -158,7 +189,7 @@ public class NetworkEditManipulationMenu {
         ImGui.sameLine();
         ImGui.text(minerComponent.level.name());
         ImGui.sameLine();
-        ImGui.text(" extraction rate: ");
+        ImGui.text(" base rate: ");
         ImGui.sameLine();
         ImGui.text(String.valueOf(minerComponent.level.extractionRate));
 
@@ -170,6 +201,7 @@ public class NetworkEditManipulationMenu {
                 sc.errorDisplay().displayError(e);
             }
         }
+        if (ImGui.isItemHovered()) ImGui.setTooltip(ProductionTreeTable.amounts(StructurePrice.MINER_UPGRADE.getCosts()));
     }
 
     private void renderProcessorMenu() {
@@ -189,10 +221,17 @@ public class NetworkEditManipulationMenu {
                 sc.errorDisplay().displayError(e);
             }
         }
+        if (ImGui.isItemHovered()) ImGui.setTooltip(ProductionTreeTable.amounts(StructurePrice.PROCESSOR_UPGRADE.getCosts()));
 
         if (ImGui.treeNode("Install module")) {
+            ImGui.textUnformatted(ProductionTreeTable.amounts(StructurePrice.INSTALL_MODULE.getCosts()));
             if (ImGui.beginCombo("Module", resourceProcessorComponent.processingModule.name())) {
-                for (ProcessingModule availableModule : availableModules)
+                for (ProcessingModule availableModule : availableModules) {
+                    var tech = Technology.required(availableModule);
+                    if (!resourceProcessorComponent.research.unlocked(tech)) {
+                        ImGui.textDisabled(availableModule.name() + " / Research " + tech.title);
+                        continue;
+                    }
                     if (ImGui.selectable(availableModule.name(), availableModule == resourceProcessorComponent.processingModule)) {
                         try {
                             sc.resourceProcessingSystem().installModule(entity, availableModule);
@@ -200,33 +239,41 @@ public class NetworkEditManipulationMenu {
                             sc.errorDisplay().displayError(ex);
                         }
                     }
+                }
                 ImGui.endCombo();
             }
             ImGui.treePop();
         }
-        if (ImGui.treeNode("Set convertion")) {
+        if (ImGui.treeNode("Set conversion")) {
 
-            var currentConvertion = resourceProcessorComponent.resourceConvertion();
-            var currentConvertionName = currentConvertion == null ? "empty" : currentConvertion.name();
-            if (ImGui.beginCombo("Convertion", currentConvertionName)) {
-                for (var convertion : convertions) {
-                    var requiredModuleInstalled = convertion.requiredModule() == resourceProcessorComponent.processingModule;
+            var currentConversion = resourceProcessorComponent.resourceConversion();
+            var currentConversionName = currentConversion == null ? "empty" : currentConversion.name();
+            if (ImGui.beginCombo("Conversion", currentConversionName)) {
+                for (var conversion : conversions) {
+                    var tech = Technology.required(conversion);
+                    if (!resourceProcessorComponent.research.unlocked(tech)) {
+                        ImGui.textDisabled(conversion.name() + " / Research " + tech.title);
+                        continue;
+                    }
+                    var requiredModuleInstalled = conversion.requiredModule() == resourceProcessorComponent.processingModule;
                     ImGui.textColored(requiredModuleInstalled ? 0xFF00FF00 : 0xFF0000FF, requiredModuleInstalled ? "[+]" : "[-]");
                     ImGui.sameLine();
-                    if (ImGui.selectable(convertion.name(), convertion == resourceProcessorComponent.resourceConvertion())) {
+                    if (ImGui.selectable(conversion.name(), conversion == resourceProcessorComponent.resourceConversion())) {
                         try {
-                            resourceProcessorComponent.setResourceConversion(convertion);
+                            resourceProcessorComponent.setResourceConversion(conversion);
                         } catch (Exception ex) {
                             sc.errorDisplay().displayError(ex);
                         }
                     }
+                    if (ImGui.isItemHovered()) ImGui.setTooltip(conversion.description());
                 }
                 ImGui.endCombo();
             }
 
-            if (currentConvertion != null) {
-                Utils.renderImGuiResourceTableAndPerSecond("Convertion inputs", resourceProcessorComponent.conversionInputs.entrySet(), resourceProcessorComponent.timer.tickDuration());
-                Utils.renderImGuiResourceTableAndPerSecond("Convertion outputs", resourceProcessorComponent.conversionOutputs.entrySet(), resourceProcessorComponent.timer.tickDuration());
+            if (currentConversion != null) {
+                ImGui.textWrapped(currentConversion.description());
+                UiUtils.renderImGuiResourceTableAndPerSecond("Conversion inputs", resourceProcessorComponent.conversionInputs.entrySet(), resourceProcessorComponent.timer.tickDuration());
+                UiUtils.renderImGuiResourceTableAndPerSecond("Conversion outputs", resourceProcessorComponent.conversionOutputs.entrySet(), resourceProcessorComponent.timer.tickDuration());
             }
             ImGui.treePop();
         }
@@ -250,25 +297,44 @@ public class NetworkEditManipulationMenu {
     }
 
     private static String tabItemNameByType(StructureType type) {
-        return type.name();
-    }
-
-    private void renderTaskMenu() {
-        ImGui.separatorText("Task:");
-        Utils.renderImGuiResourceTable("Task target", taskComponent.task.entrySet());
-        Utils.renderImGuiResourceTable("Task progress", taskComponent.progress.entrySet());
+        return StructureIcons.icon(type) + " " + type.name();
     }
 
     private void renderCopyPasteBuffer() {
         sc.clipboard().renderMenu();
     }
 
-    public void render() {
-        if (ImGui.beginPopupModal("Manipulate node")) {
+    @Override
+    public boolean render() {
+        boolean close = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        float screenWidth = ImGui.getIO().getDisplaySizeX();
+        float screenHeight = ImGui.getIO().getDisplaySizeY();
+        float width = Math.min(780, screenWidth - 30);
+        float height = Math.min(600, screenHeight - 30);
+        if (floating) {
+            float mouseX = ImGui.getMousePosX();
+            float x = mouseX + width + 12 <= screenWidth ? mouseX + 12 : Math.max(0, mouseX - width - 12);
+            float y = Math.clamp(ImGui.getMousePosY() - 45, 0, screenHeight - height);
+            ImGui.setNextWindowPos(x, y, ImGuiCond.Appearing);
+        } else UiUtils.setNextWindowPosCenter();
+        ImGui.setNextWindowSize(width, height, ImGuiCond.Appearing);
+        if (ImGui.begin("Configure node###node-settings-" + structureComponent.structControl.id())) {
+            if (floating && ImGui.isWindowHovered(ImGuiHoveredFlags.RootAndChildWindows)) {
+                lastHover = ImGui.getTime();
+                if (ImGui.isMouseClicked(0)) floating = false;
+            }
+            if (ImGui.button("Done")) close = true;
+            ImGui.sameLine();
+            ImGui.textUnformatted(StructureIcons.name(structureComponent.structControl));
 
             if (ImGui.beginTabBar("Menus")) {
-                if (ImGui.beginTabItem("Shared")) {
+                if (ImGui.beginTabItem("Settings")) {
                     renderSharedMenu();
+                    ImGui.endTabItem();
+                }
+
+                if (ImGui.beginTabItem("Log")) {
+                    UiUtils.renderLog(entity);
                     ImGui.endTabItem();
                 }
 
@@ -277,11 +343,11 @@ public class NetworkEditManipulationMenu {
                     ImGui.endTabItem();
                 }
 
-                if (ImGui.beginTabItem(tabItemNameByType(structureComponent.type))) {
+                if ((minerComponent != null || resourceProcessorComponent != null)
+                        && ImGui.beginTabItem(tabItemNameByType(structureComponent.type))) {
                     switch (structureComponent.type) {
                         case MINER -> renderMinerMenu();
                         case PROCESSOR -> renderProcessorMenu();
-                        case TASK_STORAGE -> renderTaskMenu();
                     }
 
                     ImGui.endTabItem();
@@ -294,8 +360,8 @@ public class NetworkEditManipulationMenu {
 
                 ImGui.endTabBar();
             }
-
-            ImGui.endPopup();
         }
+        ImGui.end();
+        return close || (floating && ImGui.getTime() - lastHover > 0.35);
     }
 }

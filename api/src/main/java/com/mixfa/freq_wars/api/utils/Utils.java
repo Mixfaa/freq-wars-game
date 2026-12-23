@@ -12,7 +12,6 @@ public final class Utils {
         return values[values.length - 1];
     }
 
-
     public static boolean arrayNotContains(int[] array, int value) {
         return !arrayContains(array, value);
     }

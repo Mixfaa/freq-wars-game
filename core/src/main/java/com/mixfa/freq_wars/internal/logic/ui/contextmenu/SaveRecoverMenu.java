@@ -1,9 +1,10 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
+import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
-import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImInt;
@@ -63,7 +64,7 @@ public class SaveRecoverMenu implements RenderableMenu {
     private boolean renderSaveMenu() {
         boolean closeMenu = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         if (closeMenu) return true;
-        Utils.setNextWindowPosCenter();
+        UiUtils.setNextWindowPosCenter();
 
         ImGui.begin("Save game", ImGuiWindowFlags.AlwaysAutoResize);
         try {
@@ -91,7 +92,7 @@ public class SaveRecoverMenu implements RenderableMenu {
     private boolean renderLoadMenu() {
         boolean closeMenu = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         if (closeMenu) return true;
-        Utils.setNextWindowPosCenter();
+        UiUtils.setNextWindowPosCenter();
 
         ImGui.begin("Load game", ImGuiWindowFlags.AlwaysAutoResize);
         try {

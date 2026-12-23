@@ -10,6 +10,7 @@ import java.util.Random;
 /** Repeatable local comparison, including the rebuild. Timing is deliberately outside CI assertions. */
 public final class SpatialBenchmark {
     private final SpatialIndex index = new SpatialIndex();
+    private final SpatialQuery candidates = new SpatialQuery();
     private final Entity[] targets;
     private final PositionComponent[] queries = new PositionComponent[256];
 
@@ -28,9 +29,9 @@ public final class SpatialBenchmark {
         }
         int hits = 0;
         for (var center : queries) {
-            int size = indexed ? index.query(center.x, center.y, radius, ordered) : targets.length;
+            int size = indexed ? index.query(center.x, center.y, radius, ordered, candidates).size() : targets.length;
             for (int i = 0; i < size; i++) {
-                var entity = indexed ? index.candidate(i) : targets[i];
+                var entity = indexed ? candidates.get(i) : targets[i];
                 if (Utils.distance(center, PositionComponent.mapper.get(entity)) <= radius) hits++;
             }
         }

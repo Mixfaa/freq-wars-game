@@ -66,15 +66,8 @@ public class WorldGenerator {
                         float amountNoise = (oreAmountNoise.GetNoise(x, y) + 1) / 2f;
                         float amount = 0.5f + (amountNoise * 1.5f); // Количество от 0.5 до 2
 
-                        type = switch (effectiveValue) {
-                            case float v when v > 0.9f ->
-                                    WorldMapTile.oreDeposit(ResourceType.SEALED_IDENTITIES, amount);
-                            case float v when v > 0.82f -> WorldMapTile.oreDeposit(ResourceType.CRYPTO_HASH, amount);
-                            case float v when v > 0.73f ->
-                                    WorldMapTile.oreDeposit(ResourceType.EXECUTABLE_CODE, amount);
-                            case float v when v > 0.64f -> WorldMapTile.oreDeposit(ResourceType.RAW_TRAFFIC, amount);
-                            default -> WorldMapTile.oreDeposit(ResourceType.HARDWARE_SCRAP, amount);
-                        };
+                        type = WorldMapTile.oreDeposit(effectiveValue > 0.71f
+                                ? ResourceType.RAW_TRAFFIC : ResourceType.HARDWARE_SCRAP, amount);
                     }
 
                 } else {
@@ -90,6 +83,31 @@ public class WorldGenerator {
 
                 worldMap[x][y] = type;
             }
+
+        if (width == GameConstants.WORLD_WIDTH && height == GameConstants.WORLD_HEIGHT) {
+            // Guarantee a starter line and walkable roads from the core to each outpost.
+            worldMap[centerX][centerY] = WorldMapTile.empty();
+            worldMap[centerX - 4][centerY] = WorldMapTile.oreDeposit(ResourceType.HARDWARE_SCRAP, 1);
+            worldMap[centerX + 4][centerY] = WorldMapTile.oreDeposit(ResourceType.RAW_TRAFFIC, 1);
+            for (var district : District.values()) {
+                int x = centerX, y = centerY;
+                while (x != district.x || y != district.y) {
+                    x += Integer.signum(district.x - x);
+                    y += Integer.signum(district.y - y);
+                    if (worldMap[x][y].isObstacle()) worldMap[x][y] = WorldMapTile.empty();
+                }
+                for (int dx = -District.RADIUS; dx <= District.RADIUS; dx++)
+                    for (int dy = -District.RADIUS; dy <= District.RADIUS; dy++) {
+                        int distance = Math.max(Math.abs(dx), Math.abs(dy));
+                        int tx = x + dx, ty = y + dy;
+                        if (distance <= 2) worldMap[tx][ty] = WorldMapTile.empty();
+                        else if (distance == 3 || oreNoise.GetNoise(tx, ty) > 0.35f)
+                            worldMap[tx][ty] = WorldMapTile.oreDeposit(district.ore,
+                                    2f + oreAmountNoise.GetNoise(tx, ty) * 0.5f);
+                    }
+            }
+            availableSpawnersPos.removeIf(pos -> District.at(pos[0], pos[1]) != null);
+        }
 
         var navigation = new NavigationGrid(worldMap);
         int center = navigation.tile(centerX, centerY);

@@ -1,155 +1,156 @@
 buildscript {
-    repositories {
-        mavenCentral()
-        gradlePluginPortal()
-        mavenLocal()
-        google()
-        maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
-    }
-    dependencies {
+  repositories {
+    mavenCentral()
+    gradlePluginPortal()
+    mavenLocal()
+    google()
+    maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
+  }
+  dependencies {
 
-    }
+  }
 }
 
 allprojects {
-    apply plugin: 'eclipse'
-    apply plugin: 'idea'
+  apply plugin: 'eclipse'
+  apply plugin: 'idea'
 
-    // This allows you to "Build and run using IntelliJ IDEA", an option in IDEA's Settings.
-    idea {
-        module {
-            outputDir = file('build/classes/java/main')
-            testOutputDir = file('build/classes/java/test')
-        }
+  // This allows you to "Build and run using IntelliJ IDEA", an option in IDEA's Settings.
+  idea {
+    module {
+      outputDir = file('build/classes/java/main')
+      testOutputDir = file('build/classes/java/test')
     }
+  }
 }
 
 configure(subprojects) {
-    apply plugin: 'java-library'
-    java.toolchain.languageVersion = JavaLanguageVersion.of(27)
+  apply plugin: 'java-library'
+  java.toolchain.languageVersion = JavaLanguageVersion.of(28)
 
-    // From https://lyze.dev/2021/04/29/libGDX-Internal-Assets-List/
-    // The article can be helpful when using assets.txt in your project.
-    tasks.register('generateAssetList') {
-        inputs.dir("${project.rootDir}/assets/")
-        // projectFolder/assets
-        File assetsFolder = new File("${project.rootDir}/assets/")
-        // projectFolder/assets/assets.txt
-        File assetsFile = new File(assetsFolder, "assets.txt")
-        // delete that file in case we've already created it
-        assetsFile.delete()
+  // From https://lyze.dev/2021/04/29/libGDX-Internal-Assets-List/
+  // The article can be helpful when using assets.txt in your project.
+  tasks.register('generateAssetList') {
+    inputs.dir("${project.rootDir}/assets/")
+    // projectFolder/assets
+    File assetsFolder = new File("${project.rootDir}/assets/")
+    // projectFolder/assets/assets.txt
+    File assetsFile = new File(assetsFolder, "assets.txt")
+    // delete that file in case we've already created it
+    assetsFile.delete()
 
-        // iterate through all files inside that folder
-        // convert it to a relative path
-        // and append it to the file assets.txt
-        fileTree(assetsFolder).collect { assetsFolder.relativePath(it) }.sort().each {
-            assetsFile.append(it + "\n")
-        }
+    // iterate through all files inside that folder
+    // convert it to a relative path
+    // and append it to the file assets.txt
+    fileTree(assetsFolder).collect { assetsFolder.relativePath(it) }.sort().each {
+      assetsFile.append(it + "\n")
     }
-    processResources.dependsOn 'generateAssetList'
-    if (project.name != 'api') {
-        tasks.named('generateAssetList') {
-            dependsOn ':copyApiForPlayers'
-        }
+  }
+  processResources.dependsOn 'generateAssetList'
+  if (project.name != 'api') {
+    tasks.named('generateAssetList') {
+      dependsOn ':copyApiForPlayers'
     }
+  }
 
-    compileJava {
-        options.incremental = true
-        options.compilerArgs += ['--enable-preview', '-parameters']
-    }
+  compileJava {
+    options.incremental = true
+    options.compilerArgs += ['--enable-preview', '-parameters']
+  }
 }
 
 subprojects {
-    version = "$projectVersion"
-    ext.appName = 'freq-wars'
+  version = "$projectVersion"
+  ext.appName = 'freq-wars'
 
-    repositories {
-        mavenCentral()
-        // You may want to remove the following line if you have errors downloading dependencies.
-        mavenLocal()
-        maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
-        maven { url = 'https://jitpack.io' }
-    }
+  repositories {
+    mavenCentral()
+    // You may want to remove the following line if you have errors downloading dependencies.
+    mavenLocal()
+    maven { url = 'https://central.sonatype.com/repository/maven-snapshots/' }
+    maven { url = 'https://jitpack.io' }
+  }
 
 }
 
 project(":api") {
-    dependencies {
-        implementation("com.carrotsearch:hppc:0.10.0")
-        implementation("org.apache.commons:commons-collections4:4.5.0")
-        implementation("org.apache.commons:commons-lang3:3.20.0")
-        compileOnly("org.projectlombok:lombok:1.18.48")
-        annotationProcessor("org.projectlombok:lombok:1.18.48")
+  dependencies {
+    implementation("com.carrotsearch:hppc:0.10.0")
+    implementation("org.apache.commons:commons-collections4:4.5.0")
+    implementation("org.apache.commons:commons-lang3:3.20.0")
+    compileOnly("org.projectlombok:lombok:1.18.48")
+    annotationProcessor("org.projectlombok:lombok:1.18.48")
 
-        testCompileOnly("org.projectlombok:lombok:1.18.48")
-        testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
-    }
+    testCompileOnly("org.projectlombok:lombok:1.18.48")
+    testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
+  }
 }
 
 project(":core") {
-    dependencies {
-        implementation project(":api")
+  dependencies {
+    implementation project(":api")
 
-        implementation("net.bytebuddy:byte-buddy:1.18.12")
-        implementation("net.bytebuddy:byte-buddy-agent:1.18.12")
+    implementation("net.bytebuddy:byte-buddy:1.18.12")
+    implementation("net.bytebuddy:byte-buddy-agent:1.18.12")
 
-        implementation("com.github.javafaker:javafaker:1.0.2")
+    implementation("com.github.javafaker:javafaker:1.0.2")
 
-        implementation "io.github.spair:imgui-java-app:$imguiVersion"
+    implementation("com.google.guava:guava:33.8.0-jre")
+    implementation "io.github.spair:imgui-java-app:$imguiVersion"
 
-        compileOnly("org.projectlombok:lombok:1.18.48")
-        annotationProcessor("org.projectlombok:lombok:1.18.48")
+    compileOnly("org.projectlombok:lombok:1.18.48")
+    annotationProcessor("org.projectlombok:lombok:1.18.48")
 
-        testCompileOnly("org.projectlombok:lombok:1.18.48")
-        testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
+    testCompileOnly("org.projectlombok:lombok:1.18.48")
+    testAnnotationProcessor("org.projectlombok:lombok:1.18.48")
 
-        implementation("org.apache.commons:commons-collections4:4.5.0")
-        implementation("org.apache.commons:commons-lang3:3.20.0")
+    implementation("org.apache.commons:commons-collections4:4.5.0")
+    implementation("org.apache.commons:commons-lang3:3.20.0")
 
-        implementation("com.carrotsearch:hppc:0.10.0")
-        implementation("io.javalin:javalin:7.2.2")
-        implementation("org.slf4j:slf4j-simple:2.0.17")
+    implementation("com.carrotsearch:hppc:0.10.0")
+    implementation("io.javalin:javalin:7.2.2")
+    implementation("org.slf4j:slf4j-simple:2.0.17")
 
-        implementation("com.esotericsoftware:kryo:5.6.2")
-    }
+    implementation("com.esotericsoftware:kryo:5.6.2")
+  }
 }
 
 project(":lwjgl3") {
-    dependencies {
-        implementation project(":core")
+  dependencies {
+    implementation project(":core")
 
-        implementation platform("org.lwjgl:lwjgl-bom:$lwjgl3Version")
+    implementation platform("org.lwjgl:lwjgl-bom:$lwjgl3Version")
 
-        ['', '-opengl', '-glfw'].each {
-            implementation "org.lwjgl:lwjgl$it:$lwjgl3Version"
-            implementation "org.lwjgl:lwjgl$it::natives-windows"
-        }
-
-        implementation "io.github.spair:imgui-java-binding:$imguiVersion"
-        implementation "io.github.spair:imgui-java-lwjgl3:$imguiVersion"
-
-        implementation "io.github.spair:imgui-java-natives-windows:$imguiVersion"
-
+    ['', '-opengl', '-glfw'].each {
+      implementation "org.lwjgl:lwjgl$it:$lwjgl3Version"
+      implementation "org.lwjgl:lwjgl$it::natives-windows"
     }
 
-    // ДОБАВЛЕНО: Передаем флаг JVM при запуске игры через Gradle
-    tasks.withType(JavaExec).configureEach {
-        jvmArgs += ['--enable-preview']
-    }
+    implementation "io.github.spair:imgui-java-binding:$imguiVersion"
+    implementation "io.github.spair:imgui-java-lwjgl3:$imguiVersion"
+
+    implementation "io.github.spair:imgui-java-natives-windows:$imguiVersion"
+
+  }
+
+  // ДОБАВЛЕНО: Передаем флаг JVM при запуске игры через Gradle
+  tasks.withType(JavaExec).configureEach {
+    jvmArgs += ['--enable-preview']
+  }
 }
 
 tasks.register('copyApiForPlayers', Copy) {
-    // 1. Указываем, что сначала нужно собрать jar в модуле api
-    dependsOn ':api:jar'
+  // 1. Указываем, что сначала нужно собрать jar в модуле api
+  dependsOn ':api:jar'
 
-    // 2. Берем результат сборки
-    from project(':api').tasks.named('jar').flatMap { it.archiveFile }
+  // 2. Берем результат сборки
+  from project(':api').tasks.named('jar').flatMap { it.archiveFile }
 
-    // 3. Кладем в папку assets твоего проекта
-    into "${project.rootDir}/assets/player-env/"
+  // 3. Кладем в папку assets твоего проекта
+  into "${project.rootDir}/assets/player-env/"
 
-    // 4. Переименовываем для красоты
-    rename { 'game-api.jar' }
+  // 4. Переименовываем для красоты
+  rename { 'game-api.jar' }
 }
 
 eclipse.project.name = 'freq-wars' + '-parent'

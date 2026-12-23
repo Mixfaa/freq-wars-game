@@ -7,6 +7,8 @@ import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.spatial.SpatialIndex;
+import com.mixfa.freq_wars.internal.logic.spatial.SpatialQuery;
+import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 
 /** Compute steering before any positions change, so iteration order cannot move a neighbor early. */
 final class Separation {
@@ -14,29 +16,26 @@ final class Separation {
     // Below 1 so repulsion alone cannot cancel progress toward the next waypoint.
     private static final float MAX_FORCE = 0.65f;
     private static final double GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-    private final SpatialIndex air = new SpatialIndex(1);
-    private final SpatialIndex ground = new SpatialIndex(1);
+    private final WorldSpatialIndex spatial;
+    private final SpatialQuery neighbors = new SpatialQuery();
+
+    Separation(WorldSpatialIndex spatial) {
+        this.spatial = spatial;
+    }
 
     void update(ImmutableArray<Entity> movers) {
-        air.clear();
-        ground.clear();
-        for (int i = 0; i < movers.size(); i++) {
-            Entity entity = movers.get(i);
-            (MovableComponent.mapper.get(entity).isFlying ? air : ground).add(entity);
-        }
+        spatial.refreshMovers(movers);
         for (int i = 0; i < movers.size(); i++) {
             Entity entity = movers.get(i);
             var motion = MovableComponent.mapper.get(entity);
-            steer(entity, motion, motion.isFlying ? air : ground, i);
+            steer(entity, motion, spatial.movers(motion.isFlying), i);
         }
     }
 
     private void steer(Entity entity, MovableComponent motion, SpatialIndex index, int ordinal) {
         var p = PositionComponent.mapper.get(entity);
         float x = 0, y = 0;
-        int count = index.sampleNeighbors(p.x, p.y, SPACING);
-        for (int i = 0; i < count; i++) {
-            Entity other = index.candidate(i);
+        for (Entity other : index.sampleNeighbors(p.x, p.y, SPACING, neighbors)) {
             if (other == entity) continue;
             var q = PositionComponent.mapper.get(other);
             float dx = p.x - q.x;

@@ -8,8 +8,8 @@ import java.util.Arrays;
 
 /**
  * Single-threaded point index in world coordinates. Rebuild at the start of a
- * query phase so movement and Ashley family changes are visible. Candidate
- * indices are valid until the next query. Callers apply exact range checks.
+ * query phase so movement and Ashley family changes are visible. Callers own
+ * their query results and apply exact range checks.
  */
 public final class SpatialIndex {
     private final int cellWidth;
@@ -24,10 +24,8 @@ public final class SpatialIndex {
     private final int[] counts;
     private Entity[] entities = new Entity[DIRECT_LIMIT];
     private int[] next = new int[DIRECT_LIMIT];
-    private int[] matches = new int[DIRECT_LIMIT];
     private int size;
     private boolean indexed;
-    private boolean direct;
 
     public SpatialIndex() {
         this(4);
@@ -43,17 +41,16 @@ public final class SpatialIndex {
         counts = new int[heads.length];
     }
 
-    public void clear() {
+    void clear() {
         Arrays.fill(entities, 0, size, null);
         size = 0;
         indexed = false;
     }
 
-    public void add(Entity entity) {
+    void add(Entity entity) {
         if (size == entities.length) {
             entities = Arrays.copyOf(entities, size * 2);
             next = new int[entities.length];
-            matches = new int[entities.length];
         }
         entities[size++] = entity;
         indexed = false;
@@ -80,18 +77,22 @@ public final class SpatialIndex {
         indexed = true;
     }
 
-    public int query(float x, float y, float radius, boolean preserveOrder) {
-        return collect(x, y, radius, preserveOrder, Integer.MAX_VALUE);
+    public SpatialQuery query(float x, float y, float radius, boolean preserveOrder, SpatialQuery result) {
+        return collect(x, y, radius, preserveOrder, Integer.MAX_VALUE, result);
     }
 
-    /** Approximate neighborhood for steering only. Bound work even at a crowded spawn. */
-    public int sampleNeighbors(float x, float y, float radius) {
-        return collect(x, y, radius, false, 8);
+    /**
+     * Approximate neighborhood for steering only. Bound work even at a crowded spawn.
+     */
+    public SpatialQuery sampleNeighbors(float x, float y, float radius, SpatialQuery result) {
+        return collect(x, y, radius, false, 8, result);
     }
 
-    private int collect(float x, float y, float radius, boolean preserveOrder, int perCell) {
-        direct = size <= DIRECT_LIMIT;
-        if (direct) return size;
+    private SpatialQuery collect(float x, float y, float radius, boolean preserveOrder, int perCell, SpatialQuery result) {
+        if (size <= DIRECT_LIMIT) {
+            result.reset(entities, size, true);
+            return result;
+        }
         if (!indexed) build();
 
         int left = column(x - radius);
@@ -106,24 +107,20 @@ public final class SpatialIndex {
                 for (int c = left; c <= right; c++)
                     candidates += counts[r * columns + c];
                 if (candidates > size / ORDERED_SCAN_DIVISOR) {
-                    direct = true;
-                    return size;
+                    result.reset(entities, size, true);
+                    return result;
                 }
             }
         }
-        int count = 0;
+        result.reset(entities, size, false);
         for (int r = bottom; r <= top; r++) {
             for (int c = left; c <= right; c++) {
                 int remaining = perCell;
                 for (int link = heads[r * columns + c]; link != 0 && remaining-- > 0; link = next[link - 1])
-                    matches[count++] = link - 1;
+                    result.addMatch(link - 1);
             }
         }
-        if (preserveOrder) Arrays.sort(matches, 0, count);
-        return count;
-    }
-
-    public Entity candidate(int index) {
-        return entities[direct ? index : matches[index]];
+        if (preserveOrder) result.sortMatches();
+        return result;
     }
 }

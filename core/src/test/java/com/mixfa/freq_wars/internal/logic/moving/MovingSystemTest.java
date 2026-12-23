@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent;
 import com.mixfa.freq_wars.internal.logic.moving.component.VelocityComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ class MovingSystemTest {
     MovingSystemTest() {
         for (var column : tiles) Arrays.fill(column, WorldMapTile.empty());
         map.getWorldMapComponent().init(tiles, 1);
-        engine.addSystem(new MovingSystem(map));
+        engine.addSystem(new MovingSystem(map, new WorldSpatialIndex(engine)));
     }
 
     private Entity mover(boolean flying, float speed, float x, float y) {

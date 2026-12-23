@@ -5,11 +5,11 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntityListener;
 import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
+import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 
-import java.util.HashSet;
 
 public class QolSystem extends LogicEntitySystem implements EntityListener {
     public QolSystem() {
@@ -30,8 +30,11 @@ public class QolSystem extends LogicEntitySystem implements EntityListener {
         var structCmp = StructureComponent.mapper.get(entity);
 
         var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(entity);
-        if (resourceConsumerCmp != null)
-            structCmp.structControl.data().add(new NetworkStructData.ResourceData("Resource Consumer data", new HashSet<>(resourceConsumerCmp.resources.keySet())));
+        if (resourceConsumerCmp != null) {
+            var inputs = new NetworkStructData.ResourceData("Requested supplies", resourceConsumerCmp.resources.keySet());
+            structCmp.structControl.data().add(inputs);
+            DefaultImpl.addSupplySettings(structCmp.structControl);
+        }
 
         var controlUnitCmp = ControlUnitComponent.mapper.get(entity);
         if (controlUnitCmp != null)

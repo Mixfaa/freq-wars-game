@@ -5,6 +5,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.structure.District;
+import com.mixfa.freq_wars.internal.logic.structure.component.OutpostComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 
 import java.util.EnumMap;
@@ -16,7 +18,7 @@ final class MapRenderer {
     private final OrthographicCamera camera;
     private final SpriteBatch batch;
     private final TextureRegion[] floors, cliffs;
-    private final TextureRegion spawn;
+    private final TextureRegion spawn, pixel;
     private final EnumMap<ResourceType, TextureRegion[]> veins = new EnumMap<>(ResourceType.class);
 
     MapRenderer(MapSystem map, OrthographicCamera camera, SpriteBatch batch, AtlasManagerSystem atlas) {
@@ -26,6 +28,7 @@ final class MapRenderer {
         floors = variants(atlas, "floor", 16);
         cliffs = variants(atlas, "cliff", 16);
         spawn = atlas.findRegion("spawn");
+        pixel = atlas.findRegion("pixel");
         for (ResourceType type : ResourceType.values())
             if (atlas.findRegion(type.name() + "0") != null)
                 veins.put(type, variants(atlas, type.name(), 8));
@@ -70,7 +73,7 @@ final class MapRenderer {
                     int hash = (x * 73856093 ^ y * 19349663 ^ seed) * 0x9e3779b9;
                     batch.draw(floors[hash >>> 28], px, py);
                     if (tile instanceof WorldMapTile.OreDeposit ore) {
-                        var variants = veins.getOrDefault(ore.oreType.uninfected(), veins.get(ResourceType.HARDWARE_SCRAP));
+                        var variants = veins.getOrDefault(ore.oreType, veins.get(ResourceType.HARDWARE_SCRAP));
                         int density = ore.amountSpeedMultiplier < 1 ? 0 : 4;
                         batch.draw(variants[density + ((hash >>> 16) & 3)], px, py);
                     } else if (tile.isEnemySpawner()) {
@@ -78,7 +81,23 @@ final class MapRenderer {
                     }
                 }
             }
+            // Short dashes keep the edge visible across both cliffs and ore.
+            for (var district : District.values()) {
+                int x = district.x - District.RADIUS, y = district.y - District.RADIUS;
+                int side = District.RADIUS * 2 + 1;
+                if (x >= endX || y >= endY || x + side < startX || y + side < startY) continue;
+                if (OutpostComponent.online(map.getEngine(), district)) batch.setColor(.34f, 1, .53f, .85f);
+                else batch.setColor(1, .75f, .39f, .85f);
+                for (int i = 0; i < side; i++) {
+                    int px = (x + i) * TILE_WIDTH + 5, py = (y + i) * TILE_HEIGHT + 5;
+                    batch.draw(pixel, px, y * TILE_HEIGHT, TILE_WIDTH - 10, 2);
+                    batch.draw(pixel, px, (y + side) * TILE_HEIGHT - 2, TILE_WIDTH - 10, 2);
+                    batch.draw(pixel, x * TILE_WIDTH, py, 2, TILE_HEIGHT - 10);
+                    batch.draw(pixel, (x + side) * TILE_WIDTH - 2, py, 2, TILE_HEIGHT - 10);
+                }
+            }
         } finally {
+            batch.setColor(1, 1, 1, 1);
             batch.end();
         }
     }

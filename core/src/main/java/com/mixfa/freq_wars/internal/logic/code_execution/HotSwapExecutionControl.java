@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.code_execution;
 
+import jdk.jshell.JShell;
 import jdk.jshell.execution.LocalExecutionControl;
 import jdk.jshell.spi.ExecutionControl;
 import jdk.jshell.spi.ExecutionControlProvider;
@@ -52,6 +53,18 @@ public class HotSwapExecutionControl extends LocalExecutionControl {
 
     public static class Provider implements ExecutionControlProvider {
         private HotSwapExecutionControl control;
+
+        public JShell openShell() {
+            String classpath = System.getProperty("java.class.path");
+            var shell = JShell.builder()
+                    .executionEngine(this, defaultParameters())
+                    .remoteVMOptions("--class-path", classpath, "--enable-preview")
+                    .compilerOptions("--class-path", classpath, "--release",
+                            System.getProperty("java.specification.version"), "--enable-preview")
+                    .build();
+            shell.addToClasspath(classpath);
+            return shell;
+        }
 
         ClassLoader snippetLoader() {
             return Objects.requireNonNull(control.snippetLoader, "No JShell snippet loaded");

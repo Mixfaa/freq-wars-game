@@ -1,7 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.resource;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.enumeration.ResourceConvertion;
+import com.mixfa.freq_wars.api.enumeration.ResourceConversion;
 import com.mixfa.freq_wars.api.control.processor.ResourceProcessingUnit;
 
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitImpl;
@@ -17,17 +17,17 @@ public class ResourceProcessingUnitImpl extends ControlUnitImpl implements Resou
     }
 
     @Override
-    public ResourceConvertion getConversion() {
-        return component.resourceConvertion();
+    public ResourceConversion getConversion() {
+        return component.resourceConversion();
     }
 
     @Override
-    public void setConversion(ResourceConvertion resourceConvertion) {
+    public void setConversion(ResourceConversion resourceConvertion) {
         component.setResourceConversion(resourceConvertion);
     }
 
     @Override
     public boolean isWorking() {
-        return component.timer.isActive();
+        return isEnabled() && component.timer.isActive();
     }
 }

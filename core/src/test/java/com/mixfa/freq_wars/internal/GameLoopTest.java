@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.moving.MovingSystem;
 import com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,7 +44,7 @@ class GameLoopTest {
     @ParameterizedTest
     @ValueSource(ints = {30, 60, 144})
     void movementAndTicksAreIndependentOfFrameRate(int fps) {
-        engine.addSystem(new MovingSystem(new MapSystem()));
+        engine.addSystem(new MovingSystem(new MapSystem(), new WorldSpatialIndex(engine)));
         var position = PositionComponent.entity(0, 0);
         var flight = new MovableComponent(60, true);
         flight.setTarget(1000, 0);
@@ -64,6 +65,34 @@ class GameLoopTest {
         loop.frame(5, true);
         loop.frame(STEP / 2, false);
         assertEquals(List.of(0, 0, 1), renderedTicks);
+    }
+
+    @Test
+    void frozenWorldAcceptsEditsAndStaysFrozenAfterClosingMenu() {
+        var pause = new PauseState();
+        pause.toggleFreeze();
+        assertFalse(pause.menuOpen());
+        var structure = new Entity();
+        var editingLoop = new GameLoop(engine, () -> {
+            if (!pause.menuOpen()) {
+                if (engine.getEntities().size() == 0) engine.addEntity(structure);
+                else structure.add(PositionComponent.entity(2, 3));
+            }
+        }, e -> fail(e));
+
+        editingLoop.frame(5, pause.paused());
+        assertSame(structure, engine.getEntities().first());
+        pause.toggleMenu();
+        editingLoop.frame(5, pause.paused());
+        assertNull(PositionComponent.mapper.get(structure));
+        pause.toggleMenu();
+        editingLoop.frame(5, pause.paused());
+        assertNotNull(PositionComponent.mapper.get(structure));
+        assertEquals(0, ticks);
+
+        pause.toggleFreeze();
+        loop.frame(STEP, pause.paused());
+        assertEquals(1, ticks);
     }
 
     @Test

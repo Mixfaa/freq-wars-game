@@ -80,32 +80,6 @@ public final class NameGenerator {
     }
 
 
-    public NameComponent fakeTaskName() {
-        String[] systems = {
-                "Data Sink", "Analytics Engine", "Neural Core",
-                "Archive", "Mainframe", "Cluster", "Synthesizer",
-                "Processing Vault", "Training Node", "Compute Facility"
-        };
-        String system = systems[faker.number().numberBetween(0, systems.length)];
-
-        String prefix;
-        if (faker.bool().bool()) {
-            prefix = faker.hacker().abbreviation().toUpperCase();
-        } else {
-            String[] taskPrefixes = {"PROJECT", "TASK", "OP", "CYPHER", "LOGIC", "NEXUS", "DEEP", "SYNAPSE"};
-            prefix = taskPrefixes[faker.number().numberBetween(0, taskPrefixes.length)];
-        }
-
-        // Идентификатор задачи или требуемый объем данных в Терабайтах/Петабайтах
-        if (faker.bool().bool()) {
-            int code = faker.number().numberBetween(100, 999);
-            return new NameComponent(String.format("%s-%s #%d", prefix, system, code));
-        } else {
-            int targetDataTb = faker.number().numberBetween(1, 50) * 10;
-            return new NameComponent(String.format("%s-%s [%d TB]", prefix, system, targetDataTb));
-        }
-    }
-
     public NameComponent fakeProcessorName() {
         String star = faker.space().constellation();
         String[] suffixes = {"Mainframe", "Core", "Node", "Cluster"};

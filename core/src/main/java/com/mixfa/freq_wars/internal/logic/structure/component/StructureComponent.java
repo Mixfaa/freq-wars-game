@@ -25,6 +25,7 @@ public class StructureComponent implements Component {
     public final Structure impl;
 
     public float nodeLastSendTime;
+    public transient boolean sentThisTick;
     public final Queue<TransferRequest> transferRequestQueue = new ArrayDeque<>();
 
     public StructureComponent(

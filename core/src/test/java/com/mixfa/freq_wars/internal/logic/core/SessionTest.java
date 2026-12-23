@@ -7,7 +7,7 @@ import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.utils.Splitter;
 import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
-import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
+import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
@@ -19,8 +19,11 @@ import com.mixfa.freq_wars.internal.logic.code_execution.HotSwapExecutionControl
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.serialization.serializer.TokenSerializer;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
-import jdk.jshell.JShell;
+import jdk.jshell.Snippet;
+
 import org.junit.jupiter.api.Test;
+
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -112,12 +115,15 @@ class SessionTest {
     @Test
     void localShellInheritsCurrentSessionEvenAfterReplacement() {
         var provider = new HotSwapExecutionControl.Provider();
-        try (var shell = JShell.builder().executionEngine(provider, provider.defaultParameters()).build()) {
+        try (var shell = provider.openShell()) {
             for (int i = 0; i < 2; i++) {
                 var logger = new WebSocketLoggerImpl();
                 GameCtx.initialize(null, logger);
                 var result = shell.eval("System.identityHashCode(com.mixfa.freq_wars.api.core.GameCtx.logger())");
-                assertEquals(String.valueOf(System.identityHashCode(logger)), result.getFirst().value());
+                var event = result.getFirst();
+                assertEquals(Snippet.Status.VALID, event.status(), () -> shell.diagnostics(event.snippet())
+                        .map(diagnostic -> diagnostic.getMessage(null)).collect(Collectors.joining("\n")));
+                assertEquals(String.valueOf(System.identityHashCode(logger)), event.value());
             }
         } finally {
             GameCtx.clear();

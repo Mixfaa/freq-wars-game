@@ -35,7 +35,7 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
 
         output.writeInt(ports.size());
         for (Entity port : ports)
-            output.writeInt(Flags.extractId(port.flags));
+            output.writeInt(Flags.hasFlag(port.flags, Flags.CLOUD_STORAGE) ? 0 : Flags.extractId(port.flags));
 
         var handlers = object.packetHandlers();
         output.writeInt(handlers.length);
@@ -64,7 +64,7 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         var entities = new Entity[size];
         for (int i = 0; i < size; i++) {
             var id = input.readInt();
-            entities[i] = serializationSupport.findById(id);
+            entities[i] = serializationSupport.resolvePort(id);
         }
 
         var handlersSize = input.readInt();

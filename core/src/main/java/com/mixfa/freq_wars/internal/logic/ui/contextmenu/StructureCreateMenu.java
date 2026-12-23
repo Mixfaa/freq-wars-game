@@ -1,76 +1,71 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
+import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+
 import com.badlogic.gdx.Gdx;
+import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
 import com.badlogic.gdx.Input;
-import com.mixfa.freq_wars.api.StructureCreators;
-import com.mixfa.freq_wars.api.core.Structure;
-import com.mixfa.freq_wars.internal.logic.ui.StructureImplOptions;
+import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions.Option;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
-import com.mixfa.freq_wars.internal.utils.Utils;
+import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 public class StructureCreateMenu implements RenderableMenu {
     private final SystemsContainer sc;
     private final int x;
     private final int y;
-    private final StructureImplOptions.Type type;
-    private final List<StructureImplOptions.DefaultImplOption> availiableImpls;
+    private final StructureType type;
+    private final List<Option<Runnable>> availableImpls;
     private int implIndex = 0;
 
-    public StructureCreateMenu(SystemsContainer sc, int x, int y, StructureImplOptions.Type type) {
+    public StructureCreateMenu(SystemsContainer sc, int x, int y, StructureType type) {
         this.sc = sc;
         this.x = x;
         this.y = y;
         this.type = type;
 
-        this.availiableImpls = new ArrayList<>(sc.options().getDefaultImplementations().getOrDefault(type, Set.of()));
+        this.availableImpls = sc.options().buildOptions(type, sc.game(), x, y);
     }
 
     @Override
     public boolean render() {
-        if (availiableImpls.isEmpty())
+        if (availableImpls.isEmpty())
             return true;
         boolean close = false;
 
-        implIndex = Utils.handleContextMenuKeys(implIndex, availiableImpls.size());
+        implIndex = UiUtils.handleContextMenuKeys(implIndex, availableImpls.size());
         if (implIndex == -1)
             return true;
 
-        Utils.setNextWindowPosCenter();
+        UiUtils.setNextWindowPosCenter();
         ImGui.begin("Structure creator menu", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
 
+        var definition = StructureDefinition.of(type);
+        ImGui.separatorText(definition.icon + " " + definition.label + "  /  " + x + ", " + y);
+        var supplies = ResourceConsumerComponent.operatingInputs.get(definition.structure);
+        if (supplies != null) {
+            ImGui.text("Operating supplies every 2 seconds");
+            ImGui.text(ProductionTreeTable.amounts(supplies));
+        }
+        if (definition == StructureDefinition.CPU)
+            ImGui.text("Choose a recipe after construction to set inputs.");
+        ImGui.separatorText("Behavior");
         int i = 0;
-        for (var availiableImpl : availiableImpls) {
-            ImGui.selectable(availiableImpl.text(), implIndex == i);
+        for (var availableImpl : availableImpls) {
+            if (ImGui.selectable(availableImpl.text(), implIndex == i)) {
+                implIndex = i;
+                close = true;
+            }
             ++i;
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+        if (close || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
             close = true;
             try {
-                var creator = availiableImpls.get(implIndex).creator();
-                switch (type) {
-                    case MINER -> sc.game().deployMiner(x, y,
-                            (StructureCreators.SimpleStructure<? extends Structure>) creator);
-                    case PROCESSOR -> sc.game().deployProcessor(x, y,
-                            (StructureCreators.Processor<? extends Structure>) creator);
-                    case STRUCTURE -> sc.game().deployStructure(x, y,
-                            (StructureCreators.SimpleStructure<? extends Structure>) creator);
-                    case TRANSMITTER ->
-                            sc.game().deployTransmitter(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
-                    case JAMMER ->
-                            sc.game().deployJammer(x, y, (StructureCreators.Jammer<? extends Structure>) creator);
-                    case HEALER ->
-                            sc.game().deployHealer(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
-                    case RADAR ->
-                            sc.game().deployRadar(x, y, (StructureCreators.Radar<? extends Structure>) creator);
-                    case PORTABLE_JAMMER ->
-                            sc.game().deployPortableJammer(x, y, (StructureCreators.SimpleStructure<? extends Structure>) creator);
-                }
+                availableImpls.get(implIndex).action().run();
             } catch (Exception e) {
                 sc.errorDisplay().displayError(e);
                 e.printStackTrace();

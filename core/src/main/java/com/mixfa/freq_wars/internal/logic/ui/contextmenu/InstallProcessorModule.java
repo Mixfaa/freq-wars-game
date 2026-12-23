@@ -1,5 +1,9 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
+import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+
+import com.mixfa.freq_wars.api.enumeration.Technology;
+import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -7,7 +11,6 @@ import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
-import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 
@@ -28,23 +31,31 @@ public class InstallProcessorModule implements RenderableMenu {
 
     @Override
     public boolean render() {
-        selectedOption = Utils.handleContextMenuKeys(selectedOption, values.length);
+        selectedOption = UiUtils.handleContextMenuKeys(selectedOption, values.length);
         if (selectedOption == -1)
             return true;
 
-
-        Utils.setNextWindowPosCenter();
+        UiUtils.setNextWindowPosCenter();
         ImGui.begin("Install processor module", ImGuiWindowFlags.AlwaysAutoResize);
 
         for (int i = 0; i < values.length; i++) {
             var value = values[i];
 
-            ImGui.selectable(value.name(), selectedOption == i);
+            if (ImGui.selectable(value.name(), selectedOption == i)) selectedOption = i;
         }
 
+        var processor = ResourceProcessorComponent.mapper.get(entity);
+        var required = Technology.required(values[selectedOption]);
+        boolean unlocked = processor.research.unlocked(required);
+        if (!unlocked) ImGui.textUnformatted("Requires research   " + required.title);
+        ImGui.textUnformatted(ProductionTreeTable.amounts(StructurePrice.INSTALL_MODULE.getCosts()));
+        ImGui.beginDisabled(!unlocked);
+        boolean confirm = ImGui.button("Install") || Gdx.input.isKeyJustPressed(Input.Keys.ENTER);
+        ImGui.endDisabled();
+        confirm &= unlocked;
         ImGui.end();
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+        if (confirm) {
             if (selectedOption < 0 || selectedOption >= values.length)
                 return true;
 

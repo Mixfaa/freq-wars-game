@@ -1,10 +1,11 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
+import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.mixfa.freq_wars.api.core.Game;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
-import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 
@@ -38,25 +39,27 @@ public class UpgradeStructureMenu implements RenderableMenu {
 
     @Override
     public boolean render() {
-        selectedTypeId = Utils.handleContextMenuKeys(selectedTypeId, updateTypeValues.length);
+        selectedTypeId = UiUtils.handleContextMenuKeys(selectedTypeId, updateTypeValues.length);
         if (selectedTypeId == -1)
             return true;
 
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-            game.upgradeStructure(x, y, selectedTypeId >= 0 && selectedTypeId < updateTypeValues.length ? updateTypeValues[selectedTypeId].price : null);
-            return true;
-        }
-
-        Utils.setNextWindowPosCenter();
+        UiUtils.setNextWindowPosCenter();
         ImGui.begin("Select preferred upgrade type", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
 
         for (int i = 0; i < updateTypeValues.length; i++) {
             var updateType = updateTypeValues[i];
-            ImGui.selectable(updateType.name(), i == selectedTypeId);
+            if (ImGui.selectable(updateType.name(), i == selectedTypeId)) selectedTypeId = i;
         }
 
+        var price = updateTypeValues[selectedTypeId].price;
+        ImGui.textUnformatted(ProductionTreeTable.amounts((price == null ? StructurePrice.STRUCTURE_UPDATE : price).getCosts()));
+        boolean confirm = ImGui.button("Upgrade") || Gdx.input.isKeyJustPressed(Input.Keys.ENTER);
         ImGui.end();
+
+        if (confirm) {
+            game.upgradeStructure(x, y, selectedTypeId >= 0 && selectedTypeId < updateTypeValues.length ? updateTypeValues[selectedTypeId].price : null);
+            return true;
+        }
 
         return false;
     }
