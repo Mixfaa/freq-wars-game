@@ -226,9 +226,9 @@
     "semantic_hash": "fa9ec459428ca6257f67879ddc71a98c"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/impls/DefaultImpl.java": {
-    "mtime": 1798141525.673,
-    "seen": 1798141659.6662936,
-    "ast_hash": "dbc52826af58068fd3c0fb07b561e854",
+    "mtime": 1798145826.646,
+    "seen": 1798146023.8930678,
+    "ast_hash": "4aeae3e6542773762325dbadf513704f",
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/logic/BiFunctionToConsumer.java": {
@@ -2023,9 +2023,9 @@
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/model/PacketRoutingPredicate.java": {
-    "mtime": 1798139203.466,
-    "seen": 1798141659.666301,
-    "ast_hash": "45f07cfee168235d6fdd3743aff5169f",
+    "mtime": 1798145985.392,
+    "seen": 1798146023.8930748,
+    "ast_hash": "b8256af1e4c07b98f71d2414a661d6ca",
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/network/RoutingTargetSelector.java": {
@@ -2035,9 +2035,15 @@
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/nsdata/RoutingSettings.java": {
-    "mtime": 1798139522.629,
-    "seen": 1798141659.6663146,
-    "ast_hash": "97e9fd121cf70a65cfb119a01bd62f74",
+    "mtime": 1798145984.479,
+    "seen": 1798146023.8930864,
+    "ast_hash": "db406e60c26cae374922dbc547947bd0",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/enumeration/RoutingType.java": {
+    "mtime": 1798145985.399,
+    "seen": 1798146023.8930643,
+    "ast_hash": "c6db94c2a810469832b49191f4f5d4ea",
     "semantic_hash": ""
   },
   "vscode-plugin/freq-wars-console/package-lock.json": {
