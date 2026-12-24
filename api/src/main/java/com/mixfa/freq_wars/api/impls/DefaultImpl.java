@@ -9,9 +9,9 @@ import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.enumeration.RoutingType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
-import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
 import com.mixfa.freq_wars.api.network.PacketHandler;
@@ -368,7 +368,7 @@ public final class DefaultImpl {
             var router = gameCtx.networkRouter();
             var routingSettings = routingData.getRoutingSettings();
             var routingType = routingSettings.routingTypeFor(packet, structureControl);
-            if (routingType == PacketRoutingPredicate.RoutingType.ROUTE_ALL || routingType == PacketRoutingPredicate.RoutingType.ROUTE_FIRST) {
+            if (routingType == RoutingType.ROUTE_ALL || routingType == RoutingType.ROUTE_FIRST) {
                 var selector = RoutingTargetSelector.any(routingSettings.targetSelectors());
 
                 List<RoutedNetworkPacket<NetworkPacket>> routedPackets = switch (routingType) {

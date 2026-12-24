@@ -13,6 +13,17 @@ import java.util.function.Consumer;
 @Slf4j
 public class WebSocketLoggerImpl implements Logger {
     private final List<WsLogConsumer> logConsumers = new CopyOnWriteArrayList<>();
+    private volatile Consumer<String> scriptOutput;
+
+    public void withScriptOutput(Consumer<String> output, Runnable run) {
+        // JShell may call the game logger from its execution thread.
+        scriptOutput = output;
+        try {
+            run.run();
+        } finally {
+            scriptOutput = null;
+        }
+    }
 
     @Override
     public void logException(Exception e) {
@@ -24,6 +35,8 @@ public class WebSocketLoggerImpl implements Logger {
     @Override
     public void println(Object msg) {
         var text = msg == null ? "null" : msg.toString();
+        var output = scriptOutput;
+        if (output != null) output.accept(text);
         System.out.println("Logger: " + text);
         for (var consumer : logConsumers) {
             try {

@@ -62,6 +62,7 @@ public class UIRenderingSystem {
     private final PowerSystem power;
     private final OpeningGuide guide;
     private final ProductionPanel production;
+    private final ScriptEditor scriptEditor;
 
     public int selectionTileX() {
         return selectionX;
@@ -76,6 +77,7 @@ public class UIRenderingSystem {
     }
 
     public void dispose() {
+        scriptEditor.dispose();
         tacticalMap.dispose();
     }
 
@@ -357,16 +359,17 @@ public class UIRenderingSystem {
         production = new ProductionPanel(sc);
         tacticalMap = new TacticalMap(sc);
         transferPopup = new TransferPopup(sc);
+        scriptEditor = new ScriptEditor(sc.codeExecutionSystem());
         camera.zoom = .75f;
         focus(GameConstants.WORLD_WIDTH / 2, GameConstants.WORLD_HEIGHT / 2);
     }
 
     public boolean cameraLocked() {
-        return pause.menuOpen() || contextMenu.isOpened();
+        return pause.menuOpen() || isControlProcessingPaused();
     }
 
     public boolean isControlProcessingPaused() {
-        return contextMenu.isOpened();
+        return contextMenu.isOpened() || scriptEditor.isOpen();
     }
 
     private final Vector3 tempCoordinatesVector = new Vector3();
@@ -385,6 +388,10 @@ public class UIRenderingSystem {
             focus(GameConstants.WORLD_WIDTH / 2, GameConstants.WORLD_HEIGHT / 2);
         }
         boolean interactive = !cameraLocked();
+        if (interactive && !ImGui.getIO().getWantCaptureKeyboard() && Gdx.input.isKeyJustPressed(Input.Keys.F4)) {
+            scriptEditor.open();
+            interactive = false;
+        }
         tacticalMap.render(this, interactive);
         if (interactive && !ImGui.getIO().getWantCaptureKeyboard()) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.I))
@@ -437,7 +444,7 @@ public class UIRenderingSystem {
         float maxY = screenHeight - tempWorldMinVector.y;
 
         try {
-            if (!pause.menuOpen()) contextMenu.update(maxX, maxY);
+            if (!pause.menuOpen() && !scriptEditor.isOpen()) contextMenu.update(maxX, maxY);
         } catch (GameException e) {
             sc.errorDisplay().displayError(e);
         }
@@ -462,6 +469,9 @@ public class UIRenderingSystem {
             contextMenu.renderableMenu = () -> production.render(this);
         ImGui.sameLine();
         production.controls(interactive);
+        ImGui.beginDisabled(!interactive || contextMenu.isOpened());
+        if (ImGui.button("Scripts [F4]")) scriptEditor.open();
+        ImGui.endDisabled();
         ImGui.separator();
         var guideMenu = guide.render(this, interactive && !contextMenu.isOpened());
         if (guideMenu != null) contextMenu.renderableMenu = guideMenu;
@@ -473,6 +483,7 @@ public class UIRenderingSystem {
 
         ImGui.end();
         transferPopup.render(interactive && !cameraLocked());
+        scriptEditor.render();
     }
 
     private final NetworkEditManipulationMenu.ConfigureButton configureButton = new NetworkEditManipulationMenu.ConfigureButton();

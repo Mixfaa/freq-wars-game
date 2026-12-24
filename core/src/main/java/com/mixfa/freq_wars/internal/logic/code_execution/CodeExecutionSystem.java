@@ -7,6 +7,7 @@ import io.javalin.Javalin;
 import io.javalin.config.JavalinConfig;
 import io.javalin.plugin.bundled.CorsPluginConfig;
 import jdk.jshell.JShell;
+import jdk.jshell.SourceCodeAnalysis;
 import jdk.jshell.Snippet;
 import jdk.jshell.SnippetEvent;
 import jdk.jshell.TypeDeclSnippet;
@@ -196,8 +197,6 @@ public class CodeExecutionSystem {
 
         record HoverRequest(String code, Position position) {
         }
-        record HoverResult(String signature, String doc) {
-        }
 
         config.routes.post("/hover", ctx -> {
             var req = ctx.bodyAsClass(HoverRequest.class);
@@ -213,12 +212,7 @@ public class CodeExecutionSystem {
 
             pos += req.position.column - 1;
 
-            var docs = jShell.sourceCodeAnalysis().documentation(req.code, pos, true);
-            var results = docs.stream()
-                    .map(d -> new HoverResult(d.signature(), d.javadoc()))
-                    .toList();
-
-            ctx.json(results);
+            ctx.json(documentation(req.code, pos));
         });
     }
 
@@ -260,6 +254,36 @@ public class CodeExecutionSystem {
         evaluate(jShell, code, this::handleEval, webSocketLogger::println);
     }
 
+    public synchronized void runCode(String code, Consumer<String> output) {
+        webSocketLogger.withScriptOutput(output, () -> runCode(code));
+    }
+
+    public record Completions(int anchor, List<String> suggestions) {}
+    public record ElementDocumentation(String signature, String doc) {}
+
+    public synchronized Completions complete(String code, int cursor) {
+        return complete(jShell.sourceCodeAnalysis(), code, cursor);
+    }
+
+    public synchronized List<ElementDocumentation> documentation(String code, int position) {
+        return jShell.sourceCodeAnalysis().documentation(code, position, true).stream()
+                .map(doc -> new ElementDocumentation(doc.signature(), doc.javadoc()))
+                .toList();
+    }
+
+    static Completions complete(SourceCodeAnalysis analysis, String code, int cursor) {
+        int[] anchor = {cursor};
+        var candidates = analysis.completionSuggestions(code, cursor, anchor);
+        var suggestions = candidates.stream()
+                .sorted(Comparator.comparing(SourceCodeAnalysis.Suggestion::matchesType).reversed())
+                .map(SourceCodeAnalysis.Suggestion::continuation)
+                .filter(text -> !text.startsWith("$JShell$"))
+                .distinct()
+                .limit(40)
+                .toList();
+        return new Completions(anchor[0], suggestions);
+    }
+
     static void evaluate(JShell shell, String code, Consumer<List<SnippetEvent>> events, Consumer<String> errors) {
         while (!code.isBlank()) {
             var completion = shell.sourceCodeAnalysis().analyzeCompletion(code);
@@ -274,6 +298,8 @@ public class CodeExecutionSystem {
 
     public void dispose() {
         server.stop();
-        jShell.close();
+        synchronized (this) {
+            jShell.close();
+        }
     }
 }

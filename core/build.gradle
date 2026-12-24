@@ -20,6 +20,16 @@ jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
+def scriptApiSources = tasks.register('scriptApiSources', Zip) {
+  archiveFileName = 'game-api-sources.zip'
+  destinationDirectory = layout.buildDirectory.dir('script-api')
+  from project(':api').file('src/main/java')
+  include '**/*.java'
+}
+processResources {
+  from(scriptApiSources.flatMap { it.archiveFile })
+}
+
 compileTestJava.options.compilerArgs += '--enable-preview'
 test {
   useJUnitPlatform()
