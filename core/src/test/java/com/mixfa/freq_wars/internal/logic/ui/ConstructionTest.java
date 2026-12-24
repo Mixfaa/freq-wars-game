@@ -3,10 +3,10 @@ package com.mixfa.freq_wars.internal.logic.ui;
 import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
 
 import com.mixfa.freq_wars.api.enumeration.Technology;
-import com.mixfa.freq_wars.internal.logic.objectives.Objective;
 import org.junit.jupiter.api.Test;
 
 import static com.mixfa.freq_wars.api.enumeration.ResourceType.*;
+import static com.mixfa.freq_wars.internal.logic.objectives.Objectives.requiredStock;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ConstructionTest {
@@ -26,13 +26,11 @@ class ConstructionTest {
 
     @Test
     void guideIncludesConstructionAndOnlyUnpaidResearch() {
-        var wire = new Objective.Stock(StructureDefinition.SOLAR, WIRE, "", "");
-        var plates = new Objective.Stock(StructureDefinition.SOLAR, PLATE, "", "");
-        assertEquals(69, wire.target(0));
-        assertEquals(42, plates.target(0));
-        assertEquals(54, wire.target(5));
-        assertEquals(32, plates.target(5));
-        assertEquals(24, wire.target(Technology.SOLAR.seconds));
-        assertEquals(12, plates.target(Technology.SOLAR.seconds));
+        assertEquals(69, requiredStock(StructureDefinition.SOLAR, WIRE, 0));
+        assertEquals(42, requiredStock(StructureDefinition.SOLAR, PLATE, 0));
+        assertEquals(54, requiredStock(StructureDefinition.SOLAR, WIRE, 5));
+        assertEquals(32, requiredStock(StructureDefinition.SOLAR, PLATE, 5));
+        assertEquals(24, requiredStock(StructureDefinition.SOLAR, WIRE, Technology.SOLAR.seconds));
+        assertEquals(12, requiredStock(StructureDefinition.SOLAR, PLATE, Technology.SOLAR.seconds));
     }
 }

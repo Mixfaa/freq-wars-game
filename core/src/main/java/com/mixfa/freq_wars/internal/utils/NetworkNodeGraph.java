@@ -1,8 +1,5 @@
 package com.mixfa.freq_wars.internal.utils;
 
-import com.carrotsearch.hppc.IntArrayDeque;
-import com.carrotsearch.hppc.IntHashSet;
-import com.carrotsearch.hppc.IntStack;
 import com.mixfa.freq_wars.api.model.RoutingData;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +20,7 @@ public class NetworkNodeGraph {
         private boolean visited = false;
 
         public Node(int id) {
-            this(id, new HashSet<>());
+            this(id, new LinkedHashSet<>());
         }
 
         public void reset() {
@@ -50,6 +47,10 @@ public class NetworkNodeGraph {
     }
 
     private final Set<Node> nodes = new HashSet<>();
+
+    public void clear() {
+        nodes.clear();
+    }
 
     public boolean findBothNodes(int firstId, int secondId, BiConsumer<Node, Node> consumer) {
         Node firstNode = null;
@@ -139,37 +140,31 @@ public class NetworkNodeGraph {
     }
 
     public int[] route(Node from, int to) {
-        nodes.forEach(Node::reset);
-
-        var history = new ArrayDeque<Node>();
+        // Local search state keeps nested and subsequent searches independent.
+        var parents = new HashMap<Node, Node>();
         var queue = new ArrayDeque<Node>();
+        parents.put(from, null);
         queue.addLast(from);
 
         while (!queue.isEmpty()) {
-            var node = queue.removeLast();
+            var node = queue.removeFirst();
             if (node.id == to) {
-                history.addLast(node);
-                return history.stream().mapToInt(Node::id).toArray();
+                var path = new ArrayDeque<Node>();
+                for (var hop = node; hop != null; hop = parents.get(hop)) path.addFirst(hop);
+                return path.stream().mapToInt(Node::id).toArray();
             }
-            node.visited = true;
-
-            var added = false;
             for (var connection : node.connections) {
-                if (connection.visited) continue;
+                if (parents.containsKey(connection)) continue;
+                parents.put(connection, node);
                 queue.addLast(connection);
-                added = true;
             }
-
-            if (added)
-                history.addLast(node);
-            else if (!history.isEmpty())
-                queue.addLast(history.removeLast());
         }
 
         return new int[]{};
     }
 
     public Optional<RoutingData> route(int from, int to) {
+        if (from == to) return Optional.empty();
         var node1 = findNode(from);
 
         if (node1.isEmpty())

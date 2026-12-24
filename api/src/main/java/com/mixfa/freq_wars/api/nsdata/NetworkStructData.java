@@ -3,9 +3,15 @@ package com.mixfa.freq_wars.api.nsdata;
 import com.carrotsearch.hppc.IntHashSet;
 import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
+import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.api.utils.Utils;
 import com.mixfa.freq_wars.api.network.StructureControl;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.apache.commons.lang3.function.TriFunction;
 
 import java.util.HashMap;
@@ -29,8 +35,10 @@ public interface NetworkStructData {
         RESOURCE((name, tag, _) -> new ResourceData(name, tag)),
         STRING((name, tag, _) -> new StringData(name, tag)),
         CONNECTIONS((name, tag, _) -> new ConnectionSelectData(name, tag)),
-        BALANCING(BalancingData::new);
+        BALANCING(BalancingData::new),
+        ROUTING((name, tag, _) -> new RoutingData(name, tag)),;
 
+        // name, tag, structId
         public final TriFunction<String, String, Integer, NetworkStructData> creator;
     }
 
@@ -259,6 +267,31 @@ public interface NetworkStructData {
         public void updateConnections(int[] connections) {
             for (PortObjectMap<Float> value : table.values())
                 value.updateConnections(connections);
+        }
+    }
+
+    @Getter
+    @ToString
+    class RoutingData extends NetworkStructDataImpl implements NetworkStructData, Copyable<RoutingData> {
+        private final RoutingSettings routingSettings = new RoutingSettings();
+
+        public RoutingData(String name, String tag) {
+            super(name, tag);
+        }
+
+        @Override
+        public void copyTo(RoutingData dst) {
+            if (dst == this) return;
+            dst.setTag(tag());
+
+            var otherPredicates = dst.routingSettings.predicates();
+            var targetSelectors = dst.routingSettings.targetSelectors();
+
+            otherPredicates.clear();
+            targetSelectors.clear();
+
+            otherPredicates.addAll(routingSettings.predicates());
+            targetSelectors.addAll(routingSettings.targetSelectors());
         }
     }
 }

@@ -243,4 +243,11 @@ public class GameImpl implements Game {
     public NetworkRouter networkRouter() {
         return networkRouter;
     }
+
+    @Override
+    public List<StructureControl> allStructures() {
+        List<StructureControl> result = new ArrayList<>();
+        for (var node : networkModel.getNodes()) result.add(node);
+        return result;
+    }
 }

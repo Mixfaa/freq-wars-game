@@ -4,7 +4,6 @@ import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.enumeration.Technology;
-import com.mixfa.freq_wars.api.logic.Context;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.industry.PowerComponent;
@@ -45,19 +44,44 @@ class SimulationTest {
             var map = engine.getSystem(MapSystem.class);
             var relay = StructureComponent.mapper.get(map.findEntity(63, 64)).structControl;
             var target = StructureComponent.mapper.get(map.findEntity(62, 64)).structControl;
-            var context = new Context.ContextImpl(core, _ -> {}, false);
+            var structures = simulation.game.allStructures();
+            assertEquals(3, structures.size());
+            assertTrue(structures.contains(core));
+            assertTrue(structures.contains(relay));
+            assertTrue(structures.contains(target));
             var packet = new NetworkPacket() {};
             NetworkModel.connectNodes(core, relay);
             NetworkModel.connectNodes(relay, target);
-            var routed = router.routeFirst(context, packet, (node,_ )-> node == target).orElseThrow();
+            var routes = router.routeFirst(core, packet, (source, node, candidate) -> {
+                assertSame(core, source);
+                assertSame(packet, candidate);
+                return node == target;
+            });
+            assertEquals(1, routes.size());
+            var routed = routes.getFirst();
             assertSame(packet, routed.packet());
             assertArrayEquals(new int[]{core.id(), relay.id(), target.id()}, routed.routingData().route());
-            assertEquals(2, router.routeAll(context, packet,  (node,_ ) -> node != core).size());
+            // The core precedes the relay in entity order, but is farther from the target.
+            var nearest = router.routeFirst(target, packet, (source, node, _) -> {
+                assertSame(target, source);
+                assertNotSame(target, node);
+                assertEquals(1, router.routeFirst(core, packet, (_, nested, _) -> nested == target).size());
+                return true;
+            });
+            assertEquals(1, nearest.size());
+            assertEquals(relay.id(), nearest.getFirst().routingData().destination());
+            assertEquals(2, router.routeAll(core, packet, (_, node, _) -> node != core).size());
             NetworkModel.disconnectNodes(relay, target);
-            assertTrue(router.routeFirst(context, packet,  (node,_ ) -> node == target).isEmpty());
+            assertTrue(router.routeFirst(core, packet, (_, node, _) -> node == target).isEmpty());
             NetworkModel.connectNodes(relay, target);
             simulation.game.removeStructure(63, 64);
-            assertTrue(router.routeAll(context, packet,  (node,_ ) -> node == target).isEmpty());
+            assertEquals(3, structures.size());
+            var remaining = simulation.game.allStructures();
+            assertEquals(2, remaining.size());
+            assertTrue(remaining.contains(core));
+            assertTrue(remaining.contains(target));
+            assertFalse(remaining.contains(relay));
+            assertTrue(router.routeAll(core, packet, (_, node, _) -> node == target).isEmpty());
         }
     }
 

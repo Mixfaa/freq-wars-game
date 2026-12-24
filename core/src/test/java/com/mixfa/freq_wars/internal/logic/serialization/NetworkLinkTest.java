@@ -7,7 +7,6 @@ import com.esotericsoftware.kryo.util.MapReferenceResolver;
 import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
-import com.mixfa.freq_wars.api.logic.Context;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -124,8 +123,8 @@ class NetworkLinkTest {
         var miner = storage.core.ports().get(0);
         assertSame(storage.core, miner.ports().get(0));
         assertSame(map.findEntity(65, 64), miner.entity);
-        var context = new Context.ContextImpl(miner, _ -> {}, false);
-        var routed = router.routeFirst(context, new NetworkPacket() {}, (target,_) -> target == storage.core);
-        assertArrayEquals(new int[]{miner.id(), storage.core.id()}, routed.orElseThrow().routingData().route());
+        var routed = router.routeFirst(miner, new NetworkPacket() {}, (_, target, _) -> target == storage.core);
+        assertEquals(1, routed.size());
+        assertArrayEquals(new int[]{miner.id(), storage.core.id()}, routed.getFirst().routingData().route());
     }
 }

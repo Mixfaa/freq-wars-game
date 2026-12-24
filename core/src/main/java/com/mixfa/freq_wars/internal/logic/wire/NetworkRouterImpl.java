@@ -1,23 +1,22 @@
 package com.mixfa.freq_wars.internal.logic.wire;
 
-import com.badlogic.ashley.core.EntitySystem;
+import com.badlogic.ashley.core.*;
 import com.mixfa.freq_wars.api.GameException;
-import com.mixfa.freq_wars.api.logic.Context;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.network.*;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.NetworkNodeGraph;
 
 import java.util.List;
+import java.util.Comparator;
 import java.util.Optional;
-import java.util.function.BiPredicate;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
-public class NetworkRouterImpl extends EntitySystem implements NetworkRouter {
+public class NetworkRouterImpl extends EntitySystem implements NetworkRouter, EntityListener {
     private final NetworkNodeGraph nodeGraph = new NetworkNodeGraph();
     private final NetworkModel networkModel;
 
@@ -26,6 +25,31 @@ public class NetworkRouterImpl extends EntitySystem implements NetworkRouter {
         gameEvents.subscribe(GameEvent.StructureConnected.class, this::onStructureConnected);
         gameEvents.subscribe(GameEvent.StructureDisconnected.class, this::onStructureDisconnected);
         gameEvents.subscribe(GameEvent.StructureRemoved.class, this::onStructureRemoved);
+    }
+
+    @Override
+    public void addedToEngine(Engine engine) {
+        nodeGraph.clear();
+        var structures = Family.all(StructureComponent.class).get();
+        engine.addEntityListener(structures, this);
+        for (var entity : engine.getEntitiesFor(structures)) entityAdded(entity);
+    }
+
+    @Override
+    public void removedFromEngine(Engine engine) {
+        engine.removeEntityListener(this);
+    }
+
+    @Override
+    public void entityAdded(Entity entity) {
+        // Restored structures already have ports and do not emit connection events.
+        var control = StructureComponent.mapper.get(entity).structControl;
+        for (var port : control.ports()) nodeGraph.onConnected(control.id(), port.id());
+    }
+
+    @Override
+    public void entityRemoved(Entity entity) {
+        nodeGraph.onRemoved(StructureComponent.mapper.get(entity).structControl.id());
     }
 
     private void onStructureRemoved(GameEvent.StructureRemoved structureRemoved) {
@@ -40,24 +64,29 @@ public class NetworkRouterImpl extends EntitySystem implements NetworkRouter {
         nodeGraph.onConnected(structureConnected.firstId(), structureConnected.secondId());
     }
 
-    private <T extends NetworkPacket> Stream<RoutedNetworkPacket<T>> mapPackets(int structId, T packet, RoutingPredicate targetSelector) {
-        return StreamSupport.stream(networkModel.getNodes().spliterator(), false)
-            .filter(ctrl -> targetSelector.test(ctrl, packet))
-            .map(target -> nodeGraph.route(structId, target.id()))
-            .filter(Optional::isPresent)
+    private <T extends NetworkPacket> Stream<RoutedNetworkPacket<T>> mapPackets(StructureControl src, T packet, RoutingTargetSelector targetSelector) {
+        // Ashley reuses iterators. Finish the snapshot before predicates can start nested searches.
+        var nodes = StreamSupport.stream(networkModel.getNodes().spliterator(), false).toList();
+        return nodes.stream()
+            .filter(ctrl -> ctrl.id() != src.id() && targetSelector.test(src, ctrl, packet))
+            .map(target -> nodeGraph.route(src.id(), target.id()))
+            .flatMap(Optional::stream)
+            .sorted(Comparator.comparingInt(RoutingData::length))
             .map(route -> switch (packet) {
-                case ResourceToken rt -> (RoutedNetworkPacket<T>) new RoutedResourceToken(route.get(), rt);
-                default -> new RoutedNetworkPacket.Impl<>(route.get(), packet);
+                case ResourceToken rt -> (RoutedNetworkPacket<T>) new RoutedResourceToken(route, rt);
+                default -> new RoutedNetworkPacket.Impl<>(route, packet);
             });
     }
 
     @Override
-    public <T extends NetworkPacket> Optional<RoutedNetworkPacket<T>> routeFirst(int structId, T packet, RoutingPredicate targetSelector) {
-        return mapPackets(structId, packet, targetSelector).findFirst();
+    public <T extends NetworkPacket> List<RoutedNetworkPacket<T>> routeFirst(StructureControl src, T packet, RoutingTargetSelector targetSelector) {
+        return mapPackets(src, packet, targetSelector).findFirst().map(List::of).orElse(List.of());
     }
 
     @Override
-    public <T extends NetworkPacket> List<RoutedNetworkPacket<T>> routeAll(int structId, T packet, RoutingPredicate targetSelector) {
-        return mapPackets(structId, packet, targetSelector).toList();
+    public <T extends NetworkPacket> List<RoutedNetworkPacket<T>> routeAll(StructureControl src, T packet, RoutingTargetSelector targetSelector) {
+        if (packet instanceof ResourceToken)
+            throw new GameException("Split resource tokens before routing to multiple destinations");
+        return mapPackets(src, packet, targetSelector).toList();
     }
 }

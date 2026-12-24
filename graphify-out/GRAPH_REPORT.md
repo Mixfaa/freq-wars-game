@@ -1,138 +1,134 @@
 # Graph Report - freq-wars-game  (2026-12-24)
 
 ## Corpus Check
-- 298 files · ~86,666 words
+- 301 files · ~86,941 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 53 file(s) not represented in the graph (top: (none) 15, .ttf 15, .jar 4)
+- Unclassified: 54 file(s) not represented in the graph (top: (none) 15, .ttf 15, .jar 5)
 
 ## Summary
-- 2841 nodes · 8862 edges · 156 communities (81 shown, 75 thin omitted)
-- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 970 edges (avg confidence: 0.84)
+- 2864 nodes · 8843 edges · 157 communities (83 shown, 74 thin omitted)
+- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 930 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c0b3b9a6`
+- Built from commit: `5bc69771`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- ResearchSystem
-- NetworkPacket
+- DefaultImplTest
+- AtlasManagerSystem
 - UIRenderingSystem
-- DefaultImplTest.java
-- com.mixfa.freq_wars.api.enumeration.ResourceType
 - StructureControl
+- RoutingSettings.java
 - EntryPoint
 - ResourceConversion
-- com.badlogic.ashley.core.Engine
-- NetworkModel
-- .resourceCell
+- com.badlogic.ashley.core.Component
+- AscensionSystem
+- com.badlogic.ashley.core.Entity
 - StartupHelper.java
-- SpatialIndex
-- StructureDefinition.java
-- .render
-- DefaultImpl
-- NetworkRouterImpl
-- .open
-- SerializationSupport
-- ResourceToken
 - .entity
+- NetworkEditMenu.java
+- .render
+- RoutingData.java
+- ControlUnit
+- com.esotericsoftware.kryo.Kryo
+- ResourceToken
+- com.mixfa.freq_wars.api.network.StructureControl
 - StructurePrice
 - StructureDefinition
-- later/NetworkRouterImpl.java
+- PositionType
 - lombok.experimental.Accessors
-- com.esotericsoftware.kryo.Kryo
-- WorkloadProviderImpl
+- .release
+- com.badlogic.ashley.core.Engine
 - ResourceType
-- SystemsContainer
-- LogicIteratingSystem.java
-- NetworkDataEditMenuRenderer
-- wire/NetworkRouterImpl.java
+- NetworkEditManipulationMenu
+- UIRenderingSystem.java
+- ResourceProcessingSystem
 - .deploy
 - BalancingMiner
 - lombok.RequiredArgsConstructor
 - NavigationGrid
-- SimpleStructure
+- ResourceProcessingUnitImpl
+- CodeExecutionSystem.java
 - StructureType
-- CodeExecutionSystem
 - GameImpl
+- .obstacle
 - Ports
 - PortObjectMapImpl
 - GameLoopTest
 - .extractId
 - NetworkStructData
 - FastNoiseLite
-- com.mixfa.freq_wars.api.model.ResourceToken
+- com.badlogic.gdx.graphics.Color
 - Game
-- .label
-- org.jetbrains.annotations.NotNull
+- com.mixfa.freq_wars.api.enumeration.ResourceType
 - HotSwapExecutionControl.java
-- .obstacle
+- Timer
+- MovingSystemTest
 - StructureControlImpl
-- LogicContextSystem
+- RecoverableAction
 - com.mixfa.freq_wars.api.enumeration.StructurePrice
 - extension.ts
 - NetworkNodeGraphTest
-- org.junit.jupiter.api.Test
+- .entity
 - StructureImplOptions
 - com.mixfa.freq_wars.api.model.NetworkPacket
-- ControlUnit
-- .createSystems
+- .onPacketReceived
+- .render
 - StructureInfo
 - NetworkNodeGraph
 - Node
 - RollingMetric
-- PortsImpl
-- .control
+- Vector3
+- NoiseType
 - JShellNameClassResolver.java
 - CodeLoadingSystem
 - tiles.py
-- .configureWebSocket
-- .registerCreator
-- NetworkPacket
-- SaveRecoverMenu
-- .setId
+- WebSocketLoggerImpl
+- NameComponent
+- later/NetworkRouterImpl.java
+- StructureComponent
 - WorldMapTile
-- District
+- SessionTest
 - Timer
-- EnemySystem
+- EnemyType
 - Processor
-- .render
-- PlayerSystem
-- com.mixfa.freq_wars.internal.logic.events.GameEvents
+- RecoveryTest.java
+- ProductionStats
 - NetworkLinkTest
 - Vector2
 - NoiseType
 - devDependencies
-- WeaponStat
 - ResourceTokenImpl
-- .getWorldMapComponent
-- StartupHelper.java
+- MapSystem
+- RoutingTargetSelector
+- SystemsContainer
 - freq-wars-console/package.json
 - scripts
-- .updateConnections
+- NetworkRouterImpl
 - DataType
 - CellularReturnType
 - Technology
-- Lwjgl3Launcher.java
-- compilerOptions
-- EntityFactory
-- InitializableSystem
-- CloudStorageSystem
-- QolSystem
-- CyberTheme.java
-- FractalType
-- MovableComponent.java
-- StructureUpdateSystem
-- ResourceProcessingSystem
-- CellularDistanceFunction
 - MovementKeys
+- compilerOptions
+- .control
+- EntityFactory
+- .doMultiple
+- .place
+- ProcessingModule
+- Flags
+- FractalType
+- District
+- NetworkModel
+- Service
+- CellularDistanceFunction
+- .write
 - State
 - TransformType3D
-- ContextMenuTest.java
-- Vector3
+- PortsImpl
+- EnemySystem.java
 - generator-code
-- CloudStorageSystem
 - typescript-eslint
 - @vscode/test-cli
 - contributes
@@ -143,245 +139,250 @@
 - @vscode/test-electron
 - webpack
 - LinearDamageScaleFunction
-- PlayGameScreen
-- NoiseType
-- SerializationSystem
-- PositionType
-- com.badlogic.ashley.core.Entity
-- ProcessingModule
-- .icon
+- GameEngineWrapper.java
+- MovableComponent
+- .mapPackets
+- LogicIteratingSystem.java
+- Utils
+- org.junit.jupiter.api.Test
+- .runCode
 - Jammer
 - Vector2i
-- .balancingNotificationRepairsOnlyOnceAndKeepsToken
-- Utils
-- TacticalMap
+- TransferRequest
+- WebSocketLoggerImpl
+- MinerComponent.java
+- InitializableSystem.java
 - com.badlogic.gdx.graphics.OrthographicCamera
-- GameConstants.java
+- CloudStorageSystem
 
 ## God Nodes (most connected - your core abstractions)
-1. `StructureControl` - 97 edges
-2. `StructureControlImpl` - 92 edges
-3. `FastNoiseLite` - 84 edges
-4. `NetworkModel` - 71 edges
-5. `MapSystem` - 69 edges
+1. `StructureControlImpl` - 95 edges
+2. `FastNoiseLite` - 84 edges
+3. `StructureControl` - 75 edges
+4. `MapSystem` - 69 edges
+5. `StructureComponent` - 62 edges
 6. `UIRenderingSystem` - 61 edges
-7. `PositionComponent` - 59 edges
-8. `StructureComponent` - 58 edges
-9. `StructureSystem` - 57 edges
-10. `StructureDefinition` - 56 edges
+7. `Utils` - 58 edges
+8. `StructureSystem` - 57 edges
+9. `PositionComponent` - 55 edges
+10. `CloudStorageSystem` - 53 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `NetworkRouterImpl` --references--> `NetworkModel`  [EXTRACTED]
-  recovered-routing/later/NetworkRouterImpl.java → core/src/main/java/com/mixfa/freq_wars/internal/logic/wire/model/NetworkModel.java
-- `PlayerComponent` --references--> `ResourceType`  [EXTRACTED]
-  core/src/main/java/com/mixfa/freq_wars/internal/logic/player/component/PlayerComponent.java → api/src/main/java/com/mixfa/freq_wars/api/enumeration/ResourceType.java
+- `NetworkDataEditMenuRenderer` --references--> `DataType`  [EXTRACTED]
+  core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/NetworkDataEditMenuRenderer.java → api/src/main/java/com/mixfa/freq_wars/api/nsdata/NetworkStructData.java
 - `ControlUnitComponent` --references--> `BooleanData`  [EXTRACTED]
   core/src/main/java/com/mixfa/freq_wars/internal/logic/controlunit/ControlUnitComponent.java → api/src/main/java/com/mixfa/freq_wars/api/nsdata/NetworkStructData.java
-- `GameImpl` --implements--> `Game`  [EXTRACTED]
-  core/src/main/java/com/mixfa/freq_wars/internal/logic/core/impl/GameImpl.java → api/src/main/java/com/mixfa/freq_wars/api/core/Game.java
-- `GameImpl` --references--> `NetworkRouter`  [EXTRACTED]
-  core/src/main/java/com/mixfa/freq_wars/internal/logic/core/impl/GameImpl.java → api/src/main/java/com/mixfa/freq_wars/api/network/NetworkRouter.java
+- `NetworkRouterImpl` --implements--> `NetworkRouter`  [EXTRACTED]
+  core/src/main/java/com/mixfa/freq_wars/internal/logic/wire/NetworkRouterImpl.java → api/src/main/java/com/mixfa/freq_wars/api/network/NetworkRouter.java
+- `PlayerComponent` --references--> `ResourceType`  [EXTRACTED]
+  core/src/main/java/com/mixfa/freq_wars/internal/logic/player/component/PlayerComponent.java → api/src/main/java/com/mixfa/freq_wars/api/enumeration/ResourceType.java
+- `NetworkEditManipulationMenu` --references--> `ProcessingModule`  [EXTRACTED]
+  core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/NetworkEditManipulationMenu.java → api/src/main/java/com/mixfa/freq_wars/api/enumeration/ProcessingModule.java
 
 ## Import Cycles
 - None detected.
 
-## Communities (156 total, 75 thin omitted)
+## Communities (157 total, 74 thin omitted)
 
-### Community 0 - "ResearchSystem"
+### Community 0 - "DefaultImplTest"
 Cohesion: 0.07
-Nodes (19): ContextImpl, ResearchSystem, State, AscensionSystem, Phase, COMPLETE, DEFENSE, FRAME (+11 more)
+Nodes (19): PowerSystem, Grid, ResearchSystem, State, Objective, Build, Deposit, Destination (+11 more)
 
-### Community 1 - "NetworkPacket"
-Cohesion: 0.13
-Nodes (5): PacketHandler, PacketHandlerWrapper, PacketReceivedResult, PROCESSED, SKIPPED
+### Community 1 - "AtlasManagerSystem"
+Cohesion: 0.15
+Nodes (10): AtlasManagerSystem, Texture, DRONE_1, DRONE_2, DRONE_3, FOOD_BOT, PLAYER, ROBOT (+2 more)
 
 ### Community 2 - "UIRenderingSystem"
 Cohesion: 0.12
-Nodes (3): RenderableMenu, OpeningGuide, UIRenderingSystem
+Nodes (4): OpeningGuide, TacticalMap, UIRenderingSystem, ContextMenuTest
 
-### Community 4 - "com.mixfa.freq_wars.api.enumeration.ResourceType"
-Cohesion: 0.16
-Nodes (18): Objective, Build, Connect, Deposit, Destination, Focus, Line, Mine (+10 more)
+### Community 4 - "StructureControl"
+Cohesion: 0.07
+Nodes (9): ContextImpl, NetworkPacket, PacketHandler, PacketHandlerWrapper, PacketReceivedResult, PROCESSED, SKIPPED, StructureControl (+1 more)
 
-### Community 5 - "StructureControl"
-Cohesion: 0.10
-Nodes (3): RadarTarget, StructureControl, AllEnabled
+### Community 5 - "RoutingSettings.java"
+Cohesion: 0.19
+Nodes (7): PacketRoutingPredicate, RoutingType, DO_NOT_ROUTE, ROUTE_ALL, ROUTE_FIRST, SKIP, RoutingSettings
 
 ### Community 7 - "ResourceConversion"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (24): ResourceProcessingUnit, ResourceConversion, ANALYZE_METADATA, ASSEMBLE_BOARDS, BUILD_CAPACITOR, COMPILE_SCRIPT, DECOMPILE_EXECUTABLE, DECRYPT_IDENTITY (+16 more)
 
-### Community 8 - "com.badlogic.ashley.core.Engine"
-Cohesion: 0.10
-Nodes (11): EntityDamagePredicate, DamageComponent, EnemyComponent, HealingComponent, JammerComponent, VelocityComponent, PlayerComponent, PositionComponent (+3 more)
+### Community 8 - "com.badlogic.ashley.core.Component"
+Cohesion: 0.08
+Nodes (15): EntityDamagePredicate, JammerDamagePredicate, SimpleRadiusDamagePredicate, DamageComponent, HealingComponent, BatteryComponent, CloudStorageComponent, JammerComponent (+7 more)
 
-### Community 12 - "SpatialIndex"
-Cohesion: 0.12
+### Community 9 - "AscensionSystem"
+Cohesion: 0.18
+Nodes (10): AscensionSystem, Phase, COMPLETE, DEFENSE, FRAME, MINDS, NETWORK, QUANTUM (+2 more)
+
+### Community 10 - "com.badlogic.ashley.core.Entity"
+Cohesion: 0.09
+Nodes (7): StructureSystem, MiningSystem, PlayerSystem, ResourceConsumerComponent, StructureUpdaterData, StructureUpdateSystem, InventoryTransferTest
+
+### Community 12 - ".entity"
+Cohesion: 0.14
 Nodes (3): SpatialIndex, SpatialQuery, SpatialBenchmark
 
-### Community 13 - "StructureDefinition.java"
-Cohesion: 0.09
-Nodes (3): ResourceProcessorComponent, StructureIcons, UiUtils
+### Community 16 - "RoutingData.java"
+Cohesion: 0.16
+Nodes (5): Routed, RoutedResourceToken, findNext(), RoutingData(), NetworkGraphTest
 
-### Community 15 - "DefaultImpl"
-Cohesion: 0.08
-Nodes (16): DefaultImpl, Behavior, CloudStorageRouter, CoreSupplier, EqualSplitRouter, LocalStorage, NearestTargetJammer, OnDemandRouter (+8 more)
+### Community 17 - "ControlUnit"
+Cohesion: 0.16
+Nodes (6): ControlUnit, JammerControlUnit, RadarControlUnit, ControlUnitComponent, ControlUnitImpl, RadarControlUnitImpl
 
-### Community 16 - "NetworkRouterImpl"
-Cohesion: 0.18
-Nodes (5): RoutedNetworkPacket, Impl, NetworkRouter, RoutingPredicate, NetworkRouterImpl
-
-### Community 18 - "SerializationSupport"
-Cohesion: 0.21
-Nodes (4): SerializationSupport, EntitySerializer, ResourceConsumerCompSerializer, StructureControlSerializer
+### Community 18 - "com.esotericsoftware.kryo.Kryo"
+Cohesion: 0.13
+Nodes (9): TextureComponent, EnumSerializer, EnumSerializer, EnumSerializer, EntitySerializer, ResourceConsumerCompSerializer, StructureComponentSerializer, StructureControlSerializer (+1 more)
 
 ### Community 19 - "ResourceToken"
-Cohesion: 0.10
-Nodes (12): BiFunctionToConsumer, Modificators, Bufferer, Conditional, Builder, Logger, TakeAll, BalancingSender (+4 more)
+Cohesion: 0.11
+Nodes (18): BiFunctionToConsumer, Context, Modificators, Bufferer, Conditional, Builder, Logger, TakeAll (+10 more)
 
-### Community 20 - ".entity"
-Cohesion: 0.16
-Nodes (4): HealthComponent, DamageSystemTest, RadarSystemTest, SpatialIndexTest
+### Community 20 - "com.mixfa.freq_wars.api.network.StructureControl"
+Cohesion: 0.08
+Nodes (14): DefaultImpl, Behavior, CloudStorageRouter, EqualSplitRouter, OnDemandRouter, RadarBroadcaster, ResourceRouter, RoundRobinRouter (+6 more)
 
 ### Community 21 - "StructurePrice"
 Cohesion: 0.10
 Nodes (18): StructurePrice, BATTERY, FUSION_REACTOR, HEALER, INSTALL_MODULE, JAMMER, MINER, MINER_UPGRADE (+10 more)
 
 ### Community 22 - "StructureDefinition"
-Cohesion: 0.06
-Nodes (30): StructureDefinition, Assembler, BATTERY, BIG, Category, BASE, DEFENSE, ENERGY (+22 more)
+Cohesion: 0.08
+Nodes (25): StructureDefinition, Assembler, BATTERY, BIG, Category, BASE, DEFENSE, ENERGY (+17 more)
 
-### Community 25 - "com.esotericsoftware.kryo.Kryo"
-Cohesion: 0.14
-Nodes (7): TextureComponent, EnumSerializer, EnumSerializer, EnumSerializer, StructureComponentSerializer, TextureSerializer, com.esotericsoftware.kryo.serializers.DefaultSerializers.EnumSerializer
+### Community 23 - "PositionType"
+Cohesion: 0.67
+Nodes (3): PositionType, DYNAMIC, STATIC
+
+### Community 25 - ".release"
+Cohesion: 0.15
+Nodes (3): BalancingSender, Consumable, Splitter
+
+### Community 26 - "com.badlogic.ashley.core.Engine"
+Cohesion: 0.09
+Nodes (4): WorkloadProviderImpl, QolSystem, Simulation, LogicContextSystem
 
 ### Community 27 - "ResourceType"
-Cohesion: 0.09
+Cohesion: 0.08
 Nodes (21): ResourceType, CAPACITOR, CIRCUIT_BOARD, COIL, COMPILED_SCRIPT, CRYPTO_HASH, DECRYPTED_MINDS, EXECUTABLE_CODE (+13 more)
 
-### Community 28 - "SystemsContainer"
-Cohesion: 0.13
-Nodes (7): InstallProcessorModule, PowerMenu, SetProcessorConversionMenu, StructureCreateMenu, NetworkEditManipulationMenu, ConfigureButton, SystemsContainer
-
-### Community 31 - "wire/NetworkRouterImpl.java"
-Cohesion: 0.11
-Nodes (6): Routed, RoutedResourceToken, findNext(), RoutingData(), record(), NetworkGraphTest
-
 ### Community 32 - ".deploy"
-Cohesion: 0.12
-Nodes (5): StructureFactory, ElectricalEquipment, INSTANCE, NameComponent, NameGenerator
+Cohesion: 0.16
+Nodes (4): SimpleStructure, StructureFactory, ElectricalEquipment, INSTANCE
 
 ### Community 33 - "BalancingMiner"
-Cohesion: 0.10
-Nodes (16): Context, PacketStream, ResourceTokenStreamV3Impl, ResourceTokenStream, Builder, BuilderImpl, ResourceTokenStreamImpl, Step (+8 more)
+Cohesion: 0.17
+Nodes (7): PacketStream, ResourceTokenStreamV3Impl, Step, CastStep, FilterStep, ModifyStep, TerminateStep
 
 ### Community 34 - "lombok.RequiredArgsConstructor"
-Cohesion: 0.10
-Nodes (14): MinerLevel, LEVEL_1, LEVEL_2, LEVEL_3, ProcessorLevel, LEVEL_1, LEVEL_2, LEVEL_3 (+6 more)
+Cohesion: 0.11
+Nodes (13): MinerLevel, LEVEL_1, LEVEL_2, LEVEL_3, ProcessorLevel, LEVEL_1, LEVEL_2, LEVEL_3 (+5 more)
 
 ### Community 38 - "StructureType"
-Cohesion: 0.13
-Nodes (14): StructureType, BATTERY, CLOUD_STORAGE, DATABASE, FUSION_REACTOR, HEALER, JAMMER, MINER (+6 more)
+Cohesion: 0.09
+Nodes (16): StructureType, BATTERY, CLOUD_STORAGE, DATABASE, FUSION_REACTOR, HEALER, JAMMER, MINER (+8 more)
+
+### Community 40 - ".obstacle"
+Cohesion: 0.21
+Nodes (3): NavigationGridTest, Visit, FoundryTest
 
 ### Community 42 - "PortObjectMapImpl"
-Cohesion: 0.20
-Nodes (3): ConnectionsDependent, PortObjectMap, PortObjectMapImpl
+Cohesion: 0.08
+Nodes (6): ConnectionsDependent, PortObjectMap, Utils, PortObjectMapImpl, IterableMapper, Itr
 
 ### Community 43 - "GameLoopTest"
 Cohesion: 0.13
 Nodes (5): GameLoop, GameLoopTest, EntitySystem, LogicEntitySystem, EntitySystem
 
+### Community 44 - ".extractId"
+Cohesion: 0.15
+Nodes (4): SerializationSupport, SerializationSystem, LegacyStock, REMOVED
+
 ### Community 45 - "NetworkStructData"
-Cohesion: 0.13
-Nodes (8): Copyable, NetworkStructData, BooleanData, NetworkStructDataImpl, NumberData, ResourceData, StringData, WorkloadData
+Cohesion: 0.10
+Nodes (10): Copyable, NetworkStructData, BalancingData, BooleanData, NetworkStructDataImpl, NumberData, ResourceData, RoutingData (+2 more)
 
-### Community 49 - "Game"
+### Community 48 - "com.badlogic.gdx.graphics.Color"
 Cohesion: 0.17
-Nodes (4): Game, Option, BigMinerDeployMenu, UpgradeStructureMenu
+Nodes (6): WorldMapTile, EnemySpawner, instance, Obstacle, instance, WorldStatus
 
-### Community 50 - ".label"
-Cohesion: 0.16
-Nodes (3): ResourceProcessingUnitImpl, ProductionTreeTable, ProductionTreeTableTest
+### Community 50 - "com.mixfa.freq_wars.api.enumeration.ResourceType"
+Cohesion: 0.11
+Nodes (4): AvgCounter, record(), ProductionTreeTable, ProductionTreeTableTest
 
-### Community 56 - "LogicContextSystem"
-Cohesion: 0.16
-Nodes (4): LogicContextSystem, MovingSystem, EnemySystemTest, NavigationBenchmark
+### Community 56 - "RecoverableAction"
+Cohesion: 0.21
+Nodes (7): NotificationType, BAD, GOOD, INFO, RecoverableAction, RecoverableGameException, NotificationSink
 
 ### Community 57 - "com.mixfa.freq_wars.api.enumeration.StructurePrice"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (5): UpdateType, MINER, NULL, PROCESSOR, STRUCTURE
 
 ### Community 58 - "extension.ts"
 Cohesion: 0.14
 Nodes (7): activate(), debugChannel, findFileRecursive(), getCompleteStatement(), getWebviewContent(), extensionConfig, path
 
-### Community 60 - "org.junit.jupiter.api.Test"
-Cohesion: 0.15
-Nodes (5): GameEvents, CodeExecutionSystemTest, MovementKeysTest, RecoveryTest, TransferPopupTest
+### Community 60 - ".entity"
+Cohesion: 0.17
+Nodes (4): HealthComponent, DamageSystemTest, RadarSystemTest, SpatialIndexTest
 
 ### Community 61 - "StructureImplOptions"
-Cohesion: 0.28
+Cohesion: 0.14
 Nodes (3): StructureImplOptions, Catalog, Deployment
 
 ### Community 62 - "com.mixfa.freq_wars.api.model.NetworkPacket"
-Cohesion: 0.14
-Nodes (5): Helper, BalancingMiner, BalancingRedirector, ProcessorImpl, CloudStorageStructureImpl
+Cohesion: 0.15
+Nodes (7): Structure, LocalStorage, Terminators, Helper, BalancingMiner, BalancingRedirector, ProcessorImpl
 
-### Community 63 - "ControlUnit"
-Cohesion: 0.14
-Nodes (7): ControlUnit, JammerControlUnit, RadarControlUnit, Structure, ControlUnitComponent, ControlUnitImpl, RadarControlUnitImpl
+### Community 63 - ".onPacketReceived"
+Cohesion: 0.12
+Nodes (5): RadarEvent, TargetsEvent, RadarEventListener, RadarTarget, NearestTargetJammer
 
 ### Community 65 - "StructureInfo"
-Cohesion: 0.17
-Nodes (7): DefaultEnemyLogic, EnemyLogic, ComponentPrototypes, LogicContext, StructureInfo, UpdatableLogicContext, NetworkEmission
+Cohesion: 0.23
+Nodes (6): DefaultEnemyLogic, EnemyLogic, LogicContext, StructureInfo, UpdatableLogicContext, NetworkEmission
 
 ### Community 66 - "NetworkNodeGraph"
-Cohesion: 0.14
+Cohesion: 0.13
 Nodes (3): NetworkGraphTest, NetworkNodeGraph, Node
 
-### Community 70 - ".control"
-Cohesion: 0.33
-Nodes (4): Terminators, CircleSender, PutToStorage, RoutedPacketSender
+### Community 70 - "NoiseType"
+Cohesion: 0.22
+Nodes (7): NoiseType, Cellular, OpenSimplex2, OpenSimplex2S, Perlin, Value, ValueCubic
 
 ### Community 73 - "tiles.py"
 Cohesion: 0.21
 Nodes (6): box(), chassis(), draw_veins(), line(), plate(), start()
 
-### Community 76 - "NetworkPacket"
-Cohesion: 0.18
-Nodes (4): RadarEvent, TargetsEvent, RadarEventListener, NetworkPacket
-
 ### Community 79 - "WorldMapTile"
-Cohesion: 0.08
-Nodes (10): WorldMapTile, EmptyTile, EnemySpawner, instance, EntityContainer, EntityContainerControl, Obstacle, instance (+2 more)
-
-### Community 80 - "District"
-Cohesion: 0.33
-Nodes (5): District, ARCHIVE, EXCHANGE, GARRISON, VAULT
+Cohesion: 0.12
+Nodes (4): EmptyTile, EntityContainer, EntityContainerControl, OreDeposit
 
 ### Community 81 - "Timer"
-Cohesion: 0.07
-Nodes (15): NotificationType, BAD, GOOD, INFO, RecoverableAction, RecoverableGameException, SimpleDuration, Timer (+7 more)
+Cohesion: 0.11
+Nodes (6): ErrorDisplay, NotificationDisplay, Key, Notice, NotificationColors, NotificationDisplay
 
-### Community 82 - "EnemySystem"
-Cohesion: 0.12
-Nodes (9): EnemyType, DRONE_1, DRONE_2, DRONE_3, FOOD_BOT, ROBOT, EnemyFactory, EnemySystem (+1 more)
+### Community 82 - "EnemyType"
+Cohesion: 0.29
+Nodes (6): EnemyType, DRONE_1, DRONE_2, DRONE_3, FOOD_BOT, ROBOT
 
 ### Community 83 - "Processor"
-Cohesion: 0.18
-Nodes (3): Processor, CoordsFunctions, CoordsFunction
+Cohesion: 0.19
+Nodes (3): StructureCreators, Processor, Radar
 
-### Community 84 - ".render"
-Cohesion: 0.12
-Nodes (8): WorkloadProvider, ProductionPanel, Overlay, LINKS, LOGISTICS, OFF, POWER, WORKLOAD
-
-### Community 85 - "PlayerSystem"
-Cohesion: 0.13
-Nodes (4): PlayerSystem, InventoryMenu, TransferPopup, InventoryTransferTest
-
-### Community 86 - "com.mixfa.freq_wars.internal.logic.events.GameEvents"
+### Community 85 - "RecoveryTest.java"
 Cohesion: 0.09
-Nodes (6): AnimationSystem, SwordSwingComponent, Subscription, ProductionStats, ProductionPanelTest, CloudStorageSystem
+Nodes (7): LogicEntitySystem, DamageSystem, Separation, RadarSystem, RadarTargetImpl, WorldSpatialIndex, WeaponSystem
+
+### Community 86 - "ProductionStats"
+Cohesion: 0.06
+Nodes (14): WorkloadProvider, AnimationSystem, SwordSwingComponent, Subscription, ProductionStats, ProductionPanel, Overlay, LINKS (+6 more)
+
+### Community 87 - "NetworkLinkTest"
+Cohesion: 0.13
+Nodes (4): NetworkLinkTest, CloudStorageSystem, NetworkPacket, SaveFilesTest
 
 ### Community 89 - "NoiseType"
 Cohesion: 0.18
@@ -391,13 +392,21 @@ Nodes (8): DomainWarpType, BasicGrid, OpenSimplex2, OpenSimplex2Reduced, Rotatio
 Cohesion: 0.18
 Nodes (11): eslint, ts-loader, @types/node, @types/vscode, webpack-cli, devDependencies, eslint@^10.5.0, ts-loader@^9.6.2 (+3 more)
 
-### Community 91 - "WeaponStat"
-Cohesion: 0.24
-Nodes (4): Weapon, SWORD, WeaponStat, WeaponStatImpl
-
 ### Community 92 - "ResourceTokenImpl"
 Cohesion: 0.13
-Nodes (5): TokenTable, ResourceTokenImpl, TokenSerializer, SessionTest, LegacyToken
+Nodes (3): TokenTable, ResourceTokenImpl, TokenSerializer
+
+### Community 93 - "MapSystem"
+Cohesion: 0.10
+Nodes (6): HealthSystem, MovingSystem, PositionComponent, MapSystem, EnemySystemTest, NavigationBenchmark
+
+### Community 94 - "RoutingTargetSelector"
+Cohesion: 0.26
+Nodes (3): RoutedNetworkPacket, Impl, RoutingTargetSelector
+
+### Community 95 - "SystemsContainer"
+Cohesion: 0.11
+Nodes (10): Option, BigMinerDeployMenu, InstallProcessorModule, InventoryMenu, PowerMenu, RenderableMenu, SetProcessorConversionMenu, StructureCreateMenu (+2 more)
 
 ### Community 96 - "freq-wars-console/package.json"
 Cohesion: 0.20
@@ -409,7 +418,7 @@ Nodes (10): scripts, compile, compile-tests, lint, package, pretest, test, vscod
 
 ### Community 99 - "DataType"
 Cohesion: 0.20
-Nodes (7): DataType, BALANCING, BOOLEAN, CONNECTIONS, NUMBER, RESOURCE, STRING
+Nodes (8): DataType, BALANCING, BOOLEAN, CONNECTIONS, NUMBER, RESOURCE, ROUTING, STRING
 
 ### Community 100 - "CellularReturnType"
 Cohesion: 0.22
@@ -419,6 +428,10 @@ Nodes (8): CellularReturnType, CellValue, Distance, Distance2, Distance2Add, Dis
 Cohesion: 0.17
 Nodes (9): Technology, ASCENSION, AUTOMATION, ELECTRONICS, FUSION, LOGIC, QUANTUM, SOLAR (+1 more)
 
+### Community 102 - "MovementKeys"
+Cohesion: 0.11
+Nodes (4): MovementKeys, Lwjgl3Launcher, MainProxy, StartupHelper
+
 ### Community 103 - "compilerOptions"
 Cohesion: 0.22
 Nodes (8): compilerOptions, lib, module, rootDir, sourceMap, strict, target, types
@@ -427,21 +440,21 @@ Nodes (8): compilerOptions, lib, module, rootDir, sourceMap, strict, target, typ
 Cohesion: 0.16
 Nodes (6): EntityFactory, LogComponentTest, SerializationSystemTest, CloudStorageSystem, CloudStorageSystem, ConfigureButtonTest
 
-### Community 108 - "CloudStorageSystem"
-Cohesion: 0.09
-Nodes (6): Simulation, GameEvent, LogComponent, PowerSystem, CloudStorageSystem, WeaponSystem
+### Community 109 - "ProcessingModule"
+Cohesion: 0.40
+Nodes (4): ProcessingModule, ADVANCED_LOGIC_MODULE, BASIC_SYNTHESIS_MODULE, QUANTUM_DECRYPTOR_MODULE
 
 ### Community 111 - "FractalType"
 Cohesion: 0.25
 Nodes (7): FractalType, DomainWarpIndependent, DomainWarpProgressive, FBm, None, PingPong, Ridged
 
-### Community 112 - "MovableComponent.java"
-Cohesion: 0.20
-Nodes (8): MovableComponent, State, ARRIVED, IDLE, MOVING, STUCK, UNREACHABLE, WAITING_FOR_ROUTE
+### Community 112 - "District"
+Cohesion: 0.33
+Nodes (5): District, ARCHIVE, EXCHANGE, GARRISON, VAULT
 
-### Community 113 - "StructureUpdateSystem"
-Cohesion: 0.21
-Nodes (3): MiningSystem, StructureUpdaterData, StructureUpdateSystem
+### Community 114 - "Service"
+Cohesion: 0.67
+Nodes (3): Service, AREA_DAMAGE, REPAIR
 
 ### Community 115 - "CellularDistanceFunction"
 Cohesion: 0.33
@@ -455,6 +468,10 @@ Nodes (5): State, APPROACHING, ATTACKING, DEAD, SEARCHING
 Cohesion: 0.40
 Nodes (5): TransformType3D, DefaultOpenSimplex2, ImproveXYPlanes, ImproveXZPlanes, None
 
+### Community 122 - "EnemySystem.java"
+Cohesion: 0.17
+Nodes (5): EnemyComponent, EnemyFactory, EnemySystem, PrototypingEnemyFactory, ComponentPrototypes
+
 ### Community 124 - "generator-code"
 Cohesion: 0.67
 Nodes (3): generator-code, dependencies, generator-code@^1.12.0
@@ -467,69 +484,57 @@ Nodes (3): contributes, commands, keybindings
 Cohesion: 0.67
 Nodes (3): overrides, diff, serialize-javascript
 
-### Community 142 - "PlayGameScreen"
+### Community 142 - "GameEngineWrapper.java"
 Cohesion: 0.10
-Nodes (4): GameEngineWrapper, GameScreen, PauseGameScreen, PlayGameScreen
+Nodes (6): GameEngineWrapper, SaveRecoverMenu, GameScreen, MainGameScreen, PauseGameScreen, PlayGameScreen
 
-### Community 144 - "NoiseType"
-Cohesion: 0.22
-Nodes (7): NoiseType, Cellular, OpenSimplex2, OpenSimplex2S, Perlin, Value, ValueCubic
+### Community 143 - "MovableComponent"
+Cohesion: 0.07
+Nodes (17): PowerComponent, Consumer, Generator, Priority, ESSENTIAL, INDUSTRIAL, LAB, MovableComponent (+9 more)
 
-### Community 145 - "SerializationSystem"
-Cohesion: 0.14
-Nodes (3): SerializationSystem, LegacyStock, REMOVED
-
-### Community 149 - "PositionType"
-Cohesion: 0.67
-Nodes (3): PositionType, DYNAMIC, STATIC
-
-### Community 150 - "com.badlogic.ashley.core.Entity"
-Cohesion: 0.08
-Nodes (5): JammerDamagePredicate, SimpleRadiusDamagePredicate, JammerControlUnitImpl, Grid, StructureSystem
-
-### Community 152 - "ProcessingModule"
-Cohesion: 0.50
-Nodes (4): ProcessingModule, ADVANCED_LOGIC_MODULE, BASIC_SYNTHESIS_MODULE, QUANTUM_DECRYPTOR_MODULE
+### Community 152 - "org.junit.jupiter.api.Test"
+Cohesion: 0.12
+Nodes (7): GameEvents, SimulationTest, NetworkPacket, MovementKeysTest, PlayerSystemTest, RecoveryTest, ConstructionTest
 
 ### Community 157 - "Vector2i"
 Cohesion: 0.18
 Nodes (5): WorldMapComponent, WorldGenerator, RectanglePositionsIterable, Iterator<>, Vector2i
 
-### Community 160 - ".balancingNotificationRepairsOnlyOnceAndKeepsToken"
-Cohesion: 0.21
-Nodes (3): GameCtx, Session, Logger
+### Community 160 - "WebSocketLoggerImpl"
+Cohesion: 0.16
+Nodes (4): GameCtx, Session, Logger, WebSocketLoggerImpl
 
-### Community 161 - "Utils"
-Cohesion: 0.09
-Nodes (12): DamageSystem, CloudStorageComponent, MinerComponent, DepositData, Separation, RadarComponent, RadarSystem, RadarTargetImpl (+4 more)
+### Community 161 - "MinerComponent.java"
+Cohesion: 0.23
+Nodes (3): MinerComponent, DepositData, OutpostComponent
 
 ### Community 165 - "com.badlogic.gdx.graphics.OrthographicCamera"
-Cohesion: 0.07
-Nodes (15): HealthSystem, AtlasManagerSystem, Texture, DRONE_1, DRONE_2, DRONE_3, FOOD_BOT, PLAYER (+7 more)
+Cohesion: 0.14
+Nodes (4): CameraControl, EntityRenderingSystem, GameRenderer, RadiusRenderer
 
-### Community 168 - "GameConstants.java"
-Cohesion: 0.16
-Nodes (3): GameConstants, GameException, BatteryComponent
+### Community 168 - "CloudStorageSystem"
+Cohesion: 0.15
+Nodes (5): GameConstants, GameException, GameEvent, LogComponent, CloudStorageSystem
 
 ## Knowledge Gaps
-- **208 isolated node(s):** `PROCESSED`, `SKIPPED`, `CellValue`, `Distance`, `Distance2` (+203 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 579 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **75 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **214 isolated node(s):** `NUMBER`, `BOOLEAN`, `RESOURCE`, `STRING`, `CONNECTIONS` (+209 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 587 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **74 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `StructureControlImpl` connect `StructureControlImpl` to `ResearchSystem`, `NetworkPacket`, `DefaultImplTest.java`, `com.mixfa.freq_wars.api.enumeration.ResourceType`, `StructureControl`, `com.badlogic.ashley.core.Engine`, `NetworkModel`, `StructureDefinition.java`, `.render`, `SerializationSupport`, `.entity`, `later/NetworkRouterImpl.java`, `lombok.experimental.Accessors`, `com.esotericsoftware.kryo.Kryo`, `NetworkDataEditMenuRenderer`, `wire/NetworkRouterImpl.java`, `.deploy`, `lombok.RequiredArgsConstructor`, `com.mixfa.freq_wars.api.model.ResourceToken`, `org.jetbrains.annotations.NotNull`, `com.mixfa.freq_wars.api.enumeration.StructureType`, `NetworkNodeGraphTest`, `com.mixfa.freq_wars.api.model.NetworkPacket`, `PortsImpl`, `EntityFactory`, `CloudStorageSystem`, `com.badlogic.ashley.core.Entity`, `Utils`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
-- **What connects `PROCESSED`, `SKIPPED`, `CellValue` to the rest of the system?**
-  _208 weakly-connected nodes found - possible missing edges._
-- **Should `ResearchSystem` be split into smaller, more focused modules?**
-  _Cohesion score 0.07140902872777018 - nodes in this community are weakly interconnected._
-- **Why does `FastNoiseLite` connect `FastNoiseLite` to `.FastFloor`, `Vector2`, `NoiseType`, `CellularReturnType`, `.FastFloor`, `FractalType`, `CellularDistanceFunction`, `TransformType3D`, `Vector3`, `NoiseType`, `Vector2i`, `GameConstants.java`?**
-  _High betweenness centrality (0.068) - this node is a cross-community bridge._
-- **Should `NetworkPacket` be split into smaller, more focused modules?**
-  _Cohesion score 0.13450292397660818 - nodes in this community are weakly interconnected._
-- **Why does `StructureControl` connect `StructureControl` to `ResearchSystem`, `NetworkPacket`, `DefaultImplTest.java`, `NetworkModel`, `StructureDefinition.java`, `DefaultImpl`, `NetworkRouterImpl`, `.deploy`, `BalancingMiner`, `lombok.RequiredArgsConstructor`, `com.mixfa.freq_wars.api.model.ResourceToken`, `StructureControlImpl`, `StructureImplOptions`, `com.mixfa.freq_wars.api.model.NetworkPacket`, `ControlUnit`, `.control`, `.registerCreator`, `NetworkPacket`, `Processor`, `Jammer`?**
-  _High betweenness centrality (0.058) - this node is a cross-community bridge._
+- **Why does `FastNoiseLite` connect `FastNoiseLite` to `.FastFloor`, `.FastFloor`, `Vector3`, `NoiseType`, `Vector2`, `NoiseType`, `CellularReturnType`, `FractalType`, `CellularDistanceFunction`, `TransformType3D`, `Vector2i`, `CloudStorageSystem`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **What connects `NUMBER`, `BOOLEAN`, `RESOURCE` to the rest of the system?**
+  _214 weakly-connected nodes found - possible missing edges._
+- **Should `DefaultImplTest` be split into smaller, more focused modules?**
+  _Cohesion score 0.06562150055991041 - nodes in this community are weakly interconnected._
+- **Why does `StructureControl` connect `StructureControl` to `ResourceConversion`, `RoutingData.java`, `com.mixfa.freq_wars.api.network.StructureControl`, `UIRenderingSystem.java`, `.deploy`, `lombok.RequiredArgsConstructor`, `ResourceProcessingUnitImpl`, `.obstacle`, `com.mixfa.freq_wars.api.model.NetworkPacket`, `StructureControlImpl`, `StructureImplOptions`, `com.mixfa.freq_wars.api.model.NetworkPacket`, `.onPacketReceived`, `WebSocketLoggerImpl.java`, `Processor`, `RoutingTargetSelector`, `.control`, `recovered-routing/NetworkRouterImpl.java`, `.mapPackets`, `Utils`, `Jammer`, `CloudStorageSystem`?**
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
+- **Should `AtlasManagerSystem` be split into smaller, more focused modules?**
+  _Cohesion score 0.1471861471861472 - nodes in this community are weakly interconnected._
+- **Why does `StructureControlImpl` connect `StructureControlImpl` to `DefaultImplTest`, `DefaultImplTest.java`, `StructureControl`, `com.badlogic.ashley.core.Component`, `com.badlogic.ashley.core.Entity`, `NetworkEditMenu.java`, `.render`, `com.esotericsoftware.kryo.Kryo`, `com.mixfa.freq_wars.api.network.StructureControl`, `lombok.experimental.Accessors`, `com.badlogic.ashley.core.Engine`, `UIRenderingSystem.java`, `.deploy`, `lombok.RequiredArgsConstructor`, `PortObjectMapImpl`, `.extractId`, `NetworkStructData`, `com.mixfa.freq_wars.api.enumeration.ResourceType`, `com.mixfa.freq_wars.api.model.NetworkPacket`, `.onPacketReceived`, `StructureComponent`, `NetworkLinkTest`, `EntityFactory`, `NetworkModel`, `recovered-routing/NetworkRouterImpl.java`, `PortsImpl`, `.mapPackets`, `Utils`, `TransferRequest`?**
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **Should `UIRenderingSystem` be split into smaller, more focused modules?**
-  _Cohesion score 0.12477718360071301 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.11553030303030302 - nodes in this community are weakly interconnected._

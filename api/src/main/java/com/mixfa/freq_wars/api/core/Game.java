@@ -85,4 +85,6 @@ public interface Game {
     <T> PortObjectMap<T> createPortObjectMap(int structId);
 
     NetworkRouter networkRouter();
+
+    List<StructureControl> allStructures();
 }

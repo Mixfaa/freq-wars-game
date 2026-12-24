@@ -33,7 +33,7 @@ class RadarSystemTest {
     void scansInFamilyOrderAndRefreshesPositionsOnNextScan() {
         var engine = new Engine();
         var network = new NetworkModel(new TokenTable(), new GameEvents());
-        engine.addSystem(new RadarSystem(network, new WorldSpatialIndex(engine)));
+        engine.addSystem(new RadarSystem(new WorldSpatialIndex(engine)));
         var scans = new ArrayList<List<Float>>();
         var radar = new Entity().add(new ControlUnitComponent()).add(PositionComponent.entity(0, 0));
         var control = new StructureControlImpl(radar, network, null);

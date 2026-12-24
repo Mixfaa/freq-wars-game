@@ -12,14 +12,12 @@ import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceCon
 import com.mixfa.freq_wars.internal.logic.spatial.SpatialQuery;
 import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 import java.util.ArrayList;
 
 public class RadarSystem extends LogicIteratingSystem {
     private boolean isTimerTicked = false;
-    private final NetworkModel networkModel;
 
     private final TickClock scanClock = TickClock.ofSeconds(0.5f);
     private final WorldSpatialIndex spatial;
@@ -28,9 +26,8 @@ public class RadarSystem extends LogicIteratingSystem {
     private record RadarTargetImpl(float posX, float posY, float distance) implements RadarTarget {
     }
 
-    public RadarSystem(NetworkModel networkModel, WorldSpatialIndex spatial) {
+    public RadarSystem(WorldSpatialIndex spatial) {
         super(Family.all(RadarComponent.class, PositionComponent.class, ResourceConsumerComponent.class).get());
-        this.networkModel = networkModel;
         this.spatial = spatial;
     }
 
@@ -66,6 +63,6 @@ public class RadarSystem extends LogicIteratingSystem {
         if (targetsEvent.targets.isEmpty()) return;
 
         var structCmp = StructureComponent.mapper.get(entity).structControl;
-        networkModel.sendInstant(structCmp, structCmp, targetsEvent, 0);
+        structCmp.receive(structCmp, targetsEvent, 0);
     }
 }

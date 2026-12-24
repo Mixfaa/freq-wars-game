@@ -70,7 +70,7 @@ public final class Simulation implements AutoCloseable {
 
         engine.addSystem(new PowerSystem());
         engine.addSystem(new ResearchSystem(cloudStorageSystem, structureSystem));
-        engine.addSystem(new RadarSystem(networkModel, spatial));
+        engine.addSystem(new RadarSystem(spatial));
         engine.addSystem(networkModel);
         engine.addSystem(new NetworkRouterImpl(events, networkModel));
         engine.addSystem(mapSystem);

@@ -24,6 +24,8 @@ compileTestJava.options.compilerArgs += '--enable-preview'
 test {
   useJUnitPlatform()
   jvmArgs '--enable-preview'
+  // Kryo's Objenesis fallback uses non-serializable construction on JDK 28.
+  systemProperty 'jdk.reflect.allowNonSerializableConstruction', 'true'
 }
 
 tasks.register('spatialBenchmark', JavaExec) {
