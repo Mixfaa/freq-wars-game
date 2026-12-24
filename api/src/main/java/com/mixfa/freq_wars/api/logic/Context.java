@@ -12,6 +12,5 @@ public interface Context {
 
     Consumer<NetworkPacket> sink();
 
-    record ContextImpl(StructureControl control, Consumer<NetworkPacket> sink, boolean isSelfReceived) implements Context {
-    }
+    record ContextImpl(StructureControl control, Consumer<NetworkPacket> sink, boolean isSelfReceived) implements Context { }
 }

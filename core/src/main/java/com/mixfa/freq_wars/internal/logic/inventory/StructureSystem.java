@@ -194,7 +194,7 @@ public class StructureSystem extends EntitySystem {
         HealthComponent.checkWorking(entity);
         Utils.checkPacket(packet, Flags.extractId(entity.flags));
 
-        structCmp.structControl.send(transmitterStructCmp.structControl, packet, flags);
+        structCmp.structControl.queueSend(transmitterStructCmp.structControl, packet, flags);
         return true;
     }
 }

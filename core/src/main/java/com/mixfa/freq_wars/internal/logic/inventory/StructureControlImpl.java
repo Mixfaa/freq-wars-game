@@ -1,13 +1,10 @@
 package com.mixfa.freq_wars.internal.logic.inventory;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.api.core.GameCtx;
-import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
 import com.mixfa.freq_wars.api.network.*;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -16,6 +13,7 @@ import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.wire.PacketDispatcher;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.AllArgsConstructor;
@@ -31,7 +29,6 @@ import java.util.*;
 public class StructureControlImpl implements StructureControl {
     public final Entity entity;
 
-    @Getter private final RoutingSettings routing = new RoutingSettings();
     private final PortsImpl ports;
     private PacketHandlerWrapper<?>[] packetHandlers;
     private final Set<NetworkStructData> data;
@@ -115,58 +112,22 @@ public class StructureControlImpl implements StructureControl {
         return wrapper;
     }
 
-
     @Override
-    public void send(StructureControl dst, NetworkPacket packet, long flags) {
+    public void queueSend(StructureControl dst, NetworkPacket packet, long flags) {
         var target = Utils.castNetworkNode(dst);
 
         assert ports().contains(target);
-        networkModel.send(this, target, packet, flags);
+        networkModel.queueSend(this, target, packet, flags);
     }
 
     public void receive(
-            StructureControlImpl source,
-            NetworkPacket packet,
-            long flags
+        StructureControlImpl source,
+        NetworkPacket packet,
+        long flags
     ) {
         // Radar events are delivered to the originating structure.
         assert source == null || source == this || ports().contains(source);
-
-        if (packet instanceof RoutedNetworkPacket<?> routed) {
-            if (!routed.routingData().isDestination(id())) {
-                networkModel.router().forward(this, routed, flags);
-                return;
-            }
-            packet = routed.packet();
-        } else if (routing.enabled() && networkModel.router().tryRoute(this, packet, flags)) {
-            return;
-        }
-
-        for (var packetHandler : packetHandlers) {
-            if (!packetHandler.enabled) continue;
-
-            var result = PacketReceivedResult.SKIPPED;
-            try {
-                result = packetHandler.onPacketReceived(this, packet, source, flags);
-            } catch (Exception ex) {
-                GameCtx.logger().logException(ex);
-            }
-
-            if (result == PacketReceivedResult.PROCESSED)
-                return;
-        }
-
-        if (packet instanceof ResourceToken token && !token.consumed())
-            try {
-                putToken(token);
-            } catch (Exception e) {
-                GameCtx.logger().logException(e);
-            }
-    }
-
-    @Override
-    public boolean isLocalStorage() {
-        return DefaultImpl.storesLocally(structureComponent().impl);
+        PacketDispatcher.dispatch(packet, this, source, flags);
     }
 
     @Override
@@ -217,11 +178,6 @@ public class StructureControlImpl implements StructureControl {
     @Override
     public Map<ResourceType, Long> resources() {
         return resourcesUnmodifiableMap.get();
-    }
-
-    @Override
-    public Map<ResourceType, Long> incomingResources() {
-        return Collections.unmodifiableMap(structureComponent().incoming);
     }
 
     @Override

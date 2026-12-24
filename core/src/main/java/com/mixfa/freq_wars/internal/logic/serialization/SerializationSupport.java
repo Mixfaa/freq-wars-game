@@ -17,7 +17,6 @@ public final class SerializationSupport {
         this.engine = engine;
     }
 
-
     public <T extends EntitySystem> T getSystem(Class<T> systemType) {
         return engine.getSystem(systemType);
     }

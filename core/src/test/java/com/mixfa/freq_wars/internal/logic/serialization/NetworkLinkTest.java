@@ -21,6 +21,7 @@ import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.mixfa.freq_wars.internal.logic.wire.NetworkRouterImpl;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -36,10 +37,15 @@ class NetworkLinkTest {
     private final Engine engine = new Engine();
     private final EntityFactory factory = new EntityFactory();
     private final TokenTable tokens = new TokenTable();
-    private final NetworkModel network = new NetworkModel(tokens);
+    private final NetworkModel network = new NetworkModel(tokens, new GameEvents());
 
     private StructureControlImpl node(boolean core) {
+        return node(core, 0);
+    }
+
+    private StructureControlImpl node(boolean core, int savedId) {
         var entity = factory.createPlayerEntity(core ? Flags.CLOUD_STORAGE : Flags.SERIALIZABLE);
+        if (savedId != 0) entity.flags = Flags.setId(entity.flags, savedId);
         entity.add(PositionComponent.tile(core ? 64 : 65, 64, PositionType.STATIC));
         var control = new StructureControlImpl(entity, network, null);
         entity.add(new StructureComponent(core ? StructureType.CLOUD_STORAGE : StructureType.MINER, control, null));
@@ -93,7 +99,7 @@ class NetworkLinkTest {
         var map = new MapSystem();
         var storage = new CloudStorageSystem(factory, null, network) {
             StructureControlImpl core;
-            @Override public void initialize(int seed) { core = node(true); }
+            @Override public void initializeCore(int savedId) { core = node(true, savedId); }
             @Override public Entity getCloudStorageEntity() { return core.entity; }
             @Override public Map<ResourceType, Long> resourcesUnsafe() { return core.structureComponent().resources; }
         };
@@ -101,17 +107,19 @@ class NetworkLinkTest {
                 new Kryo(new MapReferenceResolver()), map, storage);
         engine.addSystem(map);
         engine.addSystem(network);
-        var router = new NetworkRouterImpl(network, _ -> null);
+        var router = new NetworkRouterImpl(network.getEvents(), network);
         engine.addSystem(router);
         engine.addSystem(storage);
         engine.addSystem(saves);
         map.initialize(11);
         storage.initialize(11);
+        int savedId = storage.core.id();
         NetworkModel.connectNodes(node(false), storage.core);
         assertThrows(GameException.class, () -> map.removeStructure(64, 64));
         var file = dir.resolve("network").toString();
         assertTrue(saves.saveGameTo(file));
         assertTrue(saves.recover(file));
+        assertSame(storage.core, network.node(savedId));
         assertEquals(1, storage.core.ports().size());
         var miner = storage.core.ports().get(0);
         assertSame(storage.core, miner.ports().get(0));

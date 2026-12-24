@@ -2,9 +2,9 @@ package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
+import com.mixfa.freq_wars.internal.logic.events.LogComponent;
 import com.mixfa.freq_wars.internal.logic.events.NotificationSink;
 import com.mixfa.freq_wars.internal.logic.project.AscensionSystem.Phase;
-
 import com.badlogic.gdx.Gdx;
 import com.mixfa.freq_wars.api.RecoverableAction;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
@@ -20,23 +20,36 @@ import java.util.Map;
 public class NotificationDisplay implements NotificationSink {
     public void bind(GameEvents events) {
         events.subscribe(GameEvent.Burned.class, e -> add("Resource burned",
-                e.resource() + "   " + e.amount(), NotificationType.BAD));
+            e.resource() + "   " + e.amount(), NotificationType.BAD));
         events.subscribe(GameEvent.Researched.class, e -> add("Research complete",
-                e.topic().title + " / " + e.topic().unlocks, NotificationType.GOOD));
+            e.topic().title + " / " + e.topic().unlocks, NotificationType.GOOD));
         events.subscribe(GameEvent.ProjectAdvanced.class, e -> {
             if (e.phase() == Phase.COMPLETE)
                 add("Victory", "Ascension complete. Your network is free. Keep building!", NotificationType.GOOD);
             else add("Project Ascension", e.phase().title, NotificationType.GOOD);
         });
         events.subscribe(GameEvent.UploadInterrupted.class, e -> add("Upload interrupted",
-                e.reason() + ". Relaunch from Project Ascension.", NotificationType.BAD));
+            e.reason() + ". Relaunch from Project Ascension.", NotificationType.BAD));
+        events.subscribe(GameEvent.ExceptionOccurred.class, e -> {
+            add("Exception occurred!", e.ex().getMessage(), NotificationType.BAD);
+
+            if (e.entity().isEmpty()) return;
+            var logCmp = LogComponent.mapper.get(e.entity().get());
+            if (logCmp == null)  return;
+
+            logCmp.add(e);
+        });
     }
 
     public static final float DEFAULT_TIME = 3.5f;
 
     // Repeated warnings may supply a fresh callback every tick.
-    private record Key(String title, String message, NotificationType type) {}
-    private record Notice(List<RecoverableAction> actions, float expires) {}
+    private record Key(String title, String message, NotificationType type) {
+    }
+
+    private record Notice(List<RecoverableAction> actions, float expires) {
+    }
+
     private final Map<Key, Notice> notifications = new LinkedHashMap<>();
     private float elapsed;
 
@@ -78,13 +91,13 @@ public class NotificationDisplay implements NotificationSink {
             ImGui.setNextWindowPos(Gdx.graphics.getWidth() - 15, bottom, ImGuiCond.Always, 1, 1);
             ImGui.setNextWindowSize(300, 0);
             int flags = ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration
-                    | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoFocusOnAppearing;
+                | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoFocusOnAppearing;
             if (actions.isEmpty()) flags |= ImGuiWindowFlags.NoInputs;
             ImGui.begin("##notification" + notification.hashCode(), flags);
             ImGui.separatorText(notification.title);
             ImGui.pushStyleColor(
-                    ImGuiCol.Text,
-                    UiUtils.notificationTypeToColor(notification.type)
+                ImGuiCol.Text,
+                UiUtils.notificationTypeToColor(notification.type)
             );
             ImGui.textWrapped(notification.message);
             ImGui.popStyleColor();

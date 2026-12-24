@@ -11,7 +11,7 @@ import java.util.function.BiPredicate;
 public interface NetworkRouter {
     /** Find the closest matching destination by hop count, excluding the origin. */
     <T extends NetworkPacket> Optional<RoutedNetworkPacket<T>> routeFirst(
-            Context context, T packet, BiPredicate<StructureControl, NetworkPacket> targetSelector);
+        int structId, T packet, RoutingPredicate targetSelector);
 
     /**
      * Routes a broadcast to every reachable match.
@@ -19,5 +19,5 @@ public interface NetworkRouter {
      *         and call {@link #routeFirst} separately for each destination.
      */
     <T extends NetworkPacket> List<RoutedNetworkPacket<T>> routeAll(
-            Context context, T packet, BiPredicate<StructureControl, NetworkPacket> targetSelector);
+            int structId, T packet, RoutingPredicate targetSelector);
 }

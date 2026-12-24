@@ -20,7 +20,6 @@ public value record RoutingData(int[] route) {
 
     public int source() { return route[0]; }
     public int destination() { return route[route.length - 1]; }
-    public boolean isDestination(int id) { return destination() == id; }
 
     public int length() {
         return route.length;

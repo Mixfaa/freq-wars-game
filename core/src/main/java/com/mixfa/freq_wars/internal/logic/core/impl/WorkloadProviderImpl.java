@@ -22,7 +22,6 @@ import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import java.util.HashMap;
 import java.util.Map;
 
-
 public class WorkloadProviderImpl extends IteratingSystem implements WorkloadProvider, EntityListener, InitializableSystem {
     private static final int HISTORY_SIZE = 10;
 
@@ -41,36 +40,41 @@ public class WorkloadProviderImpl extends IteratingSystem implements WorkloadPro
         super.addedToEngine(engine);
     }
 
-    @Override public void removedFromEngine(Engine engine) {
+    @Override
+    public void removedFromEngine(Engine engine) {
         engine.removeEntityListener(this);
         initialize(0);
         super.removedFromEngine(engine);
     }
 
-    @Override public void initialize(int seed) {
+    @Override
+    public void initialize(int seed) {
         tickCounter = 0;
         structMap.clear();
     }
 
-    @Override public float loadOf(int structId) {
+    @Override
+    public float loadOf(int structId) {
         var metric = structMap.get(structId);
         return metric == null ? 0 : (float) metric.latest() / GameConstants.TICKS_PER_SECOND;
     }
 
-    @Override public void historyOf(int structId, float[] history) {
+    @Override
+    public void historyOf(int structId, float[] history) {
         var metric = structMap.get(structId);
         if (metric == null) java.util.Arrays.fill(history, 0);
         else metric.history(history, 1f / GameConstants.TICKS_PER_SECOND);
     }
 
-    @Override public void update(float deltaTime) {
+    @Override
+    public void update(float deltaTime) {
         super.update(deltaTime);
         if (++tickCounter < GameConstants.TICKS_PER_SECOND) return;
         tickCounter = 0;
         for (var metric : structMap.values()) metric.commit();
     }
 
-    private static boolean active(Entity entity, StructureComponent structure) {
+    private static boolean isActive(Entity entity, StructureComponent structure) {
         if (!Utils.isControlUnitEnabled(entity)) return false;
         var health = HealthComponent.mapper.get(entity);
         if (health != null && !health.isWorking()) return false;
@@ -83,12 +87,12 @@ public class WorkloadProviderImpl extends IteratingSystem implements WorkloadPro
         var generator = entity.getComponent(PowerComponent.Generator.class);
         if (generator != null && !Flags.hasFlag(entity.flags, Flags.CLOUD_STORAGE))
             return !generator.daylightOnly();
-        return structure.sentThisTick || !structure.transferRequestQueue.isEmpty();
+        return !structure.transferRequestQueue.isEmpty();
     }
 
     @Override
     protected void processEntity(Entity entity, float deltaTime) {
-        if (!active(entity, StructureComponent.mapper.get(entity))) return;
+        if (!isActive(entity, StructureComponent.mapper.get(entity))) return;
         structMap.computeIfAbsent(Flags.extractId(entity.flags), _ -> new RollingMetric(HISTORY_SIZE)).add(1);
     }
 

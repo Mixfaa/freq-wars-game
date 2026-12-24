@@ -8,7 +8,6 @@ import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import com.mixfa.freq_wars.api.enumeration.*;
 import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.network.PacketHandlerWrapper;
-import com.mixfa.freq_wars.api.network.RoutingSettings;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
@@ -82,30 +81,6 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
         this.nameComponent = NameComponent.mapper.get(entity);
         this.minerComponent = MinerComponent.mapper.get(entity);
         this.resourceProcessorComponent = ResourceProcessorComponent.mapper.get(entity);
-    }
-
-    private void renderRoutingMenu() {
-        var settings = structureComponent.structControl.routing();
-        if (ImGui.checkbox("Enable routing", settings.enabled()))
-            settings.setEnabled(!settings.enabled());
-        ImGui.textWrapped("Route new packets before running handlers. In transit, packets skip handlers at every relay and use one send slot per hop.");
-        var names = sc.options().getRoutingPredicates().keySet();
-        if (ImGui.beginCombo("Target selector", settings.selector())) {
-            for (var name : names)
-                if (ImGui.selectable(name, name.equals(settings.selector()))) settings.setSelector(name);
-            ImGui.endCombo();
-        }
-        if (!names.contains(settings.selector()))
-            ImGui.textWrapped("Selector unavailable. Load the script that registered it or choose another selector.");
-        else if (settings.selector().equals(RoutingSettings.RESOURCE_DEMAND))
-            ImGui.textWrapped("Choose the nearest node requesting this resource with room for the full shipment. Set requests and stock limits in Settings on the receiving node.");
-        else if (settings.selector().equals(RoutingSettings.STORAGE))
-            ImGui.textWrapped("Send resources to the nearest Router built with Store locally.");
-        ImGui.textWrapped("If no destination matches, normal handlers run. Register custom selectors with Game.registerRoutingPredicate.");
-        if (!structureComponent.incoming.isEmpty()) {
-            ImGui.separatorText("Incoming resources");
-            UiUtils.renderImGuiResourceTable("Routed shipments", structureComponent.incoming.entrySet());
-        }
     }
 
     private void renderPacketHandlerMenu() {
@@ -360,11 +335,6 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
 
                 if (ImGui.beginTabItem("Log")) {
                     UiUtils.renderLog(entity);
-                    ImGui.endTabItem();
-                }
-
-                if (ImGui.beginTabItem("Routing")) {
-                    renderRoutingMenu();
                     ImGui.endTabItem();
                 }
 

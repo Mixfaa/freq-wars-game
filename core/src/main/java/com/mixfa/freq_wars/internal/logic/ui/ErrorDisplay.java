@@ -21,7 +21,6 @@ public class ErrorDisplay {
     private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
     private final PrintStream ps = new PrintStream(baos);
 
-
     public void displayError(Exception ex) {
         actions = List.of();
         if (ex instanceof RecoverableGameException recoverable) {

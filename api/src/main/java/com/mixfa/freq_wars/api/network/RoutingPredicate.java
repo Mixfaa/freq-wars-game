@@ -9,3 +9,4 @@ public interface RoutingPredicate extends BiPredicate<StructureControl, NetworkP
     @Override
     boolean test(StructureControl target, NetworkPacket packet);
 }
+

@@ -10,15 +10,15 @@ import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.api.logic.Context;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.PacketHandler;
-import com.mixfa.freq_wars.api.network.RoutingSettings;
-import com.mixfa.freq_wars.api.network.RoutingPredicate;
 import com.mixfa.freq_wars.api.network.PacketReceivedResult;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData.*;
 import com.mixfa.freq_wars.api.utils.Utils;
+import lombok.RequiredArgsConstructor;
 
 import java.util.function.Function;
 
@@ -26,7 +26,8 @@ import static com.mixfa.freq_wars.api.enumeration.StructureType.*;
 import static com.mixfa.freq_wars.api.network.PacketReceivedResult.*;
 
 public final class DefaultImpl {
-    private DefaultImpl() {}
+    private DefaultImpl() {
+    }
 
     public static final String RECIPE_INPUTS = "processor.inputs";
     public static final String CORE_REFILL = "supply.core";
@@ -42,10 +43,7 @@ public final class DefaultImpl {
         game.registerCreator(PORTABLE_JAMMER, "Damage nearby enemies", _ -> Service.AREA_DAMAGE);
         game.registerCreator(RADAR, "Broadcast targets to jammers", ctrl -> attach(ctrl, new RadarBroadcaster(ctrl)));
         game.registerCreator("Track nearest radar target", (StructureCreators.Jammer<?>) (ctrl, unit) ->
-                attach(ctrl, new NearestTargetJammer(unit)));
-
-        for (var selector : Selector.values())
-            game.registerRoutingPredicate(selector.label, selector);
+            attach(ctrl, new NearestTargetJammer(unit)));
 
         game.registerPacketHandler("Supply requested resources, then core", SupplyRouter::new);
         game.registerPacketHandler("Broadcast targets to jammers", RadarBroadcaster::new);
@@ -80,32 +78,32 @@ public final class DefaultImpl {
     public static String displayName(Object implementation) {
         if (implementation == null) return "Local storage";
         if (implementation instanceof Service service) return service == Service.REPAIR
-                ? "Repair nearby structures" : "Damage nearby enemies";
+            ? "Repair nearby structures" : "Damage nearby enemies";
         return implementation instanceof Behavior || implementation instanceof LocalStorage
-                ? implementation.toString() : implementation.getClass().getSimpleName();
+            ? implementation.toString() : implementation.getClass().getSimpleName();
     }
 
     // These services run in the health and damage systems and only need an inventory.
-    private enum Service implements Structure { REPAIR, AREA_DAMAGE }
+    private enum Service implements Structure {REPAIR, AREA_DAMAGE}
 
-    private interface Behavior extends Structure, PacketHandler {}
-
-    public static boolean storesLocally(Structure implementation) {
-        return implementation instanceof LocalStorage;
+    private interface Behavior extends Structure, PacketHandler {
     }
 
     private static final class LocalStorage implements Structure {
-        @Override public String toString() { return "Local storage"; }
+        @Override
+        public String toString() {
+            return "Local storage";
+        }
     }
 
     private static ConnectionSelectData outputs(StructureControl ctrl) {
         return ctrl.findFirstDataOfClassOrPut(ConnectionSelectData.class,
-                _ -> new ConnectionSelectData("Output ports"));
+            _ -> new ConnectionSelectData("Output ports"));
     }
 
     public static void addSupplySettings(StructureControl ctrl) {
         ctrl.findFirstDataOfClassOrPut(BooleanData.class, CORE_REFILL,
-                _ -> new BooleanData("Refill requests from connected core", CORE_REFILL));
+            _ -> new BooleanData("Refill requests from connected core", CORE_REFILL));
         ctrl.findFirstDataOfClassOrPut(NumberData.class, STOCK_LIMIT, _ -> {
             NumberData target = new NumberData("Request threshold per resource", STOCK_LIMIT);
             target.setValue(100);
@@ -113,7 +111,9 @@ public final class DefaultImpl {
         });
     }
 
-    /** Return one restock shipment per available core transmission. Zero never drains unlimited stock. */
+    /**
+     * Return one restock shipment per available core transmission. Zero never drains unlimited stock.
+     */
     public static final class CoreSupplier {
         private int nextPort;
 
@@ -128,16 +128,15 @@ public final class DefaultImpl {
                 if (limit == null) continue;
                 long target = limit.getValue().longValue();
                 if (target <= 0) continue;
-                long free = port.unreservedSpace();
+                long free = port.freeInventorySpace();
                 if (free <= 0) continue;
                 for (var data : port.data()) {
                     if (!(data instanceof ResourceData request)) continue;
                     for (var type : request.getResourceTypes()) {
-                        long needed = target - port.resources().getOrDefault(type, 0L)
-                                - port.incomingResources().getOrDefault(type, 0L);
+                        long needed = target - port.resources().getOrDefault(type, 0L);
                         long amount = Math.min(free, Math.min(needed, core.resources().getOrDefault(type, 0L)));
                         if (amount <= 0) continue;
-                        core.send(port, core.obtainToken(type, amount), 0);
+                        core.queueSend(port, core.obtainToken(type, amount), 0);
                         return;
                     }
                 }
@@ -145,49 +144,20 @@ public final class DefaultImpl {
         }
     }
 
-    public enum Selector implements RoutingPredicate {
-        RESOURCE_DEMAND(RoutingSettings.RESOURCE_DEMAND, DefaultImpl::requestedPacket),
-        STORAGE(RoutingSettings.STORAGE, (target, packet) ->
-                target.structureType() == DATABASE && target.isLocalStorage() && fits(target, packet)),
-        CORE(RoutingSettings.CORE, (target, packet) -> target.isCloudStorage() && fits(target, packet));
-
-        private final String label;
-        private final RoutingPredicate predicate;
-
-        Selector(String label, RoutingPredicate predicate) {
-            this.label = label;
-            this.predicate = predicate;
-        }
-
-        @Override
-        public boolean test(StructureControl target, NetworkPacket packet) {
-            return predicate.test(target, packet);
-        }
-
-        private static boolean fits(StructureControl target, NetworkPacket packet) {
-            return packet instanceof ResourceToken token && target.unreservedSpace() >= token.amount();
-        }
-    }
-
-    public static boolean requestedPacket(StructureControl target, NetworkPacket packet) {
-        return packet instanceof ResourceToken token && requests(target, token.resourceType(), token.amount());
-    }
-
-    private static boolean requests(StructureControl port, ResourceType type, long amount) {
-        if (port.unreservedSpace() < amount) return false;
+    private static boolean requests(StructureControl port, ResourceType type) {
+        if (port.freeInventorySpace() <= 0) return false;
         var requested = port.findFirstDataOfClass(ResourceData.class, data -> data.getResourceTypes().contains(type));
         if (requested == null) return false;
         var limit = port.findFirstDataOfClass(NumberData.class, STOCK_LIMIT);
         return limit == null || limit.getValue().longValue() <= 0
-                || limit.getValue().longValue() - port.resources().getOrDefault(type, 0L)
-                    - port.incomingResources().getOrDefault(type, 0L) >= amount;
+            || port.resources().getOrDefault(type, 0L) < limit.getValue().longValue();
     }
 
     private abstract static class ResourceRouter implements Behavior {
         ResourceRouter(StructureControl ctrl) {
             outputs(ctrl);
             ctrl.findFirstDataOfClassOrPut(NumberData.class, BATCH,
-                    _ -> new NumberData("Minimum shipment (0 = send immediately)", BATCH));
+                _ -> new NumberData("Minimum shipment (0 = send immediately)", BATCH));
         }
 
         @Override
@@ -220,8 +190,8 @@ public final class DefaultImpl {
                 int index = (last + i) % ports.size();
                 var port = ports.get(index);
                 if (!eligible(port, source, outputs)) continue;
-                if (demandOnly && !requests(port, token.resourceType(), 1)) continue;
-                ctrl.send(port, token, flags);
+                if (demandOnly && !requests(port, token.resourceType())) continue;
+                ctrl.queueSend(port, token, flags);
                 return index;
             }
             return -1;
@@ -230,8 +200,15 @@ public final class DefaultImpl {
 
     private static class OnDemandRouter extends ResourceRouter {
         private int lastUsedPortIndex = -1;
-        OnDemandRouter(StructureControl ctrl) { super(ctrl); }
-        @Override public String toString() { return "Send only to requesting ports"; }
+
+        OnDemandRouter(StructureControl ctrl) {
+            super(ctrl);
+        }
+
+        @Override
+        public String toString() {
+            return "Send only to requesting ports";
+        }
 
         @Override
         PacketReceivedResult route(StructureControl ctrl, StructureControl source, ResourceToken token,
@@ -244,8 +221,14 @@ public final class DefaultImpl {
     }
 
     private static final class SupplyRouter extends OnDemandRouter {
-        SupplyRouter(StructureControl ctrl) { super(ctrl); }
-        @Override public String toString() { return "Supply requested resources, then core"; }
+        SupplyRouter(StructureControl ctrl) {
+            super(ctrl);
+        }
+
+        @Override
+        public String toString() {
+            return "Supply requested resources, then core";
+        }
 
         @Override
         PacketReceivedResult route(StructureControl ctrl, StructureControl source, ResourceToken token,
@@ -254,10 +237,10 @@ public final class DefaultImpl {
             // Only producers choose an unsolicited relay, so automatic relays cannot bounce stock in a cycle.
             if (source == ctrl) {
                 var relay = ctrl.ports().selectFirstOrNull(port -> eligible(port, source, outputs)
-                        && (port.structureType() == DATABASE || port.structureType() == TRANSMITTER
-                            || port.structureType() == OUTPOST));
+                    && (port.structureType() == DATABASE || port.structureType() == TRANSMITTER
+                    || port.structureType() == OUTPOST));
                 if (relay != null) {
-                    ctrl.send(relay, token, flags);
+                    ctrl.queueSend(relay, token, flags);
                     return PROCESSED;
                 }
             }
@@ -269,13 +252,19 @@ public final class DefaultImpl {
                                                    long flags, ConnectionSelectData outputs) {
         var core = ctrl.ports().selectFirstOrNull(port -> port.isCloudStorage() && ResourceRouter.eligible(port, source, outputs));
         if (core == null) return SKIPPED;
-        ctrl.send(core, token, flags);
+        ctrl.queueSend(core, token, flags);
         return PROCESSED;
     }
 
     private static final class CloudStorageRouter extends ResourceRouter {
-        CloudStorageRouter(StructureControl ctrl) { super(ctrl); }
-        @Override public String toString() { return "Send to connected core"; }
+        CloudStorageRouter(StructureControl ctrl) {
+            super(ctrl);
+        }
+
+        @Override
+        public String toString() {
+            return "Send to connected core";
+        }
 
         @Override
         PacketReceivedResult route(StructureControl ctrl, StructureControl source, ResourceToken token,
@@ -288,8 +277,15 @@ public final class DefaultImpl {
         private int lastUsedPortIndex = -1;
         // Retained for saves made with CircularRouterImpl. Read the current editor data on every delivery.
         private ConnectionSelectData enabledOutputs;
-        RoundRobinRouter(StructureControl ctrl) { super(ctrl); }
-        @Override public String toString() { return "Round robin"; }
+
+        RoundRobinRouter(StructureControl ctrl) {
+            super(ctrl);
+        }
+
+        @Override
+        public String toString() {
+            return "Round robin";
+        }
 
         @Override
         PacketReceivedResult route(StructureControl ctrl, StructureControl source, ResourceToken token,
@@ -302,8 +298,14 @@ public final class DefaultImpl {
     }
 
     private static final class EqualSplitRouter extends ResourceRouter {
-        EqualSplitRouter(StructureControl ctrl) { super(ctrl); }
-        @Override public String toString() { return "Split equally"; }
+        EqualSplitRouter(StructureControl ctrl) {
+            super(ctrl);
+        }
+
+        @Override
+        public String toString() {
+            return "Split equally";
+        }
 
         @Override
         PacketReceivedResult route(StructureControl ctrl, StructureControl source, ResourceToken token,
@@ -315,10 +317,10 @@ public final class DefaultImpl {
                 if (!eligible(port, source, outputs)) continue;
                 long amount = Math.ceilDiv(token.amount(), remaining--);
                 if (amount == token.amount()) {
-                    ctrl.send(port, token, flags);
+                    ctrl.queueSend(port, token, flags);
                     break;
                 }
-                ctrl.send(port, token.take(amount), flags);
+                ctrl.queueSend(port, token.take(amount), flags);
             }
             return PROCESSED;
         }
@@ -329,7 +331,11 @@ public final class DefaultImpl {
             super(ctrl);
             ctrl.findFirstDataOfClassOrPut(BalancingData.class, node -> new BalancingData("Port shares", node.id()));
         }
-        @Override public String toString() { return "Split by resource and port share"; }
+
+        @Override
+        public String toString() {
+            return "Split by resource and port share";
+        }
 
         @Override
         PacketReceivedResult route(StructureControl ctrl, StructureControl source, ResourceToken token,
@@ -348,10 +354,10 @@ public final class DefaultImpl {
                 long amount = Math.round(total * cumulative) - (total - token.amount());
                 if (amount <= 0) continue;
                 if (amount >= token.amount()) {
-                    ctrl.send(port, token, flags);
+                    ctrl.queueSend(port, token, flags);
                     return PROCESSED;
                 }
-                ctrl.send(port, token.take(amount), flags);
+                ctrl.queueSend(port, token.take(amount), flags);
             }
             if (token.amount() == total) return SKIPPED;
             ctrl.putToken(token);
@@ -360,8 +366,14 @@ public final class DefaultImpl {
     }
 
     private static final class RadarBroadcaster implements Behavior {
-        RadarBroadcaster(StructureControl ctrl) { outputs(ctrl); }
-        @Override public String toString() { return "Broadcast targets to jammers"; }
+        RadarBroadcaster(StructureControl ctrl) {
+            outputs(ctrl);
+        }
+
+        @Override
+        public String toString() {
+            return "Broadcast targets to jammers";
+        }
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl ctrl, NetworkPacket packet, StructureControl source, long flags) {
@@ -369,15 +381,22 @@ public final class DefaultImpl {
             var selected = outputs(ctrl);
             for (var port : ctrl.ports())
                 if (port.structureType() == JAMMER && ResourceRouter.eligible(port, source, selected))
-                    ctrl.send(port, packet, flags);
+                    ctrl.queueSend(port, packet, flags);
             return PROCESSED;
         }
     }
 
     private static final class NearestTargetJammer implements Behavior {
         private final JammerControlUnit jcu;
-        NearestTargetJammer(JammerControlUnit jcu) { this.jcu = jcu; }
-        @Override public String toString() { return "Track nearest radar target"; }
+
+        NearestTargetJammer(JammerControlUnit jcu) {
+            this.jcu = jcu;
+        }
+
+        @Override
+        public String toString() {
+            return "Track nearest radar target";
+        }
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl ctrl, NetworkPacket packet, StructureControl source, long flags) {
@@ -395,6 +414,19 @@ public final class DefaultImpl {
             }
             if (nearest != null) jcu.targetTo(nearest.posX(), nearest.posY());
             return PROCESSED;
+        }
+    }
+
+    @RequiredArgsConstructor
+    private static final class UseRouter implements Behavior {
+        private final StructureControl ctrl;
+
+        @Override
+        public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
+            var router = GameCtx.instance().networkRouter();
+
+
+            return null;
         }
     }
 }

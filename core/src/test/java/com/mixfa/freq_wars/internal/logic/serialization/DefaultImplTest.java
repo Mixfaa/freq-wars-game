@@ -30,7 +30,6 @@ import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.enumeration.ResourceConversion;
 import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.logic.Context;
-import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.RoutedResourceToken;
 import com.mixfa.freq_wars.api.network.PacketReceivedResult;
 import com.mixfa.freq_wars.internal.logic.wire.NetworkRouterImpl;
@@ -66,10 +65,11 @@ class DefaultImplTest {
     private final EntityFactory entities = new EntityFactory();
     private final TokenTable tokens = new TokenTable();
     private final StructureImplOptions options = new StructureImplOptions();
-    private final NetworkModel network = new NetworkModel(tokens);
+    private final GameEvents events = new GameEvents();
+    private final NetworkModel network = new NetworkModel(tokens, events);
     private final MapSystem map = new MapSystem();
     private final NotificationDisplay notifications = new NotificationDisplay();
-    private final StructureSystem inventory = new StructureSystem(map, tokens, new GameEvents());
+    private final StructureSystem inventory = new StructureSystem(map, tokens, events);
     private final CloudStorageSystem storage = new CloudStorageSystem(entities, inventory, network);
     private final StructureUpdateSystem upgrades = new StructureUpdateSystem(map, storage);
     private GameImpl game;
@@ -78,7 +78,7 @@ class DefaultImplTest {
     void setup() {
         engine.addSystem(map);
         engine.addSystem(network);
-        engine.addSystem(new NetworkRouterImpl(network, options::routingPredicate));
+        engine.addSystem(new NetworkRouterImpl(network.getEvents(), network));
         engine.addSystem(inventory);
         engine.addSystem(storage);
         engine.addSystem(new ResourceProcessingSystem(inventory, upgrades, storage));
@@ -113,214 +113,6 @@ class DefaultImplTest {
     }
 
     @Test
-    void drillSuppliesCpuAcrossLocalStorageWithoutEnablingTheRelay() {
-        engine.addSystem(new MiningSystem(inventory, upgrades));
-        buildFirst(StructureType.MINER, 60, 64);
-        buildFirst(StructureType.PROCESSOR, 62, 64);
-        var relay = router(63, "Store locally");
-        var drill = node(60);
-        var cpu = node(62);
-        ResourceProcessorComponent.mapper.get(cpu.entity).setResourceConversion(ResourceConversion.DRAW_WIRE);
-        connectNodes(drill, relay);
-        connectNodes(relay, cpu);
-        connectNodes(cpu, node(64));
-        // The CPU has a separate output rule. Only send finished wire to the core.
-        cpu.findFirstDataOfClass(ConnectionSelectData.class).getSelectedConnections().add(relay.id());
-        drill.routing().setEnabled(true);
-        tick(600);
-        assertTrue(storage.resourcesUnsafe().getOrDefault(WIRE, 0L) > 0);
-        assertTrue(relay.resources().isEmpty());
-    }
-
-    @Test
-    void storageAndCoreSelectorsSkipOrdinaryRouters() {
-        var source = router(65, "Store locally");
-        var relay = router(66, "Round robin");
-        var warehouse = router(67, "Store locally");
-        var core = node(64);
-        connectNodes(source, relay);
-        connectNodes(relay, warehouse);
-        connectNodes(warehouse, core);
-        source.routing().setEnabled(true);
-        source.routing().setSelector("Storage");
-        inventory.sendOrThrow(RAW_TRAFFIC, 5, source.entity);
-        assertEquals(5L, warehouse.incomingResources().get(RAW_TRAFFIC));
-        source.routing().setSelector("Core");
-        long stock = core.resources().getOrDefault(RAW_TRAFFIC, 0L);
-        inventory.sendOrThrow(RAW_TRAFFIC, 7, source.entity);
-        assertEquals(7L, core.incomingResources().get(RAW_TRAFFIC));
-        tick(60);
-        assertEquals(5L, warehouse.resources().get(RAW_TRAFFIC));
-        assertEquals(stock + 7, core.resources().get(RAW_TRAFFIC));
-    }
-
-    @Test
-    void nearestHealthyCandidateWinsAndReloadingSelectorUpdatesExistingNodes() {
-        var source = router(65, "Store locally");
-        var relay = router(66, "Store locally");
-        var far = router(67, "Store locally");
-        var near = router(68, "Store locally");
-        connectNodes(source, relay);
-        connectNodes(relay, far);
-        connectNodes(source, near);
-        game.registerRoutingPredicate("Endpoints", (node, _) -> node == near || node == far);
-        source.routing().setSelector("Endpoints");
-        source.routing().setEnabled(true);
-        inventory.sendOrThrow(RAW_TRAFFIC, 1, source.entity);
-        tick(60);
-        HealthComponent.mapper.get(near.entity).health = 0;
-        inventory.sendOrThrow(RAW_TRAFFIC, 2, source.entity);
-        tick(60);
-        HealthComponent.mapper.get(near.entity).health = 1000;
-        game.registerRoutingPredicate("Endpoints", (node, _) -> node == relay);
-        inventory.sendOrThrow(RAW_TRAFFIC, 4, source.entity);
-        tick(60);
-        assertEquals(1L, near.resources().get(RAW_TRAFFIC));
-        assertEquals(2L, far.resources().get(RAW_TRAFFIC));
-        assertEquals(4L, relay.resources().get(RAW_TRAFFIC));
-    }
-
-    @Test
-    void automaticRoutingSkipsHandlersAndDeliversOriginalPacketOnce() {
-        var source = router(65, "Store locally");
-        var relay = router(66, "Store locally");
-        var target = router(67, "Store locally");
-        connectNodes(source, relay);
-        connectNodes(relay, target);
-        var message = new NetworkPacket() {};
-        var deliveries = new java.util.ArrayList<Long>();
-        game.registerRoutingPredicate("Custom", (node, packet) -> {
-            assertSame(message, packet);
-            assertNotSame(source, node);
-            return node == target;
-        });
-        for (var node : List.of(source, relay, target)) {
-            assertFalse(node.routing().enabled());
-            node.routing().setSelector("Custom");
-            node.routing().setEnabled(true);
-        }
-        source.addPacketHandler((_, _, _, _) -> fail("Source handler ran"));
-        relay.addPacketHandler((_, _, _, _) -> fail("Relay handler ran"));
-        target.addPacketHandler((_, packet, from, flags) -> {
-            assertSame(message, packet);
-            assertSame(relay, from);
-            deliveries.add(flags);
-            return PacketReceivedResult.PROCESSED;
-        });
-        source.receive(source, message, 1234);
-        assertEquals(1, network.backpressure(source.entity));
-        tick(60);
-        assertEquals(List.of(1234L), deliveries);
-        assertEquals(0, network.totalBackpressure());
-    }
-
-    @Test
-    void equalDistanceRoutesKeepPortOrderAfterLoad(@TempDir Path dir) {
-        var saves = new SerializationSystem(entities, tokens, notifications, new Kryo(new MapReferenceResolver()), map, storage);
-        engine.addSystem(saves);
-        var older = router(65, "Store locally");
-        var newer = router(66, "Store locally");
-        var source = router(67, "Store locally");
-        connectNodes(source, newer);
-        connectNodes(source, older);
-
-        var file = dir.resolve("port-order").toString();
-        assertSame(newer, firstDestination(source));
-        assertTrue(saves.saveGameTo(file));
-        assertTrue(saves.recover(file));
-        assertSame(node(66), firstDestination(node(67)));
-    }
-
-    private StructureControlImpl firstDestination(StructureControlImpl source) {
-        var context = new Context.ContextImpl(source, _ -> {}, false);
-        var packet = new NetworkPacket() {};
-        var routed = game.networkRouter().routeFirst(context, packet, (_, _) -> true).orElseThrow();
-        return network.node(routed.routingData().destination());
-    }
-
-    @Test
-    void reservesDemandAcrossSendersAndRestoresQueuedCargo(@TempDir Path dir) {
-        var saves = new SerializationSystem(entities, tokens, notifications, new Kryo(new MapReferenceResolver()), map, storage);
-        engine.addSystem(saves);
-        var source = router(65, "Store locally");
-        var relay = router(66, "Store locally");
-        var target = router(67, "Store locally");
-        var other = router(68, "Store locally");
-        connectNodes(source, relay);
-        connectNodes(other, relay);
-        connectNodes(relay, target);
-        target.data().add(new ResourceData("Request", Set.of(RAW_TRAFFIC)));
-        var limit = new NumberData("Stock", DefaultImpl.STOCK_LIMIT);
-        limit.setValue(10);
-        target.data().add(limit);
-        source.routing().setEnabled(true);
-        other.routing().setEnabled(true);
-        relay.routing().setSelector("Unloaded selector");
-        inventory.sendOrThrow(RAW_TRAFFIC, 8, source.entity);
-        inventory.sendOrThrow(RAW_TRAFFIC, 3, other.entity);
-        assertEquals(8L, target.incomingResources().get(RAW_TRAFFIC));
-        assertEquals(3L, other.resources().get(RAW_TRAFFIC));
-        var file = dir.resolve("routing").toString();
-        assertTrue(saves.saveGameTo(file));
-        assertTrue(saves.recover(file));
-        assertTrue(node(65).routing().enabled());
-        assertFalse(node(66).routing().enabled());
-        assertEquals("Unloaded selector", node(66).routing().selector());
-        assertEquals(8L, node(67).incomingResources().get(RAW_TRAFFIC));
-        tick(60);
-        assertEquals(8L, node(67).resources().get(RAW_TRAFFIC));
-        assertTrue(node(67).incomingResources().isEmpty());
-        assertTrue(node(66).resources().isEmpty());
-    }
-
-    @Test
-    void repairsQueuedHopAndRecoversLocallyIfDestinationIsCutOff() {
-        var source = router(65, "Store locally");
-        var relay = router(66, "Store locally");
-        var target = router(67, "Store locally");
-        connectNodes(source, relay);
-        connectNodes(relay, target);
-        connectNodes(source, target);
-        source.routing().setEnabled(true);
-        game.registerRoutingPredicate("By ID", (node, _) -> node == target);
-        source.routing().setSelector("By ID");
-        inventory.sendOrThrow(RAW_TRAFFIC, 5, source.entity);
-        assertSame(target, source.structureComponent().transferRequestQueue.element().dst);
-        NetworkModel.disconnectNodes(source, target);
-        tick(60);
-        assertEquals(5L, target.resources().get(RAW_TRAFFIC));
-        inventory.sendOrThrow(RAW_TRAFFIC, 7, source.entity);
-        NetworkModel.disconnectNodes(relay, target);
-        tick(60);
-        assertEquals(7L, relay.resources().get(RAW_TRAFFIC));
-        assertEquals(5L, target.resources().get(RAW_TRAFFIC));
-        assertTrue(target.incomingResources().isEmpty());
-    }
-
-    @Test
-    void skipsDisabledOutputsAndFallsBackWhenSelectorsFail() {
-        var source = router(65, "Store locally");
-        var relay = router(66, "Store locally");
-        var target = router(67, "Store locally");
-        connectNodes(source, relay);
-        connectNodes(relay, target);
-        var outputs = new ConnectionSelectData("Outputs");
-        relay.data().add(outputs);
-        outputs.getSelectedConnections().add(target.id());
-        source.routing().setEnabled(true);
-        game.registerRoutingPredicate("Target", (node, _) -> node == target);
-        source.routing().setSelector("Target");
-        inventory.sendOrThrow(RAW_TRAFFIC, 1, source.entity);
-        source.routing().setSelector("Missing");
-        inventory.sendOrThrow(RAW_TRAFFIC, 2, source.entity);
-        game.registerRoutingPredicate("Fail", (_, _) -> { throw new IllegalStateException("selector"); });
-        source.routing().setSelector("Fail");
-        inventory.sendOrThrow(RAW_TRAFFIC, 4, source.entity);
-        assertEquals(7L, source.resources().get(RAW_TRAFFIC));
-        assertEquals(0, network.totalBackpressure());
-    }
-
-    @Test
     void routedResourcesKeepTheirRouteAndChangeOwnerAtEachHop() {
         var source = router(65, "Store locally");
         var relay = router(66, "Store locally");
@@ -333,18 +125,18 @@ class DefaultImplTest {
         assertThrows(GameException.class, () -> router.routeAll(context, token, (n,_) -> n != source));
         var routed = router.routeFirst(context, token, (n,_) -> n == destination).orElseThrow();
         assertInstanceOf(RoutedResourceToken.class, routed);
-        assertThrows(GameException.class, () -> relay.send(destination, routed, 0));
+        assertThrows(GameException.class, () -> relay.queueSend(destination, routed, 0));
         relay.addPacketHandler((_, _, _, _) -> fail("In-transit tokens bypass handlers"));
         destination.addPacketHandler((_, packet, _, _) -> {
             assertSame(token, packet);
             return PacketReceivedResult.SKIPPED;
         });
-        source.send(relay, routed, 0);
+        source.queueSend(relay, routed, 0);
         tick(60);
         assertEquals(destination.id(), token.inventoryId());
         assertTrue(token.consumed());
         assertEquals(7L, destination.resources().get(RAW_TRAFFIC));
-        assertThrows(GameException.class, () -> source.send(relay, routed, 0));
+        assertThrows(GameException.class, () -> source.queueSend(relay, routed, 0));
     }
 
     @Test
@@ -358,10 +150,10 @@ class DefaultImplTest {
         var context = new Context.ContextImpl(source, _ -> {}, false);
         var router = game.networkRouter();
         var token = tokens.createToken(RAW_TRAFFIC, source.id(), 3);
-        source.send(first, router.routeFirst(context, token, (n,_) -> n == first).orElseThrow(), 0);
-        source.send(second, router.routeFirst(context, token, (n,_) -> n == second).orElseThrow(), 0);
+        source.queueSend(first, router.routeFirst(context, token, (n, _) -> n == first).orElseThrow(), 0);
+        source.queueSend(second, router.routeFirst(context, token, (n, _) -> n == second).orElseThrow(), 0);
         var spent = tokens.createToken(RAW_TRAFFIC, source.id(), 2);
-        source.send(second, router.routeFirst(context, spent, (n,_) -> n == second).orElseThrow(), 0);
+        source.queueSend(second, router.routeFirst(context, spent, (n, _) -> n == second).orElseThrow(), 0);
         spent.consume();
         tick(60);
         assertEquals(0, network.totalBackpressure());
@@ -498,7 +290,7 @@ class DefaultImplTest {
     }
 
     @Test
-    void coreRefillIsOptInAndUsesEditedRequests() {
+    void networkDoesNotAutomaticallyRefillFromCore() {
         buildFirst(StructureType.HEALER, 65, 64);
         var healer = node(65);
         connectNodes(node(64), healer);
@@ -510,8 +302,8 @@ class DefaultImplTest {
         healer.findFirstDataOfClass(NumberData.class, DefaultImpl.STOCK_LIMIT).setValue(12);
         healer.findFirstDataOfClass(BooleanData.class, DefaultImpl.CORE_REFILL).setValue(true);
         tick(45);
-        assertEquals(12L, healer.resources().get(METADATA));
-        assertEquals(488L, storage.resourcesUnsafe().get(METADATA));
+        assertTrue(healer.resources().isEmpty());
+        assertEquals(500L, storage.resourcesUnsafe().get(METADATA));
         assertEquals(500L, storage.resourcesUnsafe().get(EXECUTABLE_CODE));
         assertEquals(0, network.totalBackpressure());
     }

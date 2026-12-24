@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.api.model.RoutedResourceToken;
 import com.mixfa.freq_wars.api.model.RoutingData;
 import com.mixfa.freq_wars.api.utils.Splitter;
 import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
@@ -25,7 +26,6 @@ import jdk.jshell.Snippet;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -102,7 +102,7 @@ class SessionTest {
         engine.addSystem(map);
         var options = new StructureImplOptions();
         var game = new GameImpl(engine, new StructureFactory(engine, new EntityFactory(), null),
-                options, new NotificationDisplay());
+                options, new NotificationDisplay(), new GameEvents());
         var empty = WorldMapTile.empty();
         map.getWorldMapComponent().worldMap = new WorldMapTile[][]{{empty, WorldMapTile.obstacle()}};
         assertTrue(game.canPlaceStructure(0, 0));
@@ -112,14 +112,7 @@ class SessionTest {
         assertFalse(game.canPlaceStructure(0, 0));
         assertThrows(GameException.class, () -> game.deployBigMiner(0, 0, 1, ctrl -> null));
         assertThrows(GameException.class, () -> game.deployBigMiner(0, 0, 2, ctrl -> null));
-        assertTrue(options.getRoutingPredicates().isEmpty());
         DefaultImpl.registerDefaults(game);
-        assertEquals(List.of("Resource demand", "Storage", "Core"),
-                List.copyOf(options.getRoutingPredicates().keySet()));
-        assertSame(DefaultImpl.Selector.RESOURCE_DEMAND, options.routingPredicate("Resource demand"));
-        assertThrows(IllegalArgumentException.class, () -> game.registerRoutingPredicate("Core", (_, _) -> true));
-        game.registerRoutingPredicate("Custom", (_, _) -> false);
-        assertTrue(new StructureImplOptions().getRoutingPredicates().isEmpty());
         assertFalse(options.getPacketHandlerCreators().isEmpty());
         assertTrue(new StructureImplOptions().getPacketHandlerCreators().isEmpty());
     }

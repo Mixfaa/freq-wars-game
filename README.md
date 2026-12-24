@@ -37,7 +37,7 @@ Press **O** to cycle through grid power, CPU workload, queued shipments, wire co
 
 Every wire carries power. Separate networks balance their own supplies. The core produces 80 kW. A drill draws 8 kW, a CPU 12 kW, a defense 10 kW and an outpost 15 kW. Enabled machines draw their rated load even while idle. Disable idle machines in their settings to free capacity. The lab, outposts and defenses take priority over production.
 
-Select a free tile and open **Power** to build equipment after researching it. Shift-click to connect it. Power equipment can relay routed packets. Ordinary production still needs a delivery path.
+Select a free tile and open **Power** to build equipment after researching it. Shift-click to connect it. Keep production links in place because power equipment does not forward goods.
 
 | Equipment | Output or capacity |
 | --- | --- |
@@ -72,28 +72,10 @@ Select a defense or CPU to compare its stock with the next cycle. Click a resour
 Select a structure and click **Configure node**. Changes in **Settings** apply immediately. Expand **Requested supplies** and choose **Operating supplies** to replace the request list. CPUs can restore **Recipe inputs**. Changing a processor recipe replaces its requested inputs. Other structures can advertise demand through **Add custom data → RESOURCE**.
 
 - **Output ports** selects destinations. **Minimum shipment** buffers a resource until the next delivery brings its stock to the threshold.
-- The default supply handler prefers requests below the stock threshold. A producer can use one connected router or transmitter to supply consumers. Surplus goes to a connected core or stays local until another delivery.
+- Automatic routing prefers requests below the stock threshold. A producer can use one connected router or transmitter to supply consumers. Surplus goes to a connected core or stays local until another delivery.
 - **Split equally** distributes whole units. **Split by resource and port share** uses fractions per resource, such as 0.75 and 0.25. Ports are filled in connection order and unallocated stock stays local.
 - Core refills start disabled and require a direct connection. A positive **Request threshold per resource** sets the refill target. Zero permits unlimited incoming production and disables core withdrawals.
 - In **Packet handlers**, drag names to change priority or disable a handler to let the next one process the packet. Custom script creators remain available alongside built-ins.
-
-### Route packets across multiple wires
-
-Open **Configure node → Routing** on the sender and turn on **Enable routing**. Leave routing off on intermediate structures. They forward routed packets automatically, skipping their handlers and inventory. Each hop uses a send slot and respects output ports, health and power. The destination receives the original packet through its normal handlers, without starting another automatic route.
-
-- **Resource demand** chooses the nearest structure requesting the resource with enough capacity and stock allowance for the whole shipment. Incoming routed shipments count toward both limits. Check **Routing** on the destination to see them.
-- **Storage** chooses the nearest Router built with **Store locally**. **Core** sends resources to the storage core.
-- If no destination matches, the sender runs its normal handlers. If a link breaks, the current node tries another path to the same destination. If none exists, it stores the cargo locally under normal inventory limits.
-
-Register a selector in the game console, then choose its name in **Routing**. For example, to supply only CPUs requesting the resource, run this snippet.
-
-```java
-game.registerRoutingPredicate("CPU requests", (node, packet) ->
-    node.structureType() == com.mixfa.freq_wars.api.enumeration.StructureType.PROCESSOR
-        && DefaultImpl.requestedPacket(node, packet));
-```
-
-Keep selectors read-only. The router checks reachable candidates in order of hop count and excludes the sender. Registering the same custom name again updates it for all senders. Saves keep the selection and routed resource shipments. If the script is missing, normal handlers run until the name is registered again.
 
 ## Player and production
 

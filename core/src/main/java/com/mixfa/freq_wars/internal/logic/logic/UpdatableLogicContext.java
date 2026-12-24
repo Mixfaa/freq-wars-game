@@ -27,11 +27,13 @@ public class UpdatableLogicContext implements LogicContext {
     }
 
     public void onStructureRemoved(Entity entity) {
-        for (int i = 0; i < structures.size(); i++) {
-            var info = structures.get(i);
+        var iter = structures.iterator();
+        while (iter.hasNext()) {
+            var info = iter.next();
+
             if (info.entity == entity) {
                 info.removed = true;
-                structures.remove(i);
+                iter.remove();
                 return;
             }
         }

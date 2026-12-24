@@ -18,6 +18,7 @@ import com.mixfa.freq_wars.internal.logic.radar.component.RadarComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class RadarSystemTest {
     @Test
     void scansInFamilyOrderAndRefreshesPositionsOnNextScan() {
         var engine = new Engine();
-        var network = new NetworkModel(new TokenTable());
+        var network = new NetworkModel(new TokenTable(), new GameEvents());
         engine.addSystem(new RadarSystem(network, new WorldSpatialIndex(engine)));
         var scans = new ArrayList<List<Float>>();
         var radar = new Entity().add(new ControlUnitComponent()).add(PositionComponent.entity(0, 0));

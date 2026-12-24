@@ -1,30 +1,17 @@
 package com.mixfa.freq_wars.internal.logic.wire.model;
 
 import com.badlogic.gdx.utils.Pool.Poolable;
+import com.google.common.graph.Network;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
-import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+
+import java.awt.event.WindowStateListener;
 
 public class TransferRequest implements Poolable {
     public StructureControlImpl dst;
     public NetworkPacket packet;
     public long flags;
-    private StructureComponent destination;
-    private long reserved;
-
-    void reserve(StructureComponent target, ResourceToken token) {
-        destination = target;
-        reserved = token.amount();
-        target.incoming.merge(token.resourceType(), reserved, Long::sum);
-    }
-
-    void releaseReservation() {
-        if (destination == null) return;
-        var type = ((ResourceToken) packet).resourceType();
-        destination.incoming.computeIfPresent(type, (_, total) -> total <= reserved ? null : total - reserved);
-        destination = null;
-    }
 
     public TransferRequest setup(
             StructureControlImpl dst,
@@ -40,7 +27,6 @@ public class TransferRequest implements Poolable {
 
     @Override
     public void reset() {
-        dst = null;
-        packet = null;
+
     }
 }

@@ -7,15 +7,12 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.mixfa.freq_wars.api.GameException;
-import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
-import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
 import com.mixfa.freq_wars.api.model.RoutedResourceToken;
 import com.mixfa.freq_wars.api.nsdata.ConnectionsDependent;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
-import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.core.shared.PortObjectMapImpl;
@@ -24,7 +21,6 @@ import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.wire.NetworkRouterImpl;
 import com.mixfa.freq_wars.internal.utils.IterableMapper;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.Getter;
@@ -41,11 +37,6 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
 
     private final TokenTable tokens;
     private final GameEvents events;
-    private final DefaultImpl.CoreSupplier coreSupplier = new DefaultImpl.CoreSupplier();
-
-    public NetworkModel(TokenTable tokens) {
-        this(tokens, new GameEvents());
-    }
 
     public NetworkModel(TokenTable tokens, GameEvents events) {
         super(structureComponentFamily);
@@ -60,15 +51,11 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
         reindexNodes();
     }
 
-    public NetworkRouterImpl router() {
-        return getEngine().getSystem(NetworkRouterImpl.class);
-    }
-
     public StructureControlImpl node(int id) {
         return nodes.get(id);
     }
 
-    public void reindexNodes() {
+    private void reindexNodes() {
         nodes.clear();
         for (var control : getNodes()) nodes.put(control.id(), control);
     }
@@ -97,51 +84,33 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     public void processEntityLogic(Entity entity, float deltaTime) {
         var structCmp = StructureComponent.mapper.get(entity);
 
-        structCmp.sentThisTick = false;
         var requestQueue = structCmp.transferRequestQueue;
-        // Dispatch on a free slot so the rebuilt core never holds a pending withdrawal at save time.
-        if (Flags.hasFlag(entity.flags, Flags.CLOUD_STORAGE) && requestQueue.isEmpty()
-                && totalTime - structCmp.nodeLastSendTime > 1.f / structCmp.level.throughput)
-            coreSupplier.supply(structCmp.structControl);
-        if (requestQueue.isEmpty() || totalTime - structCmp.nodeLastSendTime <= 1.f / structCmp.level.throughput) return;
+        if (requestQueue.isEmpty()) return;
+
+        var requiredCooldown = 1.f / structCmp.level.throughput;
+        if (totalTime - structCmp.nodeLastSendTime <= requiredCooldown) return;
 
         var request = requestQueue.remove();
         try {
-            request.releaseReservation();
-            dispatch(structCmp.structControl, request);
+            var packet = Utils.unwrapPacket(request.packet);
+            if (packet instanceof ResourceToken token) {
+                if (token.consumed() || token.inventoryId() != structCmp.structControl.id()) return;
+                tokens.requireOwned(token).transferTo(request.dst.id());
+            }
+            request.dst.receive(structCmp.structControl, request.packet, request.flags);
         } finally {
             transferRequestPool.free(request);
             structCmp.nodeLastSendTime = totalTime;
-            structCmp.sentThisTick = true;
         }
-    }
-
-    private void dispatch(StructureControlImpl owner, TransferRequest request) {
-        var packet = request.packet;
-        if (packet instanceof ResourceToken token && (token.consumed() || token.inventoryId() != owner.id()))
-            return;
-        // Links, power and output filters can change while this send waits for throughput.
-        if (packet instanceof RoutedNetworkPacket<?> routed
-                && !router().canDispatch(owner, request.dst, routed)) {
-            router().forward(owner, routed, request.flags);
-            return;
-        }
-        if (packet instanceof ResourceToken token) tokens.requireOwned(token).transferTo(request.dst.id());
-        request.dst.receive(owner, packet, request.flags);
     }
 
     public void checkBeforeSend(StructureControlImpl src, StructureControlImpl dst, NetworkPacket packet) {
-        if (packet instanceof RoutedNetworkPacket<?> routed) {
-            if (routed.packet() instanceof ResourceToken && !(packet instanceof RoutedResourceToken))
-                throw new GameException("Expected a routed resource token");
-            if (routed.routingData().findNext(src.id()).orElse(-1) != dst.id())
-                throw new GameException("Invalid routing hop");
-        }
-        if (packet instanceof ResourceToken token) tokens.requireOwned(token);
-        if (!src.ports().contains(dst)) {
-            if (packet instanceof RoutedNetworkPacket<?>) throw new GameException("Missing routing link");
-            return;
-        }
+        var unwrappedPacket = Utils.unwrapPacket(packet);
+
+        if (unwrappedPacket instanceof ResourceToken rt)
+            tokens.requireOwned(rt);
+        if (!src.ports().contains(dst))
+            throw new GameException("Destination port does not exist");
 
         HealthComponent.checkWorking(src.entity);
         Utils.checkPacket(packet, src.id());
@@ -152,13 +121,9 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
         dst.receive(src, packet, flags);
     }
 
-    public void send(StructureControlImpl src, StructureControlImpl dst, NetworkPacket packet, long flags) {
+    public void queueSend(StructureControlImpl src, StructureControlImpl dst, NetworkPacket packet, long flags) {
         checkBeforeSend(src, dst, packet);
         var request = transferRequestPool.obtain().setup(dst, packet, flags);
-        if (packet instanceof RoutedResourceToken routed) {
-            var destination = node(routed.routingData().destination());
-            if (destination != null) request.reserve(destination.structureComponent(), routed);
-        }
         src.structureComponent().transferRequestQueue.add(request);
     }
 
@@ -220,7 +185,6 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
         var structCtrl = StructureComponent.mapper.get(entity).structControl; // get deleted node
         nodes.remove(structCtrl.id(), structCtrl);
         for (var request : structCtrl.structureComponent().transferRequestQueue) {
-            request.releaseReservation();
             if (request.packet instanceof RoutedResourceToken token && !token.consumed()
                     && token.inventoryId() == structCtrl.id()) {
                 events.publish(new GameEvent.Burned(token.resourceType(), token.amount()));

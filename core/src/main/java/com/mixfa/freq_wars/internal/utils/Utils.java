@@ -5,12 +5,17 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.serializers.ImmutableCollectionsSerializers;
+import com.google.common.graph.Network;
 import com.mixfa.freq_wars.api.*;
 import com.mixfa.freq_wars.api.core.GameConstants;
+import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
+import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
@@ -18,9 +23,16 @@ import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceCon
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 
 import javax.lang.model.element.ElementKind;
+import java.util.Optional;
+import java.util.logging.Level;
 
 public class Utils {
     private Utils() {
+    }
+
+    public static void dispatchException(Exception ex, Entity ent) {
+        GameCtx.logger().logException(ex);
+        GameImpl.castCurrent().gameEvents().publish(new GameEvent.ExceptionOccurred(ex, Optional.ofNullable(ent)));
     }
 
     public static boolean checkHealthAndResourceConsumer(
@@ -146,6 +158,12 @@ public class Utils {
             case RECORD_COMPONENT -> "Property";
 
         };
+    }
+
+    public static NetworkPacket unwrapPacket(NetworkPacket packet) {
+        if (packet instanceof RoutedNetworkPacket<?> routed)
+            return routed.packet();
+        return packet  ;
     }
 
     public static StructureControlImpl castNetworkNode(StructureControl node) {

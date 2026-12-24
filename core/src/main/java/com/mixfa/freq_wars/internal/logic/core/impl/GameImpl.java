@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.core.impl;
 import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.*;
 import com.mixfa.freq_wars.api.core.Game;
+import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.core.WorkloadProvider;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
@@ -11,12 +12,12 @@ import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.NetworkRouter;
 import com.mixfa.freq_wars.api.network.PacketHandler;
-import com.mixfa.freq_wars.api.network.RoutingPredicate;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
 import com.mixfa.freq_wars.internal.logic.core.StructureFactory;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
@@ -25,11 +26,15 @@ import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.NetworkRouterImpl;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
+import lombok.Getter;
+import lombok.experimental.Accessors;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
+
+@Accessors(fluent = true)
 public class GameImpl implements Game {
     private final CloudStorageSystem cloudStorageSystem;
     private final MapSystem mapSystem;
@@ -41,11 +46,14 @@ public class GameImpl implements Game {
     private final StructureFactory structures;
     private final StructureImplOptions options;
     private final NotificationSink notifications;
+    @Getter
+    private final GameEvents gameEvents;
 
-    public GameImpl(Engine eng, StructureFactory structures, StructureImplOptions options, NotificationSink notifications) {
+    public GameImpl(Engine eng, StructureFactory structures, StructureImplOptions options, NotificationSink notifications, GameEvents gameEvents) {
         this.options = options;
         this.notifications = notifications;
         this.structures = structures;
+        this.gameEvents = gameEvents;
         cloudStorageSystem = eng.getSystem(CloudStorageSystem.class);
         mapSystem = eng.getSystem(MapSystem.class);
         structureUpdate = eng.getSystem(StructureUpdateSystem.class);
@@ -55,6 +63,9 @@ public class GameImpl implements Game {
         networkRouter = eng.getSystem(NetworkRouterImpl.class);
     }
 
+    public static GameImpl castCurrent() {
+        return (GameImpl) GameCtx.instance();
+    }
 
     @Override
     public void putToCloudStorage(ResourceToken ot) {
@@ -206,11 +217,6 @@ public class GameImpl implements Game {
     @Override
     public void registerCreator(String name, StructureCreators.Jammer<?> jammerCreator) {
         options.registerCreator(name, jammerCreator);
-    }
-
-    @Override
-    public void registerRoutingPredicate(String name, RoutingPredicate predicate) {
-        options.registerRoutingPredicate(name, predicate);
     }
 
     @Override

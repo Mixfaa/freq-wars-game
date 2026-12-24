@@ -26,7 +26,7 @@ public class EnemySystem extends LogicIteratingSystem {
     private int decisionSlot;
 
     private final Random random = new Random(System.currentTimeMillis());
-    private final TickClock spawnTimer = TickClock.ofSeconds(1);
+    private final TickClock spawnTimer = TickClock.ofSeconds(666);
     private final TickClock spawnTimer2 = TickClock.ofSeconds(10);
     private final EnemyFactory enemyFactory;
     private final LogicContextSystem logicContextSystem;

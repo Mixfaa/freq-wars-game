@@ -83,7 +83,7 @@ class RecoveryTest {
             }
         };
         var engine = new Engine();
-        engine.addSystem(new NetworkModel(new TokenTable()));
+        engine.addSystem(new NetworkModel(new TokenTable(), new GameEvents()));
         GameCtx.initialize(new GameImpl(engine, null, null, display), null);
         try {
             var entity = new Entity().add(PositionComponent.entity(0, 0)).add(NameComponent.named("test"));

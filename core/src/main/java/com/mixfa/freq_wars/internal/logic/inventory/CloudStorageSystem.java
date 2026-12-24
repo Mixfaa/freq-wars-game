@@ -79,9 +79,14 @@ public class CloudStorageSystem extends LogicEntitySystem implements Initializab
 
     @Override
     public void initialize(int seed) {
+        initializeCore(0);
+    }
+
+    public void initializeCore(int savedId) {
         getEngine().removeAllEntities(CloudStorageComponent.family);
 
         var cloudStorageEntity = entities.createPlayerEntity(Flags.CLOUD_STORAGE);
+        if (savedId != 0) cloudStorageEntity.flags = Flags.setId(cloudStorageEntity.flags, savedId);
         cloudStorageEntity.add(new CloudStorageComponent());
         cloudStorageEntity.add(PositionComponent.tile(GameConstants.WORLD_WIDTH / 2, GameConstants.WORLD_HEIGHT / 2, PositionType.STATIC));
         cloudStorageEntity.add(NameComponent.named("Evil"));

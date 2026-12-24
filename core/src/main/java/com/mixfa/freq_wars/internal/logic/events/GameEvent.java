@@ -7,6 +7,8 @@ import com.mixfa.freq_wars.api.enumeration.Technology;
 import com.mixfa.freq_wars.internal.logic.project.AscensionSystem.Phase;
 import com.mixfa.freq_wars.internal.logic.weapon.Weapon;
 
+import java.util.Optional;
+
 public sealed interface GameEvent {
     value record StructureBuilt(int id, StructureType type, int x, int y) implements GameEvent {}
     value record StructureRemoved(int id, StructureType type) implements GameEvent {}
@@ -21,4 +23,5 @@ public sealed interface GameEvent {
     value record Attack(long tick) implements GameEvent {}
     value record WeaponUsed(Entity attacker, Weapon weapon) implements GameEvent {}
     value record PlayerRespawned(Entity player) implements GameEvent {}
+    value record ExceptionOccurred(Throwable ex , Optional<Entity> entity) implements GameEvent {};
 }

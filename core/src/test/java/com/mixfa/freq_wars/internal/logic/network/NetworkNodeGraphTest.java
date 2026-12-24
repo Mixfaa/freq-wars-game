@@ -10,6 +10,7 @@ import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.NetworkNodeGraph;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NetworkNodeGraphTest {
     private final Engine engine = new Engine();
-    private final NetworkModel network = new NetworkModel(new TokenTable());
+    private final NetworkModel network = new NetworkModel(new TokenTable(), new GameEvents());
     private final NetworkNodeGraph graph = new NetworkNodeGraph(network);
 
     NetworkNodeGraphTest() {

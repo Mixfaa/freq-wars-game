@@ -6,7 +6,6 @@ import com.mixfa.freq_wars.internal.logic.events.NotificationSink;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.animation.AnimationSystem;
 import com.mixfa.freq_wars.internal.logic.industry.ProductionStats;
-
 import com.mixfa.freq_wars.internal.logic.industry.PowerSystem;
 import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
 import com.badlogic.ashley.core.Engine;
@@ -38,7 +37,9 @@ import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
 import java.util.Random;
 
-/** Installs the playable simulation without graphics, desktop input, scripts or persistence adapters. */
+/**
+ * Installs the playable simulation without graphics, desktop input, scripts or persistence adapters.
+ */
 public final class Simulation implements AutoCloseable {
     public final Engine engine;
     public final TokenTable tokens = new TokenTable();
@@ -71,7 +72,7 @@ public final class Simulation implements AutoCloseable {
         engine.addSystem(new ResearchSystem(cloudStorageSystem, structureSystem));
         engine.addSystem(new RadarSystem(networkModel, spatial));
         engine.addSystem(networkModel);
-        engine.addSystem(new NetworkRouterImpl(networkModel, options::routingPredicate));
+        engine.addSystem(new NetworkRouterImpl(events, networkModel));
         engine.addSystem(mapSystem);
         engine.addSystem(healthSystem);
         engine.addSystem(enemySystem);
@@ -93,7 +94,7 @@ public final class Simulation implements AutoCloseable {
         engine.addSystem(structureUpdateSystem);
         engine.addSystem(new WorkloadProviderImpl());
 
-        game = new GameImpl(engine, new StructureFactory(engine, entities, names), options, notifications);
+        game = new GameImpl(engine, new StructureFactory(engine, entities, names), options, notifications, events);
         GameCtx.initialize(game, logger);
         DefaultImpl.registerDefaults(game);
     }
@@ -111,7 +112,8 @@ public final class Simulation implements AutoCloseable {
         engine.update(1f / GameConstants.TICKS_PER_SECOND);
     }
 
-    @Override public void close() {
+    @Override
+    public void close() {
         if (GameCtx.instance() == game) GameCtx.clear();
     }
 }

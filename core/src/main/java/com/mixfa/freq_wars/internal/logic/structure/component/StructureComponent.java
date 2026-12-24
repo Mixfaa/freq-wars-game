@@ -11,7 +11,6 @@ import com.mixfa.freq_wars.internal.logic.wire.model.TransferRequest;
 
 import java.util.ArrayDeque;
 import java.util.HashMap;
-import java.util.EnumMap;
 import java.util.Map;
 import java.util.Queue;
 
@@ -21,13 +20,11 @@ public class StructureComponent implements Component {
 
     public final StructureControlImpl structControl;
     public final Map<ResourceType, Long> resources;
-    public final Map<ResourceType, Long> incoming = new EnumMap<>(ResourceType.class);
     public int inventoryLimit;
     public NetworkStructureLevel level;
     public final Structure impl;
 
     public float nodeLastSendTime;
-    public transient boolean sentThisTick;
     public final Queue<TransferRequest> transferRequestQueue = new ArrayDeque<>();
 
     public StructureComponent(

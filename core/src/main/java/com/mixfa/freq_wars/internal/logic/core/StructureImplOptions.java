@@ -6,16 +6,13 @@ import com.mixfa.freq_wars.api.StructureCreators.Radar;
 import com.mixfa.freq_wars.api.StructureCreators.SimpleStructure;
 import com.mixfa.freq_wars.api.core.Game;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
-import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.network.PacketHandler;
-import com.mixfa.freq_wars.api.network.RoutingPredicate;
 import com.mixfa.freq_wars.api.network.StructureControl;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.IntConsumer;
 import java.util.function.Function;
 
@@ -103,27 +100,6 @@ public final class StructureImplOptions {
 
     public void registerCreator(String name, Jammer<?> creator) {
         jammers.creators.putIfAbsent(name, creator);
-    }
-
-    // Publish one ordered snapshot for the simulation and menu when scripts reload.
-    private volatile Map<String, RoutingPredicate> routingPredicates = Map.of();
-
-    public synchronized void registerRoutingPredicate(String name, RoutingPredicate predicate) {
-        if (name.isBlank()) throw new IllegalArgumentException("Missing routing predicate name");
-        var previous = routingPredicates.get(name);
-        if (previous instanceof DefaultImpl.Selector && previous != predicate)
-            throw new IllegalArgumentException("Reserved routing predicate " + name);
-        var updated = new LinkedHashMap<>(routingPredicates);
-        updated.put(name, Objects.requireNonNull(predicate));
-        routingPredicates = Collections.unmodifiableMap(updated);
-    }
-
-    public RoutingPredicate routingPredicate(String name) {
-        return routingPredicates.get(name);
-    }
-
-    public Map<String, RoutingPredicate> getRoutingPredicates() {
-        return routingPredicates;
     }
 
     private final Map<String, Function<StructureControl, PacketHandler>> packetHandlers = new LinkedHashMap<>();

@@ -34,7 +34,7 @@ public interface Terminators {
                 var targetPort = ports.get(index);
                 index = (index + 1) % size;
                 if (!selectedPorts.isDisabled(targetPort)) {
-                    structControl.send(targetPort, token, 0);
+                    structControl.queueSend(targetPort, token, 0);
                     return null;
                 }
             }
@@ -55,7 +55,7 @@ public interface Terminators {
 
             var enabledOutputs = getOrAllEnabled(context);
             if (nextNode.isPresent() && enabledOutputs.isEnabled(nextNode.get())) {
-                control.send(nextNode.get(), routedNetworkPacket, 0);
+                control.queueSend(nextNode.get(), routedNetworkPacket, 0);
                 return null;
             }
             return routedNetworkPacket;
@@ -76,7 +76,7 @@ public interface Terminators {
             for (StructureControl port : ports) {
                 if (enabledOutputs.isDisabled(port)) continue;
 
-                context.control().send(port, token, 0);
+                context.control().queueSend(port, token, 0);
                 return null;
             }
 
@@ -127,7 +127,7 @@ public interface Terminators {
                 if (share <= 0) continue;
 
                 var port = ports.findById(key);
-                if (port != null) structControl.send(port, token.take(share), 0);
+                if (port != null) structControl.queueSend(port, token.take(share), 0);
             }
 
             return token.consumed() ? null : token;
