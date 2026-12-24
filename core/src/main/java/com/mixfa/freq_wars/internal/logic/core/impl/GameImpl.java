@@ -9,7 +9,9 @@ import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.network.NetworkRouter;
 import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.RoutingPredicate;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
@@ -21,6 +23,7 @@ import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.events.NotificationSink;
 import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
+import com.mixfa.freq_wars.internal.logic.wire.NetworkRouterImpl;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
 import java.util.ArrayList;
@@ -34,6 +37,7 @@ public class GameImpl implements Game {
     private final ResourceProcessingSystem resourceProcessingSystem;
     private final WorkloadProviderImpl workloadProvider;
     private final NetworkModel networkModel;
+    private final NetworkRouter networkRouter;
     private final StructureFactory structures;
     private final StructureImplOptions options;
     private final NotificationSink notifications;
@@ -48,6 +52,7 @@ public class GameImpl implements Game {
         resourceProcessingSystem = eng.getSystem(ResourceProcessingSystem.class);
         workloadProvider = eng.getSystem(WorkloadProviderImpl.class);
         networkModel = eng.getSystem(NetworkModel.class);
+        networkRouter = eng.getSystem(NetworkRouterImpl.class);
     }
 
 
@@ -204,6 +209,11 @@ public class GameImpl implements Game {
     }
 
     @Override
+    public void registerRoutingPredicate(String name, RoutingPredicate predicate) {
+        options.registerRoutingPredicate(name, predicate);
+    }
+
+    @Override
     public void registerPacketHandler(String name, Function<StructureControl, PacketHandler> packetHandlerCreator) {
         options.registerPacketHandlerCreator(name, packetHandlerCreator);
     }
@@ -221,5 +231,10 @@ public class GameImpl implements Game {
     @Override
     public <T> PortObjectMap<T> createPortObjectMap(int structId) {
         return networkModel.createPortObjectMap(structId);
+    }
+
+    @Override
+    public NetworkRouter networkRouter() {
+        return networkRouter;
     }
 }

@@ -2,7 +2,7 @@ package com.mixfa.freq_wars.internal.logic.player;
 
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.gdx.Input;
-import com.mixfa.freq_wars.internal.logic.animation.AnimationSystem.SwordSwing;
+import com.mixfa.freq_wars.internal.logic.animation.AnimationSystem.SwordSwingComponent;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Simulation;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
@@ -90,22 +90,22 @@ class MovementKeysTest {
             var attack = new MovementKeys(_ -> false, key -> key == Input.Keys.F);
             players.sampleInput(attack, true);
             simulation.tick();
-            assertEquals(45f, SwordSwing.mapper.get(player).angle(), .001f);
+            assertEquals(45f, SwordSwingComponent.mapper.get(player).angle(), .001f);
 
             players.sampleInput(attack, true);
             simulation.tick();
-            assertEquals(25f, SwordSwing.mapper.get(player).angle(), .001f);
+            assertEquals(25f, SwordSwingComponent.mapper.get(player).angle(), .001f);
             for (int i = 2; i < 18; i++) simulation.tick();
-            assertNull(SwordSwing.mapper.get(player));
+            assertNull(SwordSwingComponent.mapper.get(player));
 
             for (int i = 18; i < 61; i++) simulation.tick();
             players.sampleInput(attack, true);
             simulation.tick();
-            assertEquals(45f, SwordSwing.mapper.get(player).angle(), .001f);
+            assertEquals(45f, SwordSwingComponent.mapper.get(player).angle(), .001f);
             var health = HealthComponent.mapper.get(player);
             health.receiveDamage(health.maxHealth);
             simulation.tick();
-            assertNull(SwordSwing.mapper.get(player));
+            assertNull(SwordSwingComponent.mapper.get(player));
         }
     }
 

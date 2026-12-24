@@ -20,7 +20,7 @@ public final class AnimationSystem extends IteratingSystem {
     private GameEvents.Subscription attacks, respawns;
 
     public AnimationSystem(GameEvents events) {
-        super(Family.all(SwordSwing.class).get());
+        super(Family.all(SwordSwingComponent.class).get());
         this.events = events;
     }
 
@@ -28,9 +28,9 @@ public final class AnimationSystem extends IteratingSystem {
     public void addedToEngine(Engine engine) {
         super.addedToEngine(engine);
         attacks = events.subscribe(GameEvent.WeaponUsed.class, attack -> {
-            if (attack.weapon() == Weapon.SWORD) attack.attacker().add(new SwordSwing());
+            if (attack.weapon() == Weapon.SWORD) attack.attacker().add(new SwordSwingComponent());
         });
-        respawns = events.subscribe(GameEvent.PlayerRespawned.class, event -> event.player().remove(SwordSwing.class));
+        respawns = events.subscribe(GameEvent.PlayerRespawned.class, event -> event.player().remove(SwordSwingComponent.class));
     }
 
     @Override
@@ -42,13 +42,13 @@ public final class AnimationSystem extends IteratingSystem {
 
     @Override
     protected void processEntity(Entity entity, float dt) {
-        var swing = SwordSwing.mapper.get(entity);
+        var swing = SwordSwingComponent.mapper.get(entity);
         swing.elapsed += dt;
-        if (swing.elapsed >= SWING_SECONDS) entity.remove(SwordSwing.class);
+        if (swing.elapsed >= SWING_SECONDS) entity.remove(SwordSwingComponent.class);
     }
 
-    public static final class SwordSwing implements Component {
-        public static final ComponentMapper<SwordSwing> mapper = ComponentMapper.getFor(SwordSwing.class);
+    public static final class SwordSwingComponent implements Component {
+        public static final ComponentMapper<SwordSwingComponent> mapper = ComponentMapper.getFor(SwordSwingComponent.class);
         private float elapsed;
 
         public float angle() {

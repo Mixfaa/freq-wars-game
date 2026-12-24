@@ -5,6 +5,8 @@ import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.enumeration.ProcessingModule;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.network.NetworkRouter;
+import com.mixfa.freq_wars.api.network.RoutingPredicate;
 import com.mixfa.freq_wars.api.network.PacketHandler;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.network.StructureControl;
@@ -82,4 +84,9 @@ public interface Game {
     }
 
     <T> PortObjectMap<T> createPortObjectMap(int structId);
+
+    /** Register or update a custom selector by its saved name. Built-in names are reserved. */
+    void registerRoutingPredicate(String name, RoutingPredicate predicate);
+
+    NetworkRouter networkRouter();
 }

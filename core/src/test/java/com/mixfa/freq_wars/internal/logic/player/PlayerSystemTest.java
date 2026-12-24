@@ -32,7 +32,7 @@ class PlayerSystemTest {
         position.y = 800;
         velocity.x = 120;
         velocity.y = -120;
-        weapon.remainingCooldown = .8f;
+        weapon.hasAttacked = true;
         health.receiveDamage(health.maxHealth);
 
         engine.update(1f / TICKS_PER_SECOND);
@@ -43,7 +43,7 @@ class PlayerSystemTest {
         assertEquals(0, velocity.x);
         assertEquals(0, velocity.y);
         assertEquals(health.maxHealth, health.health);
-        assertEquals(0, weapon.remainingCooldown);
+        assertFalse(weapon.hasAttacked);
         assertEquals(4, system.carried(ResourceType.WIRE));
     }
 

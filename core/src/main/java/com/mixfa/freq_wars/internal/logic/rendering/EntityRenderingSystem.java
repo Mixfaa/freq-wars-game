@@ -9,7 +9,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.mixfa.freq_wars.internal.logic.animation.AnimationSystem;
-import com.mixfa.freq_wars.internal.logic.animation.AnimationSystem.SwordSwing;
+import com.mixfa.freq_wars.internal.logic.animation.AnimationSystem.SwordSwingComponent;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.player.component.PlayerComponent;
@@ -176,7 +176,7 @@ public class EntityRenderingSystem {
             if (layer == PositionType.STATIC) drawElectricalStatus(entity, x, y);
             var player = PlayerComponent.mapper.get(entity);
             if (player != null) {
-                var swing = SwordSwing.mapper.get(entity);
+                var swing = SwordSwingComponent.mapper.get(entity);
                 if (swing != null) {
                     batch.draw(atlas.region(AtlasManagerSystem.Texture.SWORD),
                             pos.x + swing.gripX() - 4, pos.y + swing.gripY() - 16,

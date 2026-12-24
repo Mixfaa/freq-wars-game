@@ -38,6 +38,7 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.events.NotificationSink;
 import com.mixfa.freq_wars.internal.utils.Utils;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import org.objenesis.strategy.StdInstantiatorStrategy;
 
 import java.io.FileInputStream;
@@ -49,6 +50,7 @@ import java.util.Map;
 
 public class SerializationSystem extends EntitySystem {
     // Older saves have a non-negative entity count immediately after cloud storage.
+    private static final int ROUTING = -5;
     private static final int INDUSTRY = -4;
     private static final int ASCENSION = -3;
     private static final int SHARED_COMPONENTS = -1;
@@ -164,6 +166,14 @@ public class SerializationSystem extends EntitySystem {
                         output.writeString(progress.phase().name());
                         output.writeInt(progress.ticks());
                     }
+                    var network = getEngine().getSystem(NetworkModel.class);
+                    if (network != null) {
+                        var routing = RoutingSnapshot.capture(network);
+                        if (!routing.empty()) {
+                            output.writeInt(ROUTING);
+                            kryo.writeObject(output, routing);
+                        }
+                    }
                     output.writeInt(SHARED_COMPONENTS);
                     int coreId = 0;
                     for (var entity : getEngine().getEntities())
@@ -240,6 +250,13 @@ public class SerializationSystem extends EntitySystem {
                 progress = new AscensionSystem.Progress(AscensionSystem.Phase.valueOf(input.readString()), input.readInt());
                 count = input.readInt();
             }
+            RoutingSnapshot routing = null;
+            var network = getEngine().getSystem(NetworkModel.class);
+            if (count == ROUTING) {
+                if (network == null || network.router() == null) throw new IllegalArgumentException("Missing router");
+                routing = kryo.readObject(input, RoutingSnapshot.class);
+                count = input.readInt();
+            }
             int coreId = 0;
             if (count == SHARED_COMPONENTS) {
                 coreId = input.readInt();
@@ -249,6 +266,7 @@ public class SerializationSystem extends EntitySystem {
                 kryo.setAutoReset(false);
             }
             readEntities(input, idSequence, count, coreId);
+            if (routing != null) routing.validate(pending, coreId);
 
             // Keep the current world intact until all entity references have resolved.
             getEngine().removeAllEntities();
@@ -261,6 +279,8 @@ public class SerializationSystem extends EntitySystem {
             if (coreId != 0) {
                 var core = cloudStorageSystem.getCloudStorageEntity();
                 core.flags = Flags.setId(core.flags, coreId);
+                // The core was indexed under its temporary ID when it joined the engine.
+                if (network != null) network.reindexNodes();
             }
             var storage = cloudStorageSystem.resourcesUnsafe();
             storage.clear();
@@ -271,6 +291,7 @@ public class SerializationSystem extends EntitySystem {
             }
             if (progress != null) project.restore(progress);
             pending.addEntitiesToEngine(cloudStorageSystem);
+            if (routing != null) routing.restore(network);
             var lab = getEngine().getSystem(ResearchSystem.class);
             if (research == null && lab != null) {
                 if (progress != null && progress.phase() != AscensionSystem.Phase.FRAME)

@@ -13,6 +13,8 @@ import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.RoutingSettings;
+import com.mixfa.freq_wars.api.network.RoutingPredicate;
 import com.mixfa.freq_wars.api.network.PacketReceivedResult;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData.*;
@@ -41,6 +43,9 @@ public final class DefaultImpl {
         game.registerCreator(RADAR, "Broadcast targets to jammers", ctrl -> attach(ctrl, new RadarBroadcaster(ctrl)));
         game.registerCreator("Track nearest radar target", (StructureCreators.Jammer<?>) (ctrl, unit) ->
                 attach(ctrl, new NearestTargetJammer(unit)));
+
+        for (var selector : Selector.values())
+            game.registerRoutingPredicate(selector.label, selector);
 
         game.registerPacketHandler("Supply requested resources, then core", SupplyRouter::new);
         game.registerPacketHandler("Broadcast targets to jammers", RadarBroadcaster::new);
@@ -85,6 +90,10 @@ public final class DefaultImpl {
 
     private interface Behavior extends Structure, PacketHandler {}
 
+    public static boolean storesLocally(Structure implementation) {
+        return implementation instanceof LocalStorage;
+    }
+
     private static final class LocalStorage implements Structure {
         @Override public String toString() { return "Local storage"; }
     }
@@ -119,12 +128,13 @@ public final class DefaultImpl {
                 if (limit == null) continue;
                 long target = limit.getValue().longValue();
                 if (target <= 0) continue;
-                long free = port.freeInventorySpace();
+                long free = port.unreservedSpace();
                 if (free <= 0) continue;
                 for (var data : port.data()) {
                     if (!(data instanceof ResourceData request)) continue;
                     for (var type : request.getResourceTypes()) {
-                        long needed = target - port.resources().getOrDefault(type, 0L);
+                        long needed = target - port.resources().getOrDefault(type, 0L)
+                                - port.incomingResources().getOrDefault(type, 0L);
                         long amount = Math.min(free, Math.min(needed, core.resources().getOrDefault(type, 0L)));
                         if (amount <= 0) continue;
                         core.send(port, core.obtainToken(type, amount), 0);
@@ -135,13 +145,42 @@ public final class DefaultImpl {
         }
     }
 
-    private static boolean requests(StructureControl port, ResourceType type) {
-        if (port.freeInventorySpace() <= 0) return false;
+    public enum Selector implements RoutingPredicate {
+        RESOURCE_DEMAND(RoutingSettings.RESOURCE_DEMAND, DefaultImpl::requestedPacket),
+        STORAGE(RoutingSettings.STORAGE, (target, packet) ->
+                target.structureType() == DATABASE && target.isLocalStorage() && fits(target, packet)),
+        CORE(RoutingSettings.CORE, (target, packet) -> target.isCloudStorage() && fits(target, packet));
+
+        private final String label;
+        private final RoutingPredicate predicate;
+
+        Selector(String label, RoutingPredicate predicate) {
+            this.label = label;
+            this.predicate = predicate;
+        }
+
+        @Override
+        public boolean test(StructureControl target, NetworkPacket packet) {
+            return predicate.test(target, packet);
+        }
+
+        private static boolean fits(StructureControl target, NetworkPacket packet) {
+            return packet instanceof ResourceToken token && target.unreservedSpace() >= token.amount();
+        }
+    }
+
+    public static boolean requestedPacket(StructureControl target, NetworkPacket packet) {
+        return packet instanceof ResourceToken token && requests(target, token.resourceType(), token.amount());
+    }
+
+    private static boolean requests(StructureControl port, ResourceType type, long amount) {
+        if (port.unreservedSpace() < amount) return false;
         var requested = port.findFirstDataOfClass(ResourceData.class, data -> data.getResourceTypes().contains(type));
         if (requested == null) return false;
         var limit = port.findFirstDataOfClass(NumberData.class, STOCK_LIMIT);
         return limit == null || limit.getValue().longValue() <= 0
-                || port.resources().getOrDefault(type, 0L) < limit.getValue().longValue();
+                || limit.getValue().longValue() - port.resources().getOrDefault(type, 0L)
+                    - port.incomingResources().getOrDefault(type, 0L) >= amount;
     }
 
     private abstract static class ResourceRouter implements Behavior {
@@ -181,7 +220,7 @@ public final class DefaultImpl {
                 int index = (last + i) % ports.size();
                 var port = ports.get(index);
                 if (!eligible(port, source, outputs)) continue;
-                if (demandOnly && !requests(port, token.resourceType())) continue;
+                if (demandOnly && !requests(port, token.resourceType(), 1)) continue;
                 ctrl.send(port, token, flags);
                 return index;
             }

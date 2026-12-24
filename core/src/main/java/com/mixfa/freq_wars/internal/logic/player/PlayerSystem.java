@@ -30,6 +30,7 @@ public final class PlayerSystem extends EntitySystem implements InitializableSys
     private int horizontal, vertical;
     private boolean dash;
     private int pendingAttacks;
+    private long currentTick;
 
     private final StructureSystem structureSystem;
     private final GameEvents events;
@@ -42,12 +43,13 @@ public final class PlayerSystem extends EntitySystem implements InitializableSys
 
     @Override
     public void initialize(int seed) {
+        currentTick = 0;
         horizontal = vertical = 0;
         dash = false;
         pendingAttacks = 0;
         player = entities.createPlayerEntity(0)
             .add(new PlayerComponent())
-            .add(new WeaponComponent(Weapon.SWORD, 0))
+            .add(new WeaponComponent(Weapon.SWORD))
             .add(new VelocityComponent())
             .add(new HealthComponent(1000, 1000))
             .add(PositionComponent.tile(WORLD_WIDTH / 2 + 1, WORLD_HEIGHT / 2, PositionType.DYNAMIC));
@@ -115,6 +117,7 @@ public final class PlayerSystem extends EntitySystem implements InitializableSys
     @Override
     public void update(float dt) {
         if (player == null) return;
+        currentTick++;
         var health = HealthComponent.mapper.get(player);
         if (health.health <= 0) {
             var pos = PositionComponent.mapper.get(player);
@@ -125,7 +128,7 @@ public final class PlayerSystem extends EntitySystem implements InitializableSys
             velocity.previousY = pos.y;
             velocity.x = velocity.y = 0;
             health.health = health.maxHealth;
-            WeaponComponent.mapper.get(player).remainingCooldown = 0;
+            WeaponComponent.mapper.get(player).hasAttacked = false;
             dash = false;
             pendingAttacks = 0;
             events.publish(new GameEvent.PlayerRespawned(player));
@@ -135,7 +138,7 @@ public final class PlayerSystem extends EntitySystem implements InitializableSys
         dash = false;
         while (pendingAttacks > 0) {
             pendingAttacks--;
-            events.publish(new GameEvent.Attack());
+            events.publish(new GameEvent.Attack(currentTick));
         }
     }
 

@@ -3,13 +3,19 @@ package com.mixfa.freq_wars.api.logic;
 import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.RecoverableAction;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 
 import java.util.List;
 
 public interface Terminators {
+    private static NetworkStructData.ConnectionSelectData getOrAllEnabled(Context context) {
+        return context.control().findFirstDataOfClassOr(NetworkStructData.ConnectionSelectData.class, NetworkStructData.ConnectionSelectData.AllEnabled.instance);
+    }
+
     final class CircleSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
         private int index = 0;
 
@@ -36,6 +42,26 @@ public interface Terminators {
         }
     }
 
+   final class RoutedPacketSender<T extends NetworkPacket> implements BiFunctionToConsumer<RoutedNetworkPacket<T>, RoutedNetworkPacket<T>> {
+        @Override
+        public RoutedNetworkPacket<T> apply(RoutedNetworkPacket<T> routedNetworkPacket, Context context) {
+            var control = context.control();
+            var ports = control.ports();
+
+            var nextNode = routedNetworkPacket.routingData().findNext(
+                control.id(),
+                ports
+            );
+
+            var enabledOutputs = getOrAllEnabled(context);
+            if (nextNode.isPresent() && enabledOutputs.isEnabled(nextNode.get())) {
+                control.send(nextNode.get(), routedNetworkPacket, 0);
+                return null;
+            }
+            return routedNetworkPacket;
+        }
+    }
+
     final class FirstPortSender implements BiFunctionToConsumer<ResourceToken, ResourceToken> {
         public static final FirstPortSender instance = new FirstPortSender();
 
@@ -45,7 +71,7 @@ public interface Terminators {
         @Override
         public ResourceToken apply(ResourceToken token, Context context) {
             var ports = context.control().ports();
-            var enabledOutputs = context.control().findFirstDataOfClassOr(NetworkStructData.ConnectionSelectData.class, NetworkStructData.ConnectionSelectData.AllEnabled.instance);
+            var enabledOutputs = getOrAllEnabled(context);
 
             for (StructureControl port : ports) {
                 if (enabledOutputs.isDisabled(port)) continue;
@@ -72,11 +98,11 @@ public interface Terminators {
             var balancingData = structControl.findFirstDataOfClass(NetworkStructData.BalancingData.class);
             if (balancingData == null) {
                 GameCtx.instance().addNotification("Balancing data not found",
-                        "Add balancing data to " + structControl.name() + " (#" + structControl.id() + ")",
-                        NotificationType.BAD, List.of(new RecoverableAction("Add balancing data", () -> {
-                            if (structControl.findFirstDataOfClass(NetworkStructData.BalancingData.class) == null)
-                                structControl.data().add(new NetworkStructData.BalancingData("Balancing data", structControl.id()));
-                        })));
+                    "Add balancing data to " + structControl.name() + " (#" + structControl.id() + ")",
+                    NotificationType.BAD, List.of(new RecoverableAction("Add balancing data", () -> {
+                        if (structControl.findFirstDataOfClass(NetworkStructData.BalancingData.class) == null)
+                            structControl.data().add(new NetworkStructData.BalancingData("Balancing data", structControl.id()));
+                    })));
                 return token;
             }
 

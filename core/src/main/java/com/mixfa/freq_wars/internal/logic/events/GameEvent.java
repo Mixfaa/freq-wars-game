@@ -10,13 +10,15 @@ import com.mixfa.freq_wars.internal.logic.weapon.Weapon;
 public sealed interface GameEvent {
     value record StructureBuilt(int id, StructureType type, int x, int y) implements GameEvent {}
     value record StructureRemoved(int id, StructureType type) implements GameEvent {}
+    value record StructureConnected(int firstId, int secondId) implements GameEvent {}
+    value record StructureDisconnected(int firstId, int secondId) implements GameEvent {}
     value record Produced(int id, ResourceType resource, long amount) implements GameEvent {}
     value record Spent(int id, ResourceType resource, long amount) implements GameEvent {}
     value record Burned(ResourceType resource, long amount) implements GameEvent {}
     value record Researched(Technology topic) implements GameEvent {}
     value record ProjectAdvanced(Phase phase) implements GameEvent {}
     value record UploadInterrupted(String reason) implements GameEvent {}
-    value record Attack() implements GameEvent {}
+    value record Attack(long tick) implements GameEvent {}
     value record WeaponUsed(Entity attacker, Weapon weapon) implements GameEvent {}
     value record PlayerRespawned(Entity player) implements GameEvent {}
 }

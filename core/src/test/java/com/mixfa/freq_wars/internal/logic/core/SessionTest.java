@@ -4,6 +4,8 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.esotericsoftware.kryo.Kryo;
 import com.mixfa.freq_wars.api.impls.DefaultImpl;
+import com.mixfa.freq_wars.api.model.RoutedResourceToken;
+import com.mixfa.freq_wars.api.model.RoutingData;
 import com.mixfa.freq_wars.api.utils.Splitter;
 import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
@@ -23,11 +25,32 @@ import jdk.jshell.Snippet;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class SessionTest {
+    @Test
+    void nestedRoutesPreserveTokenIdentityAcrossMergesAndSlotReuse() {
+        var table = new TokenTable();
+        var token = table.createToken(ResourceType.WIRE, 5, 3);
+        var route = new RoutingData(new int[]{5, 6});
+        var wrapped = new RoutedResourceToken(route, new RoutedResourceToken(route, token));
+        assertSame(token, table.requireOwned(wrapped));
+        assertThrows(GameException.class, () -> token.put(wrapped));
+        var foreign = new TokenTable().createToken(ResourceType.WIRE, 5, 4);
+        assertThrows(GameException.class, () -> token.put(new RoutedResourceToken(route, foreign)));
+        assertEquals(3, token.amount());
+        var recipient = table.createToken(ResourceType.WIRE, 5, 2);
+        recipient.put(wrapped);
+        assertEquals(5, recipient.amount());
+        assertTrue(wrapped.consumed());
+        var replacement = table.createToken(ResourceType.WIRE, 5, 1);
+        assertEquals(token.id(), replacement.id());
+        assertThrows(GameException.class, () -> table.requireOwned(wrapped));
+    }
+
     @Test
     void mapsAndIdSequencesAreIndependent() {
         var left = new MapSystem();
@@ -89,7 +112,14 @@ class SessionTest {
         assertFalse(game.canPlaceStructure(0, 0));
         assertThrows(GameException.class, () -> game.deployBigMiner(0, 0, 1, ctrl -> null));
         assertThrows(GameException.class, () -> game.deployBigMiner(0, 0, 2, ctrl -> null));
+        assertTrue(options.getRoutingPredicates().isEmpty());
         DefaultImpl.registerDefaults(game);
+        assertEquals(List.of("Resource demand", "Storage", "Core"),
+                List.copyOf(options.getRoutingPredicates().keySet()));
+        assertSame(DefaultImpl.Selector.RESOURCE_DEMAND, options.routingPredicate("Resource demand"));
+        assertThrows(IllegalArgumentException.class, () -> game.registerRoutingPredicate("Core", (_, _) -> true));
+        game.registerRoutingPredicate("Custom", (_, _) -> false);
+        assertTrue(new StructureImplOptions().getRoutingPredicates().isEmpty());
         assertFalse(options.getPacketHandlerCreators().isEmpty());
         assertTrue(new StructureImplOptions().getPacketHandlerCreators().isEmpty());
     }

@@ -41,8 +41,9 @@ public final class TokenTable {
     }
 
     public ResourceTokenImpl requireOwned(ResourceToken token) {
-        var owned = resolve(token.id());
-        if (owned != token) throw new GameException("Token belongs to a different game or was consumed");
+        var handle = ResourceTokenImpl.unwrap(token);
+        var owned = resolve(handle.id());
+        if (owned != handle) throw new GameException("Token belongs to a different game or was consumed");
         return owned;
     }
 

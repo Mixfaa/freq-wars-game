@@ -7,9 +7,12 @@ import com.esotericsoftware.kryo.util.MapReferenceResolver;
 import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.api.logic.Context;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
@@ -17,11 +20,14 @@ import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
+import com.mixfa.freq_wars.internal.logic.wire.NetworkRouterImpl;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -39,6 +45,29 @@ class NetworkLinkTest {
         entity.add(new StructureComponent(core ? StructureType.CLOUD_STORAGE : StructureType.MINER, control, null));
         engine.addEntity(entity);
         return control;
+    }
+
+    @Test
+    void linkEventsReportOnlyCommittedChanges() {
+        engine.addSystem(network);
+        var a = node(false);
+        var b = node(false);
+        var events = new ArrayList<GameEvent>();
+        network.getEvents().subscribe(GameEvent.StructureConnected.class, events::add);
+        network.getEvents().subscribe(GameEvent.StructureDisconnected.class, events::add);
+
+        NetworkModel.connectNodes(a, b);
+        assertThrows(GameException.class, () -> NetworkModel.connectNodes(a, b));
+        NetworkModel.disconnectNodes(b, a);
+        NetworkModel.disconnectNodes(b, a);
+        NetworkModel.connectNodes(a, b);
+        engine.removeEntity(a.entity);
+
+        assertEquals(List.of(
+                new GameEvent.StructureConnected(a.id(), b.id()),
+                new GameEvent.StructureDisconnected(b.id(), a.id()),
+                new GameEvent.StructureConnected(a.id(), b.id()),
+                new GameEvent.StructureDisconnected(a.id(), b.id())), events);
     }
 
     @Test
@@ -72,6 +101,8 @@ class NetworkLinkTest {
                 new Kryo(new MapReferenceResolver()), map, storage);
         engine.addSystem(map);
         engine.addSystem(network);
+        var router = new NetworkRouterImpl(network, _ -> null);
+        engine.addSystem(router);
         engine.addSystem(storage);
         engine.addSystem(saves);
         map.initialize(11);
@@ -85,5 +116,8 @@ class NetworkLinkTest {
         var miner = storage.core.ports().get(0);
         assertSame(storage.core, miner.ports().get(0));
         assertSame(map.findEntity(65, 64), miner.entity);
+        var context = new Context.ContextImpl(miner, _ -> {}, false);
+        var routed = router.routeFirst(context, new NetworkPacket() {}, (target,_) -> target == storage.core);
+        assertArrayEquals(new int[]{miner.id(), storage.core.id()}, routed.orElseThrow().routingData().route());
     }
 }

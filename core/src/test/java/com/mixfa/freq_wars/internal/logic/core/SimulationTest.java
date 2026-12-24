@@ -4,14 +4,19 @@ import com.badlogic.ashley.core.Engine;
 import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.enumeration.Technology;
+import com.mixfa.freq_wars.api.logic.Context;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.industry.PowerComponent;
 import com.mixfa.freq_wars.internal.logic.industry.PowerSystem;
 import com.mixfa.freq_wars.internal.logic.industry.ProductionStats;
+import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.objectives.ObjectiveWorld;
 import com.mixfa.freq_wars.internal.logic.objectives.Objectives;
+import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.wire.NetworkRouterImpl;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +28,56 @@ import static com.mixfa.freq_wars.api.enumeration.StructureType.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SimulationTest {
+    @Test
+    void gameRouterTracksLiveConnections() {
+        var engine = new Engine();
+        try (var simulation = new Simulation(engine, (_, _, _, _) -> {}, null)) {
+            simulation.reset(42);
+            var router = simulation.game.networkRouter();
+            assertSame(engine.getSystem(NetworkRouterImpl.class), router);
+            var storage = engine.getSystem(CloudStorageSystem.class);
+            var core = StructureComponent.mapper.get(storage.getCloudStorageEntity()).structControl;
+            storage.resourcesUnsafe().put(WIRE, 100L);
+            storage.resourcesUnsafe().put(PLATE, 100L);
+            engine.getSystem(ResearchSystem.class).grandfather(Technology.SOLAR);
+            simulation.game.deployPower(63, 64, SOLAR_ARRAY);
+            simulation.game.deployPower(62, 64, SOLAR_ARRAY);
+            var map = engine.getSystem(MapSystem.class);
+            var relay = StructureComponent.mapper.get(map.findEntity(63, 64)).structControl;
+            var target = StructureComponent.mapper.get(map.findEntity(62, 64)).structControl;
+            var context = new Context.ContextImpl(core, _ -> {}, false);
+            var packet = new NetworkPacket() {};
+            NetworkModel.connectNodes(core, relay);
+            NetworkModel.connectNodes(relay, target);
+            var routed = router.routeFirst(context, packet, (node,_ )-> node == target).orElseThrow();
+            assertSame(packet, routed.packet());
+            assertArrayEquals(new int[]{core.id(), relay.id(), target.id()}, routed.routingData().route());
+            assertEquals(2, router.routeAll(context, packet,  (node,_ ) -> node != core).size());
+            NetworkModel.disconnectNodes(relay, target);
+            assertTrue(router.routeFirst(context, packet,  (node,_ ) -> node == target).isEmpty());
+            NetworkModel.connectNodes(relay, target);
+            simulation.game.removeStructure(63, 64);
+            assertTrue(router.routeAll(context, packet,  (node,_ ) -> node == target).isEmpty());
+        }
+    }
+
+    @Test
+    void swordCooldownExpiresOnTimeAcrossTickWraparound() {
+        try (var simulation = new Simulation(new Engine(), (_, _, _, _) -> {}, null)) {
+            simulation.reset(42);
+            var swings = new ArrayList<GameEvent.WeaponUsed>();
+            simulation.events.subscribe(GameEvent.WeaponUsed.class, swings::add);
+            long first = Long.MAX_VALUE - 1;
+            simulation.events.publish(new GameEvent.Attack(first));
+            simulation.events.publish(new GameEvent.Attack(first));
+            assertEquals(1, swings.size());
+            simulation.events.publish(new GameEvent.Attack(first + TICKS_PER_SECOND - 1));
+            assertEquals(1, swings.size());
+            simulation.events.publish(new GameEvent.Attack(first + TICKS_PER_SECOND));
+            assertEquals(2, swings.size());
+        }
+    }
+
     @Test
     void headlessSessionDeliversCommittedEventsAndEvaluatesLiveObjectives() {
         var engine = new Engine();

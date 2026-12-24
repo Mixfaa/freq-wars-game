@@ -33,6 +33,7 @@ import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.weapon.WeaponSystem;
+import com.mixfa.freq_wars.internal.logic.wire.NetworkRouterImpl;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 
 import java.util.Random;
@@ -44,14 +45,14 @@ public final class Simulation implements AutoCloseable {
     public final GameEvents events = new GameEvents();
     public final WorldSpatialIndex spatial;
     public final EntityFactory entities;
-    public final StructureImplOptions options;
+    public final StructureImplOptions options = new StructureImplOptions();
     public final GameImpl game;
 
     public Simulation(Engine engine, NotificationSink notifications, Logger logger) {
         this.engine = engine;
         entities = new EntityFactory();
         var names = new NameGenerator();
-        var networkModel = new NetworkModel(tokens);
+        var networkModel = new NetworkModel(tokens, events);
         var logicContextSystem = new LogicContextSystem();
         var mapSystem = new MapSystem();
         var structureSystem = new StructureSystem(mapSystem, tokens, events);
@@ -70,6 +71,7 @@ public final class Simulation implements AutoCloseable {
         engine.addSystem(new ResearchSystem(cloudStorageSystem, structureSystem));
         engine.addSystem(new RadarSystem(networkModel, spatial));
         engine.addSystem(networkModel);
+        engine.addSystem(new NetworkRouterImpl(networkModel, options::routingPredicate));
         engine.addSystem(mapSystem);
         engine.addSystem(healthSystem);
         engine.addSystem(enemySystem);
@@ -91,7 +93,6 @@ public final class Simulation implements AutoCloseable {
         engine.addSystem(structureUpdateSystem);
         engine.addSystem(new WorkloadProviderImpl());
 
-        options = new StructureImplOptions();
         game = new GameImpl(engine, new StructureFactory(engine, entities, names), options, notifications);
         GameCtx.initialize(game, logger);
         DefaultImpl.registerDefaults(game);

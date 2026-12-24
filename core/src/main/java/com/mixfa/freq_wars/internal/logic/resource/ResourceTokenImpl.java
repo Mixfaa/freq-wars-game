@@ -3,6 +3,7 @@ package com.mixfa.freq_wars.internal.logic.resource;
 import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.model.ResourceToken;
+import com.mixfa.freq_wars.api.model.RoutedResourceToken;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -22,6 +23,13 @@ public final class ResourceTokenImpl implements ResourceToken {
         this.resourceType = resourceType;
         this.inventoryId = inventoryId;
         this.amount = amount;
+    }
+
+    public static ResourceTokenImpl unwrap(ResourceToken token) {
+        while (token instanceof RoutedResourceToken routed)
+            token = routed.packet();
+        if (token instanceof ResourceTokenImpl impl) return impl;
+        throw new GameException("Token substitution detected");
     }
 
     public void checkConsumed() {
@@ -53,11 +61,11 @@ public final class ResourceTokenImpl implements ResourceToken {
     @Override
     public void put(ResourceToken other) {
         checkConsumed();
-        if (other == this || other.resourceType() != resourceType)
+        var incoming = owner.requireOwned(other);
+        if (incoming == this || incoming.resourceType() != resourceType)
             throw new GameException("Expected a different token of the same resource type");
-        owner.requireOwned(other);
-        amount = Math.addExact(amount, other.amount());
-        other.consume();
+        amount = Math.addExact(amount, incoming.amount());
+        incoming.consume();
     }
 
     @Override

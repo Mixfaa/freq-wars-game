@@ -14,7 +14,7 @@ public enum Weapon {
 
     public final WeaponStat weaponStat;
 
-    public float cooldownSeconds() {
-        return 1f / weaponStat.attackSpeed();
+    public long cooldownTicks() {
+        return (long) Math.ceil(GameConstants.TICKS_PER_SECOND / (double) weaponStat.attackSpeed());
     }
 }

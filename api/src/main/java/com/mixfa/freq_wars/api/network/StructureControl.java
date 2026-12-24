@@ -21,6 +21,21 @@ public interface StructureControl {
 
     Map<ResourceType, Long> resources();
 
+    default RoutingSettings routing() {
+        throw new UnsupportedOperationException("Routing unavailable");
+    }
+
+    /** Routed resources currently queued for delivery to this structure. */
+    default Map<ResourceType, Long> incomingResources() {
+        return Map.of();
+    }
+
+    default long unreservedSpace() {
+        long remaining = freeInventorySpace();
+        for (long amount : incomingResources().values()) remaining -= amount;
+        return Math.max(0L, remaining);
+    }
+
     default long freeInventorySpace() {
         return Long.MAX_VALUE;
     }
@@ -101,6 +116,11 @@ public interface StructureControl {
 
     default boolean isEnabled() {
         return true;
+    }
+
+    /** Whether this structure was built with the local storage implementation. */
+    default boolean isLocalStorage() {
+        return false;
     }
 
     default boolean isCloudStorage() {
