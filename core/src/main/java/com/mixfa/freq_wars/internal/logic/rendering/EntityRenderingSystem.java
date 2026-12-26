@@ -79,6 +79,7 @@ public class EntityRenderingSystem {
                 if (source.id() >= target.id()) continue;
                 var b = PositionComponent.mapper.get(target.entity);
                 if (b == null) continue;
+                if (areNeighbors(a, b)) continue;
                 float endX = b.x + (b.width - GameConstants.TILE_WIDTH) / 2;
                 float endY = b.y + (b.height - GameConstants.TILE_HEIGHT) / 2;
                 if (Math.min(x, endX) > camera.position.x + halfWidth ||
@@ -95,6 +96,11 @@ public class EntityRenderingSystem {
             }
         }
         batch.setColor(1, 1, 1, 1);
+    }
+
+    private static boolean areNeighbors(PositionComponent first, PositionComponent second) {
+        return first.x <= second.x + second.width && second.x <= first.x + first.width
+                && first.y <= second.y + second.height && second.y <= first.y + first.height;
     }
 
     private void drawElectricalStatus(Entity entity, float x, float y) {

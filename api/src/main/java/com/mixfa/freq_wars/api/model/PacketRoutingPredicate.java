@@ -1,15 +1,14 @@
 package com.mixfa.freq_wars.api.model;
 
+import com.mixfa.freq_wars.api.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.RoutingType;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.utils.Utils;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.experimental.Accessors;
 
-import java.util.HashSet;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 @FunctionalInterface
 public interface PacketRoutingPredicate {
@@ -72,12 +71,12 @@ public interface PacketRoutingPredicate {
         }
 
         public Set<ResourceType> resourceTypes() {
-            return Set.copyOf(resourceTypes);
+            return resourceTypes;
         }
 
         @Override
         public RoutingType shouldRoute(NetworkPacket packet, StructureControl currentStruct) {
-            packet = Utils.unwrap(packet);
+            packet = Utils.unwrapPacket(packet);
             if (packet instanceof ResourceToken rt) {
                 return resourceTypes.contains(rt.resourceType()) ? RoutingType.ROUTE : RoutingType.SKIP;
             }
@@ -85,20 +84,33 @@ public interface PacketRoutingPredicate {
         }
     }
 
+    @Getter
+    @Accessors(fluent = true)
     final class ByType implements PacketRoutingPredicate {
-        public Class<? extends NetworkPacket> packetType;
+        private Set<Class<? extends NetworkPacket>> packetTypes;
 
         public ByType(Class<? extends NetworkPacket> packetType) {
-            this.packetType = Objects.requireNonNull(packetType, "packetType");
+            this.packetTypes = new HashSet<>();
+            packetTypes.add(Objects.requireNonNull(packetType, "packetType"));
         }
 
-        public Class<? extends NetworkPacket> packetType() {
-            return packetType;
+        public boolean isTypeEnabled(Class<? extends NetworkPacket> packetType) {
+            return packetTypes.contains(packetType);
         }
 
         @Override
         public RoutingType shouldRoute(NetworkPacket packet, StructureControl currentStruct) {
-            return packetType.isInstance(packet) ? RoutingType.ROUTE : RoutingType.SKIP;
+            for (Class<? extends NetworkPacket> packetType : packetTypes)
+                if (packetType.isInstance(packet))
+                    return RoutingType.ROUTE;
+            return RoutingType.SKIP;
         }
+
+    
+        public static final List<Class<? extends NetworkPacket>> availableTypes = List.of(
+            ResourceToken.class,
+            RadarEvent.class
+        );
+
     }
 }

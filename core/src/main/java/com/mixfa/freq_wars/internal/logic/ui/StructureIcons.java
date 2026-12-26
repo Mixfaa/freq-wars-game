@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
+import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
 
 

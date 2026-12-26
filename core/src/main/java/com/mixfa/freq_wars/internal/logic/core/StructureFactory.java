@@ -1,7 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.core;
 
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
-
 import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
 import com.mixfa.freq_wars.internal.logic.structure.District;
 import com.mixfa.freq_wars.internal.logic.structure.component.OutpostComponent;
@@ -68,13 +67,14 @@ public final class StructureFactory {
             cloudStorageSystem.checkResources(price);
     }
 
-    private enum ElectricalEquipment implements Structure { INSTANCE }
+    private enum ElectricalEquipment implements Structure {INSTANCE}
 
     public void deployPower(int x, int y, StructureType type) {
         var definition = StructureDefinition.of(type);
         if (!definition.powerEquipment()) throw new GameException("Expected power equipment");
         deploy(x, y, 1, definition, NameComponent.named(type.name().replace('_', ' ')),
-                _ -> {}, _ -> ElectricalEquipment.INSTANCE);
+            _ -> {
+            }, _ -> ElectricalEquipment.INSTANCE);
     }
 
     public void deployOutpost(int x, int y) {
@@ -83,21 +83,24 @@ public final class StructureFactory {
         if (OutpostComponent.find(engine, district) != null)
             throw new GameException("This district already has an outpost");
         deploy(x, y, 1, StructureDefinition.OUTPOST, NameComponent.named(district.title),
-                entity -> entity.add(new OutpostComponent(district)), DefaultImpl::outpost);
+            entity -> entity.add(new OutpostComponent(district)), DefaultImpl::outpost);
     }
 
     public <T extends Structure> T deployRadar(int x, int y, StructureCreators.Radar<T> creator) {
-        return deploy(x, y, 1, StructureDefinition.RADAR, names.fakeRadarName(), _ -> {},
-                ctrl -> creator.create(ctrl, ctrl.entity.getComponent(RadarComponent.class).controlUnit));
+        return deploy(x, y, 1, StructureDefinition.RADAR, names.fakeRadarName(), _ -> {
+            },
+            ctrl -> creator.create(ctrl, ctrl.entity.getComponent(RadarComponent.class).controlUnit));
     }
 
     public <T extends Structure> T deployJammer(int x, int y, StructureCreators.Jammer<T> creator) {
-        return deploy(x, y, 1, StructureDefinition.JAMMER, names.fakeJammerName(), _ -> {},
-                ctrl -> creator.create(ctrl, new JammerControlUnitImpl(ctrl.entity)));
+        return deploy(x, y, 1, StructureDefinition.JAMMER, names.fakeJammerName(), _ -> {
+            },
+            ctrl -> creator.create(ctrl, new JammerControlUnitImpl(ctrl.entity)));
     }
 
     public <T extends Structure> T deployHealer(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        return deploy(x, y, 1, StructureDefinition.REPAIR, names.fakeHealerName(), _ -> {}, creator::create);
+        return deploy(x, y, 1, StructureDefinition.REPAIR, names.fakeHealerName(), _ -> {
+        }, creator::create);
     }
 
     public <T extends Structure> T deployBigMiner(int x, int y, int side, StructureCreators.SimpleStructure<T> creator) {
@@ -109,31 +112,35 @@ public final class StructureFactory {
             tiles.add(mapSystem.getWorldMap()[coord.x()][coord.y()]);
         }
         return deploy(x, y, side, StructureDefinition.BIG, names.fakeExtractorName(),
-                entity -> entity.add(new MinerComponent(tiles)), creator::create);
+            entity -> entity.add(new MinerComponent(tiles)), creator::create);
     }
 
     public <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> creator) {
         if (!(mapSystem.getStatus(x, y).mapTile() instanceof WorldMapTile.OreDeposit deposit))
             throw new GameException("Cannot deploy miner on tile without ore");
         return deploy(x, y, 1, StructureDefinition.DRILL, names.fakeExtractorName(),
-                entity -> entity.add(new MinerComponent(deposit)), creator::create);
+            entity -> entity.add(new MinerComponent(deposit)), creator::create);
     }
 
     public <T extends Structure> T deployProcessor(int x, int y, StructureCreators.Processor<T> creator) {
-        return deploy(x, y, 1, StructureDefinition.CPU, names.fakeProcessorName(), _ -> {},
-                ctrl -> creator.create(ctrl, ResourceProcessorComponent.mapper.get(ctrl.entity).resourceProcessingUnit));
+        return deploy(x, y, 1, StructureDefinition.CPU, names.fakeProcessorName(), _ -> {
+            },
+            ctrl -> creator.create(ctrl, ResourceProcessorComponent.mapper.get(ctrl.entity).resourceProcessingUnit));
     }
 
     public <T extends Structure> T deployTransmitter(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        return deploy(x, y, 1, StructureDefinition.RELAY, names.fakeTransmitterName(), _ -> {}, creator::create);
+        return deploy(x, y, 1, StructureDefinition.RELAY, names.fakeTransmitterName(), _ -> {
+        }, creator::create);
     }
 
     public <T extends Structure> T deployStructure(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        return deploy(x, y, 1, StructureDefinition.ROUTER, names.fakeStructureName(), _ -> {}, creator::create);
+        return deploy(x, y, 1, StructureDefinition.ROUTER, names.fakeStructureName(), _ -> {
+        }, creator::create);
     }
 
     public <T extends Structure> T deployPortableJammer(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        return deploy(x, y, 1, StructureDefinition.PORTABLE, names.fakeJammerName(), _ -> {}, creator::create);
+        return deploy(x, y, 1, StructureDefinition.PORTABLE, names.fakeJammerName(), _ -> {
+        }, creator::create);
     }
 
     private <T extends Structure> T deploy(int x, int y, int side, StructureDefinition definition,
@@ -157,7 +164,7 @@ public final class StructureFactory {
 
         engine.addEntity(entity);
         cloudStorageSystem.tryPayFor(definition.price);
-        structureSystem.events.publish(new GameEvent.StructureBuilt(id, definition.structure, x, y));
+        structureSystem.events.publish(new GameEvent.StructureBuilt(entity, id, definition.structure, x, y));
         return impl;
     }
 }

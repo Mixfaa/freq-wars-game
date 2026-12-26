@@ -7,6 +7,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.mixfa.freq_wars.api.GameException;
+import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.RoutedResourceToken;
@@ -20,6 +21,9 @@ import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.spatial.SpatialIndex;
+import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
+import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.utils.IterableMapper;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -27,6 +31,7 @@ import lombok.Getter;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 @Getter
 public final class NetworkModel extends LogicIteratingSystem implements EntityListener {
@@ -34,14 +39,29 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     private final Pool<TransferRequest> transferRequestPool = new DefaultPool<>(TransferRequest::new);
     private final Map<Integer, StructureControlImpl> nodes = new HashMap<>();
     private float totalTime = 0;
+    private final MapSystem mapSystem;
 
     private final TokenTable tokens;
     private final GameEvents events;
 
-    public NetworkModel(TokenTable tokens, GameEvents events) {
+    public NetworkModel(TokenTable tokens, GameEvents events, MapSystem mapSystem) {
         super(structureComponentFamily);
         this.tokens = tokens;
         this.events = events;
+        this.mapSystem = mapSystem;
+
+        events.subscribe(GameEvent.StructureBuilt.class, this::onStructureBuilt);
+    }
+
+
+    private void onStructureBuilt(GameEvent.StructureBuilt event) {
+        var builtStruct = event.entity();
+        var structControl = StructureComponent.mapper.get(builtStruct).structControl;
+        var structuresAround = mapSystem.findStructuresAround(event.x(), event.y(), 1, false, StructureComponent.mapper::has);
+        for (Entity structureEntity : structuresAround) {
+            var aroundStructControl = StructureComponent.mapper.get(structureEntity).structControl;
+            connectNodes(structControl, aroundStructControl);
+        }
     }
 
     @Override
@@ -128,8 +148,8 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     }
 
     private transient final IterableMapper<Entity, StructureControlImpl> nodesIterable = new IterableMapper<>(
-            () -> getEngine().getEntitiesFor(structureComponentFamily).iterator(),
-            (ent) -> StructureComponent.mapper.get(ent).structControl
+        () -> getEngine().getEntitiesFor(structureComponentFamily).iterator(),
+        (ent) -> StructureComponent.mapper.get(ent).structControl
     );
 
     public Iterable<StructureControlImpl> getNodes() {
@@ -186,7 +206,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
         nodes.remove(structCtrl.id(), structCtrl);
         for (var request : structCtrl.structureComponent().transferRequestQueue) {
             if (request.packet instanceof RoutedResourceToken token && !token.consumed()
-                    && token.inventoryId() == structCtrl.id()) {
+                && token.inventoryId() == structCtrl.id()) {
                 events.publish(new GameEvent.Burned(token.resourceType(), token.amount()));
                 token.consume();
             }

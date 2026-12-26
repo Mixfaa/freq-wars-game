@@ -10,7 +10,7 @@ import com.mixfa.freq_wars.internal.logic.weapon.Weapon;
 import java.util.Optional;
 
 public sealed interface GameEvent {
-    value record StructureBuilt(int id, StructureType type, int x, int y) implements GameEvent {}
+    value record StructureBuilt(Entity entity, int id, StructureType type, int x, int y) implements GameEvent {}
     value record StructureRemoved(int id, StructureType type) implements GameEvent {}
     value record StructureConnected(int firstId, int secondId) implements GameEvent {}
     value record StructureDisconnected(int firstId, int secondId) implements GameEvent {}

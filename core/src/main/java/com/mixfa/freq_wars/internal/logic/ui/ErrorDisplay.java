@@ -42,6 +42,10 @@ public class ErrorDisplay {
         timer = null;
     }
 
+    public boolean isVisible() {
+        return message != null;
+    }
+
     public void update(float deltaTime) {
         if (message == null || timer == null) return;
 
@@ -65,7 +69,7 @@ public class ErrorDisplay {
         if (timer.update(deltaTime) >= 1)
             close();
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
+        if (EscapeKeyInput.consumePress())
             close();
     }
 }

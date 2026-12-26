@@ -20,7 +20,7 @@ import java.util.List;
 public class PortsImpl implements Ports<StructureControlImpl> {
     @Getter
     private final List<Entity> ports = new ArrayList<>();
-    private static final int MAX_PORTS = 10;
+    private static final int MAX_PORTS = 20;
 
     public PortsImpl(Entity[] ports) {
         this.ports.addAll(Arrays.asList(ports));

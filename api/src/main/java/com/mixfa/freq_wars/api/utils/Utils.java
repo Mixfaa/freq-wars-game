@@ -1,18 +1,14 @@
 package com.mixfa.freq_wars.api.utils;
 
-import com.mixfa.freq_wars.api.GameException;
-import com.mixfa.freq_wars.api.model.NetworkPacket;
-import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
-import com.mixfa.freq_wars.api.model.RoutedResourceToken;
+import com.mixfa.freq_wars.api.model.*;
 
 public final class Utils {
     private Utils() {
     }
 
-    public static NetworkPacket unwrap(NetworkPacket token) {
-        while (token instanceof RoutedNetworkPacket<?> routed)
-            token = routed.packet();
+    public static NetworkPacket unwrapPacket(NetworkPacket token) {
+        while (token instanceof WrappedNetworkPacket<?> routed)
+            token = routed.networkPacket();
 
         return token;
     }

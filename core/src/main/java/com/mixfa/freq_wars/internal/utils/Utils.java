@@ -5,13 +5,11 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.serializers.ImmutableCollectionsSerializers;
-import com.google.common.graph.Network;
 import com.mixfa.freq_wars.api.*;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
-import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
 import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
@@ -24,7 +22,6 @@ import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 
 import javax.lang.model.element.ElementKind;
 import java.util.Optional;
-import java.util.logging.Level;
 
 public class Utils {
     private Utils() {
@@ -161,9 +158,7 @@ public class Utils {
     }
 
     public static NetworkPacket unwrapPacket(NetworkPacket packet) {
-        if (packet instanceof RoutedNetworkPacket<?> routed)
-            return routed.packet();
-        return packet  ;
+        return com.mixfa.freq_wars.api.utils.Utils.unwrapPacket(packet);
     }
 
     public static StructureControlImpl castNetworkNode(StructureControl node) {

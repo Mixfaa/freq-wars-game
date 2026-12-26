@@ -2,29 +2,33 @@ package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
-import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
 import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.Copyable;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
-import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.ui.window.SettingsWindow;
-import com.mixfa.freq_wars.internal.utils.Utils;
-import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
+import com.mixfa.freq_wars.internal.logic.ui.window.SettingsWindow;
+import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
-
-import java.util.*;
-
 import imgui.flag.ImGuiMouseButton;
 import imgui.type.ImDouble;
 import imgui.type.ImFloat;
 import imgui.type.ImInt;
 import imgui.type.ImString;
+
+import java.util.*;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 public final class NetworkDataEditMenuRenderer {
     private final ImDouble selectedDataNumberField = new ImDouble();
@@ -41,8 +45,12 @@ public final class NetworkDataEditMenuRenderer {
 
     private final CopypasteBuffer clipboard;
     private final SystemsContainer sc;
+    private final OptionSubmenusCache<Function<StructureControl, PacketRoutingPredicate>>
+        packetRoutingPredicateOptionCache = new OptionSubmenusCache<>();
+    private final OptionSubmenusCache<Function<StructureControl, RoutingTargetSelector>>
+        routingTargetSelectorOptionCache = new OptionSubmenusCache<>();
 
-    public NetworkDataEditMenuRenderer(CopypasteBuffer clipboard,SystemsContainer sc) {
+    public NetworkDataEditMenuRenderer(CopypasteBuffer clipboard, SystemsContainer sc) {
         this.clipboard = clipboard;
         this.sc = sc;
     }
@@ -229,15 +237,32 @@ public final class NetworkDataEditMenuRenderer {
     private SettingsWindow predicateEditor(PacketRoutingPredicate packetRoutingPredicate) {
         return new SettingsWindow.Impl("Edit: " + packetPredicateName(packetRoutingPredicate)) {
             private final PacketRoutingPredicate predicate = packetRoutingPredicate;
+
             @Override
             public boolean render() {
                 switch (predicate) {
                     case PacketRoutingPredicate.ByType byType -> {
-
+                        for (var type : PacketRoutingPredicate.ByType.availableTypes) {
+                            var enabled = byType.isTypeEnabled(type);
+                            if (ImGui.checkbox(type.getSimpleName(), enabled))
+                                if (enabled)
+                                    byType.packetTypes().remove(type);
+                                else
+                                    byType.packetTypes().add(type);
+                        }
                     }
-                    default -> {
-                        ImGui.text("Unsupported predicate type: " + predicate.getClass().getSimpleName());
+                    case PacketRoutingPredicate.ByResource byResource -> {
+                        for (ResourceType type : ResourceType.VALUES) {
+                            var enabled = byResource.resourceTypes().contains(type);
+                            if (ImGui.checkbox(ProductionTreeTable.label(type), enabled)) {
+                                if (enabled)
+                                    byResource.resourceTypes().remove(type);
+                                else
+                                    byResource.resourceTypes().add(type);
+                            }
+                        }
                     }
+                    default -> ImGui.text("Unsupported predicate type: " + predicate.getClass().getSimpleName());
                 }
 
                 return false;
@@ -256,16 +281,14 @@ public final class NetworkDataEditMenuRenderer {
         if (ImGui.beginPopup("add-packet-routing-predicate")) {
             var creators = sc.structureImplOptions().getPacketRoutingPredicateCreators();
             if (creators.isEmpty()) ImGui.textDisabled("Compile a PacketRoutingPredicate class in Java Scripts first.");
-            for (var entry : creators.entrySet()) {
-                if (ImGui.selectable(entry.getKey())) {
-                    try {
-                        settings.predicates().add(entry.getValue().apply(control));
-                        sc.notificationDisplay().add("Routing predicate added", "Added " + entry.getKey(), NotificationType.INFO);
-                    } catch (RuntimeException e) {
-                        sc.errorDisplay().displayError(e);
-                    }
+            renderOptionSubmenus(packetRoutingPredicateOptionCache, creators, (name, creator) -> {
+                try {
+                    settings.predicates().add(creator.apply(control));
+                    sc.notificationDisplay().add("Routing predicate added", "Added " + name, NotificationType.INFO);
+                } catch (RuntimeException e) {
+                    sc.errorDisplay().displayError(e);
                 }
-            }
+            });
             ImGui.endPopup();
         }
 
@@ -276,8 +299,7 @@ public final class NetworkDataEditMenuRenderer {
             if (i > 0 && ImGui.button("Up")) Collections.swap(settings.predicates(), i, i - 1);
             if (i > 0) ImGui.sameLine();
             ImGui.text(packetPredicateName(predicate));
-            if (ImGui.isItemClicked(ImGuiMouseButton.Right))
-            {
+            if (ImGui.isItemClicked(ImGuiMouseButton.Right)) {
                 sc.uiServicesContainer()
                     .settingsWindowManager()
                     .showSettingsWindow(predicateEditor(predicate));
@@ -296,16 +318,14 @@ public final class NetworkDataEditMenuRenderer {
         if (ImGui.beginPopup("add-routing-target-selector")) {
             var creators = sc.structureImplOptions().getRoutingTargetSelectorCreators();
             if (creators.isEmpty()) ImGui.textDisabled("Compile a RoutingTargetSelector class in Java Scripts first.");
-            for (var entry : creators.entrySet()) {
-                if (ImGui.selectable(entry.getKey())) {
-                    try {
-                        settings.targetSelectors().add(entry.getValue().apply(control));
-                        sc.notificationDisplay().add("Target selector added", "Added " + entry.getKey(), NotificationType.INFO);
-                    } catch (RuntimeException e) {
-                        sc.errorDisplay().displayError(e);
-                    }
+            renderOptionSubmenus(routingTargetSelectorOptionCache, creators, (name, creator) -> {
+                try {
+                    settings.targetSelectors().add(creator.apply(control));
+                    sc.notificationDisplay().add("Target selector added", "Added " + name, NotificationType.INFO);
+                } catch (RuntimeException e) {
+                    sc.errorDisplay().displayError(e);
                 }
-            }
+            });
             ImGui.endPopup();
         }
 
@@ -318,35 +338,111 @@ public final class NetworkDataEditMenuRenderer {
             if (ImGui.button("Remove")) selectorToDelete = i;
             ImGui.popID();
 
-            if (selector instanceof RoutingTargetSelector.FromList fromList) {
-                ImGui.separatorText("Select targets from list");
-                var game = GameCtx.instance();
-                if (game == null) {
-                    ImGui.textDisabled("No active game session.");
-                } else {
-                    ImGui.textDisabled("Only reachable selected targets can receive packets.");
-                    var targets = game.allStructures().stream()
-                        .filter(target -> target.id() != control.id())
-                        .sorted(Comparator.comparingInt(StructureControl::id))
-                        .toList();
-                    if (targets.isEmpty()) ImGui.textDisabled("No other structures are available.");
-                    for (var target : targets) {
-                        ImGui.pushID(target.id());
-                        boolean selected = fromList.targetIds().contains(target.id());
-                        String targetName = target.name() == null || target.name().isBlank()
-                            ? target.structureType().name()
-                            : target.name();
-                        String label = "%s · %s at (%d, %d)".formatted(
-                            targetName, target.structureType(), target.x(), target.y());
-                        if (ImGui.checkbox(label, selected))
-                            settings.targetSelectors().set(i, fromList.withTarget(target.id(), !selected));
-                        ImGui.popID();
+            switch (selector) {
+                case RoutingTargetSelector.FromList fromList -> {
+                    ImGui.separatorText("Select targets from list");
+                    var game = GameCtx.instance();
+                    if (game == null) {
+                        ImGui.textDisabled("No active game session.");
+                    } else {
+                        ImGui.textDisabled("Only reachable selected targets can receive packets.");
+
+                        var targets = StreamSupport.stream(game.allStructures().spliterator(), false)
+                            .filter(target -> target.id() != control.id())
+                            .sorted(Comparator.comparingInt(StructureControl::id))
+                            .map(StructureControlImpl.class::cast)
+                            .toList();
+                        if (targets.isEmpty()) ImGui.textDisabled("No other structures are available.");
+                        for (var target : targets) {
+                            ImGui.pushID(target.id());
+                            boolean selected = fromList.targetIds().contains(target.id());
+                            String label = StructureIcons.name(target);
+                            if (ImGui.checkbox(label, selected))
+                                settings.targetSelectors().set(i, fromList.withTarget(target.id(), !selected));
+                            ImGui.popID();
+                        }
                     }
+                }
+                case RoutingTargetSelector.ByStructureType byStructureType -> {
+                    for (StructureType type : StructureType.VALUES) {
+                        var enabled = byStructureType.structureTypes().contains(type);
+                        if (ImGui.checkbox(StructureIcons.icon(type) + type.name(), enabled))
+                            if (enabled)
+                                byStructureType.structureTypes().remove(type);
+                            else
+                                byStructureType.structureTypes().add(type);
+                    }
+                }
+                default -> {
                 }
             }
         }
         if (selectorToDelete >= 0) settings.targetSelectors().remove(selectorToDelete);
         ImGui.treePop();
+    }
+
+    private static <T> void renderOptionSubmenus(
+        OptionSubmenusCache<T> cache,
+        Map<String, T> options,
+        BiConsumer<String, T> onSelected
+    ) {
+        var parsed = cache.get(options);
+        for (var option : parsed.directOptions()) {
+            if (ImGui.selectable(option.label())) onSelected.accept(option.name(), option.value());
+        }
+        for (var submenu : parsed.submenus()) {
+            if (ImGui.beginMenu(submenu.name())) {
+                for (var option : submenu.options()) {
+                    if (ImGui.selectable(option.label())) onSelected.accept(option.name(), option.value());
+                }
+                ImGui.endMenu();
+            }
+        }
+    }
+
+    private static final class OptionSubmenusCache<T> {
+        private Map<String, T> sourceSnapshot = Map.of();
+        private ParsedOptionSubmenus<T> parsed = new ParsedOptionSubmenus<>(List.of(), List.of());
+        private boolean initialized;
+
+        private ParsedOptionSubmenus<T> get(Map<String, T> options) {
+            if (!initialized || !sourceSnapshot.equals(options)) {
+                // Keep a snapshot because the source is exposed as a live, unmodifiable view.
+                sourceSnapshot = new LinkedHashMap<>(options);
+                parsed = ParsedOptionSubmenus.from(sourceSnapshot);
+                initialized = true;
+            }
+            return parsed;
+        }
+    }
+
+    private record MenuOption<T>(String name, String label, T value) {}
+
+    private record OptionSubmenu<T>(String name, List<MenuOption<T>> options) {}
+
+    private record ParsedOptionSubmenus<T>(List<MenuOption<T>> directOptions, List<OptionSubmenu<T>> submenus) {
+        private static <T> ParsedOptionSubmenus<T> from(Map<String, T> options) {
+            var directOptions = new ArrayList<MenuOption<T>>();
+            var submenuOptions = new LinkedHashMap<String, List<MenuOption<T>>>();
+            for (var option : options.entrySet()) {
+                String name = option.getKey();
+                int separator = name.indexOf(": ");
+                if (separator < 0) {
+                    directOptions.add(new MenuOption<>(name, name, option.getValue()));
+                    continue;
+                }
+
+                String submenu = name.substring(0, separator);
+                String label = name.substring(separator + 2);
+                submenuOptions.computeIfAbsent(submenu, ignored -> new ArrayList<>())
+                    .add(new MenuOption<>(name, label, option.getValue()));
+            }
+
+            var submenus = new ArrayList<OptionSubmenu<T>>(submenuOptions.size());
+            submenuOptions.forEach((name, children) ->
+                submenus.add(new OptionSubmenu<>(name, List.copyOf(children))));
+            return new ParsedOptionSubmenus<>(List.copyOf(directOptions), List.copyOf(submenus));
+        }
     }
 
     private static String packetPredicateName(PacketRoutingPredicate predicate) {
@@ -357,7 +453,10 @@ public final class NetworkDataEditMenuRenderer {
                 .map(NetworkDataEditMenuRenderer::resourceTypeName)
                 .sorted()
                 .collect(java.util.stream.Collectors.joining(", "));
-            case PacketRoutingPredicate.ByType byType -> "By type: " + byType.packetType().getSimpleName();
+            case PacketRoutingPredicate.ByType byType -> "By type: " + byType.packetTypes().stream()
+                .map(Class::getSimpleName)
+                .sorted()
+                .collect(java.util.stream.Collectors.joining(", "));
             default -> predicate.getClass().getSimpleName();
         };
     }
@@ -373,10 +472,8 @@ public final class NetworkDataEditMenuRenderer {
             case RoutingTargetSelector.Healthy ignored -> "Healthy targets";
             case RoutingTargetSelector.Enabled ignored -> "Enabled targets";
             case RoutingTargetSelector.CloudStorage ignored -> "Cloud storage targets";
-            case RoutingTargetSelector.ByStructureType byType -> {
-                var name = byType.structureType().name().toLowerCase(Locale.ROOT).replace('_', ' ');
-                yield "Targets: " + Character.toUpperCase(name.charAt(0)) + name.substring(1);
-            }
+            case RoutingTargetSelector.ByStructureType byType ->
+                "Targets: " + byType.structureTypes().stream().map(type -> StructureIcons.icon(type) + type.name()).collect(Collectors.joining(", "));
             case RoutingTargetSelector.FromList fromList ->
                 "From list (%d selected)".formatted(fromList.targetIds().size());
             default -> selector.getClass().getSimpleName();

@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -62,7 +63,7 @@ public class SaveRecoverMenu implements RenderableMenu {
     }
 
     private boolean renderSaveMenu() {
-        boolean closeMenu = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        boolean closeMenu = EscapeKeyInput.consumePress();
         if (closeMenu) return true;
         UiUtils.setNextWindowPosCenter();
 
@@ -90,7 +91,7 @@ public class SaveRecoverMenu implements RenderableMenu {
     }
 
     private boolean renderLoadMenu() {
-        boolean closeMenu = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        boolean closeMenu = EscapeKeyInput.consumePress();
         if (closeMenu) return true;
         UiUtils.setNextWindowPosCenter();
 

@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 
 import com.badlogic.gdx.Gdx;
 import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
@@ -69,6 +70,6 @@ public final class PowerMenu implements RenderableMenu {
         }
         ImGui.end();
         if (build != null) sc.game().deployPower(x, y, build);
-        return close || build != null || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        return close || build != null || EscapeKeyInput.consumePress();
     }
 }

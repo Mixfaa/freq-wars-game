@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -35,7 +36,7 @@ public final class TechnologyMenu implements RenderableMenu {
     public boolean render() {
         UiUtils.setNextWindowPosCenter();
         ImGui.setNextWindowSize(Math.min(950, Gdx.graphics.getWidth() - 24), Math.min(585, Gdx.graphics.getHeight() - 24));
-        return renderWindow() || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        return renderWindow() || EscapeKeyInput.consumePress();
     }
 
     boolean renderWindow() {

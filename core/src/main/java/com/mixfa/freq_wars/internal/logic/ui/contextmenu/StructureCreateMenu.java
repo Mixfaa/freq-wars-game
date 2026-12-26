@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 
 import com.badlogic.gdx.Gdx;
 import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
@@ -73,6 +74,6 @@ public class StructureCreateMenu implements RenderableMenu {
         }
         ImGui.end();
 
-        return close || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        return close || EscapeKeyInput.consumePress();
     }
 }

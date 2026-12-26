@@ -121,7 +121,7 @@ final class ScriptEditor {
         if (!ImGui.beginPopupModal(TITLE, ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse
                 | ImGuiWindowFlags.NoSavedSettings)) return;
         try {
-            boolean close = ImGui.isKeyPressed(ImGuiKey.Escape, false);
+            boolean close = EscapeKeyInput.consumePress();
             if (completionMenu != null && (close || ImGui.isMouseClicked(0) && !completionMenu.containsMouse())) {
                 invalidateSuggestions();
                 close = false;

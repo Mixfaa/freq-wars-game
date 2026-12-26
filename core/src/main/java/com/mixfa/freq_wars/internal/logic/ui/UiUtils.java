@@ -129,7 +129,7 @@ public final class UiUtils {
             if (--contextMenuOption < 0) contextMenuOption = contextMenuOptionsSize - 1;
         } else if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
             if (++contextMenuOption >= contextMenuOptionsSize) contextMenuOption = 0;
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
+        } else if (EscapeKeyInput.consumePress())
             return -1;
 
         return contextMenuOption;

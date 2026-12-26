@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
@@ -43,7 +44,7 @@ public final class InventoryMenu implements RenderableMenu {
         UiUtils.setNextWindowPosCenter();
         ImGui.setNextWindowSize(Math.min(690, Gdx.graphics.getWidth() - 24), Math.min(490, Gdx.graphics.getHeight() - 24));
         ImGui.begin("Player inventory", ImGuiWindowFlags.NoCollapse);
-        boolean close = ImGui.button("Close [Esc]") || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        boolean close = ImGui.button("Close [Esc]") || EscapeKeyInput.consumePress();
         ImGui.sameLine();
         if (structure == null) {
             ImGui.textWrapped("Select a structure on the map and press I to transfer resources.");

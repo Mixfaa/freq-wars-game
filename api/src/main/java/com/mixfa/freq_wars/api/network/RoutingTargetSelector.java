@@ -3,10 +3,7 @@ package com.mixfa.freq_wars.api.network;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 /**
  * A session-wide, read-only test of a reachable destination. Never send or consume packets here.
@@ -15,7 +12,9 @@ import java.util.Set;
 public interface RoutingTargetSelector {
     boolean test(StructureControl source, StructureControl target, NetworkPacket packet);
 
-    /** Matches every reachable destination. */
+    /**
+     * Matches every reachable destination.
+     */
     static RoutingTargetSelector anyTarget() {
         return new AnyTarget();
     }
@@ -80,14 +79,19 @@ public interface RoutingTargetSelector {
         }
     }
 
-    record ByStructureType(StructureType structureType) implements RoutingTargetSelector {
+    record ByStructureType(Set<StructureType> structureTypes) implements RoutingTargetSelector {
         public ByStructureType {
-            Objects.requireNonNull(structureType, "structureType");
+            Objects.requireNonNull(structureTypes, "structureTypes");
         }
+
+        public ByStructureType(StructureType structureType) {
+            this(new HashSet<>(List.of(structureType)));
+        }
+
 
         @Override
         public boolean test(StructureControl source, StructureControl target, NetworkPacket packet) {
-            return target.structureType() == structureType;
+            return structureTypes.contains(target.structureType());
         }
     }
 
@@ -111,7 +115,9 @@ public interface RoutingTargetSelector {
         }
     }
 
-    /** Select only the target IDs checked in the routing editor. */
+    /**
+     * Select only the target IDs checked in the routing editor.
+     */
     record FromList(Set<Integer> targetIds) implements RoutingTargetSelector {
         public FromList {
             targetIds = Set.copyOf(targetIds);

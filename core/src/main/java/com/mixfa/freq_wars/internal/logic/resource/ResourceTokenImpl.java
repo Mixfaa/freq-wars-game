@@ -1,9 +1,12 @@
 package com.mixfa.freq_wars.internal.logic.resource;
 
+import com.google.common.graph.Network;
 import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.RoutedResourceToken;
+import com.mixfa.freq_wars.api.model.WrappedNetworkPacket;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -26,9 +29,10 @@ public final class ResourceTokenImpl implements ResourceToken {
     }
 
     public static ResourceTokenImpl unwrap(ResourceToken token) {
-        while (token instanceof RoutedResourceToken routed)
-            token = routed.packet();
-        if (token instanceof ResourceTokenImpl impl) return impl;
+        NetworkPacket packet = token;
+        while (packet instanceof WrappedNetworkPacket<?> routed)
+            packet = routed.networkPacket();
+        if (packet instanceof ResourceTokenImpl impl) return impl;
         throw new GameException("Token substitution detected");
     }
 

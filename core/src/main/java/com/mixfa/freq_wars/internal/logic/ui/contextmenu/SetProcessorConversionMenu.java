@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 
 import com.mixfa.freq_wars.api.enumeration.Technology;
 import com.badlogic.ashley.core.Entity;
@@ -79,6 +80,6 @@ public class SetProcessorConversionMenu implements RenderableMenu {
             return true;
         }
 
-        return Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        return EscapeKeyInput.consumePress();
     }
 }

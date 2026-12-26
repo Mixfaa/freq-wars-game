@@ -121,8 +121,8 @@ public class GameImpl implements Game {
     }
 
     private static <T extends Structure> List<T> doMultiple(
-            int startX, int startY, int endX, int endY,
-            CoordsFunctions.CoordsFunction<T> structurePlacer
+        int startX, int startY, int endX, int endY,
+        CoordsFunctions.CoordsFunction<T> structurePlacer
     ) {
         var sX = Math.min(startX, endX);
         var sY = Math.min(startY, endY);
@@ -142,18 +142,18 @@ public class GameImpl implements Game {
     @Override
     public <T extends Structure> List<T> deployProcessors(int startX, int startY, int endX, int endY, StructureCreators.Processor<T> processorCreator) {
         return doMultiple(
-                startX, startY,
-                endX, endY,
-                (i, j) -> deployProcessor(i, j, processorCreator)
+            startX, startY,
+            endX, endY,
+            (i, j) -> deployProcessor(i, j, processorCreator)
         );
     }
 
     @Override
     public <T extends Structure> List<T> deployMiners(int startX, int startY, int endX, int endY, StructureCreators.SimpleStructure<T> minerCreator) {
         return doMultiple(
-                startX, startY,
-                endX, endY,
-                (i, j) -> deployMiner(i, j, minerCreator)
+            startX, startY,
+            endX, endY,
+            (i, j) -> deployMiner(i, j, minerCreator)
         );
     }
 
@@ -258,9 +258,7 @@ public class GameImpl implements Game {
     }
 
     @Override
-    public List<StructureControl> allStructures() {
-        List<StructureControl> result = new ArrayList<>();
-        for (var node : networkModel.getNodes()) result.add(node);
-        return result;
+    public Iterable<? extends StructureControl> allStructures() {
+        return networkModel.getNodes();
     }
 }

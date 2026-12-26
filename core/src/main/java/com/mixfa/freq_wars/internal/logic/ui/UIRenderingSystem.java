@@ -279,7 +279,7 @@ public class UIRenderingSystem {
                 return;
             }
             if (!opened) return;
-            if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            if (EscapeKeyInput.consumePress()) {
                 opened = false;
                 return;
             }
@@ -372,7 +372,10 @@ public class UIRenderingSystem {
     }
 
     public boolean isControlProcessingPaused() {
-        return contextMenu.isOpened() || scriptEditor.isOpen();
+        return contextMenu.isOpened()
+            || scriptEditor.isOpen()
+            || sc.uiServicesContainer().settingsWindowManager().hasOpenWindows()
+            || sc.errorDisplay().isVisible();
     }
 
     private final Vector3 tempCoordinatesVector = new Vector3();
@@ -381,6 +384,7 @@ public class UIRenderingSystem {
     private final ObjectLongHashMap<ResourceType> minerDepositTable = new ObjectLongHashMap<>();
 
     public void render() {
+        sc.uiServicesContainer().settingsWindowManager().handleEscapePress();
         var world = sc.mapSystem().getWorldMap();
         if (currentWorld != world) {
             if (currentWorld != null) {
@@ -745,7 +749,7 @@ public class UIRenderingSystem {
         UiUtils.setNextWindowPosCenter();
         ImGui.setNextWindowSize(Math.min(540, Gdx.graphics.getWidth() - 24),
             Math.min(570, Gdx.graphics.getHeight() - 24));
-        boolean close = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        boolean close = EscapeKeyInput.consumePress();
         ImGui.begin("Project Ascension", ImGuiWindowFlags.NoCollapse);
         var phase = project.phase();
         ImGui.separatorText("REGIONAL NETWORK    " + project.online() + " / 4");

@@ -309,7 +309,7 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
 
     @Override
     public boolean render() {
-        boolean close = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        boolean close = EscapeKeyInput.consumePress();
         float screenWidth = ImGui.getIO().getDisplaySizeX();
         float screenHeight = ImGui.getIO().getDisplaySizeY();
         float width = Math.min(780, screenWidth - 30);

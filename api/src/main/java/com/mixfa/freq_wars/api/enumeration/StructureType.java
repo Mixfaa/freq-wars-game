@@ -17,6 +17,8 @@ public enum StructureType {
 
     public final float baseEmission;
 
+    public static final StructureType[] VALUES = values();
+
     StructureType(float baseEmission) {
         this.baseEmission = baseEmission;
     }

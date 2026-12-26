@@ -5,6 +5,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.mixfa.freq_wars.internal.logic.player.MovementKeys;
+import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 import com.mixfa.freq_wars.internal.ui.GameScreen;
 import com.mixfa.freq_wars.internal.ui.MainGameScreen;
 import com.mixfa.freq_wars.internal.ui.PlayGameScreen;
@@ -105,6 +106,7 @@ public class EntryPoint extends ApplicationAdapter {
         updateFonts();
         imGuiGl3.newFrame();
         ImGui.newFrame();
+        EscapeKeyInput.beginFrame();
 
         var deltaTime = Gdx.graphics.getDeltaTime();
         currentScreen.render(deltaTime);

@@ -53,9 +53,9 @@ public final class Simulation implements AutoCloseable {
         this.engine = engine;
         entities = new EntityFactory();
         var names = new NameGenerator();
-        var networkModel = new NetworkModel(tokens, events);
-        var logicContextSystem = new LogicContextSystem();
         var mapSystem = new MapSystem();
+        var networkModel = new NetworkModel(tokens, events, mapSystem);
+        var logicContextSystem = new LogicContextSystem();
         var structureSystem = new StructureSystem(mapSystem, tokens, events);
         var cloudStorageSystem = new CloudStorageSystem(entities, structureSystem, networkModel);
         var structureUpdateSystem = new StructureUpdateSystem(mapSystem, cloudStorageSystem);

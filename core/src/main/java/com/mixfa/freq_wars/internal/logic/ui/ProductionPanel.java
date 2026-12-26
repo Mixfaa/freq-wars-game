@@ -181,7 +181,7 @@ final class ProductionPanel {
             ImGui.endTabBar();
         }
         ImGui.end();
-        return close || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        return close || EscapeKeyInput.consumePress();
     }
 
     static void resources(ProductionStats stats, CloudStorageSystem storage) {

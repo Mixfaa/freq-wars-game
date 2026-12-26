@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 
 import com.mixfa.freq_wars.api.enumeration.Technology;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
@@ -69,7 +70,7 @@ public class ProductionTreeTable implements RenderableMenu {
         UiUtils.setNextWindowPosCenter();
         ImGui.setNextWindowSize(Math.min(940, Gdx.graphics.getWidth() - 24),
                 Math.min(620, Gdx.graphics.getHeight() - 24));
-        return renderWindow() || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
+        return renderWindow() || EscapeKeyInput.consumePress();
     }
 
     boolean renderWindow() {

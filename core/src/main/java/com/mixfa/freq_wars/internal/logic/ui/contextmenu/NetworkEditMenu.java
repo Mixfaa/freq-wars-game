@@ -1,6 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
 import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
+import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 
 import com.badlogic.gdx.Gdx;
 import com.mixfa.freq_wars.internal.logic.ui.StructureIcons;
@@ -102,7 +103,7 @@ public class NetworkEditMenu implements RenderableMenu {
 
     @Override
     public boolean render() {
-        if (currentNetworkEditManipulationMenu == null && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
+        if (currentNetworkEditManipulationMenu == null && EscapeKeyInput.consumePress())
             return true;
 
         ImGui.begin("Network Edit Menu");

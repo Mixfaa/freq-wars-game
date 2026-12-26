@@ -148,5 +148,5 @@ public interface Game {
 
     NetworkRouter networkRouter();
 
-    List<StructureControl> allStructures();
+    Iterable<? extends StructureControl> allStructures();
 }
