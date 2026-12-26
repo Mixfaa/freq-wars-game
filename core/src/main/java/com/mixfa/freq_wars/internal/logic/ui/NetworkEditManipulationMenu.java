@@ -7,12 +7,7 @@ import com.mixfa.freq_wars.internal.logic.ui.contextmenu.RenderableMenu;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import com.mixfa.freq_wars.api.enumeration.*;
 import com.mixfa.freq_wars.api.impls.DefaultImpl;
-import com.mixfa.freq_wars.api.core.GameCtx;
-import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
-import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.api.network.PacketHandlerWrapper;
-import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
-import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
@@ -24,11 +19,6 @@ import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiHoveredFlags;
 import imgui.extension.implot.ImPlot;
 import imgui.type.ImString;
-import lombok.RequiredArgsConstructor;
-
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.Locale;
 
 
 public class NetworkEditManipulationMenu implements RenderableMenu {
@@ -103,7 +93,7 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
         if (ImGui.beginPopup("add new packet handler")) {
             ImGui.separatorText("Select packet handler creator");
 
-            var packetHandlerCreators = sc.options().getPacketHandlerCreators();
+            var packetHandlerCreators = sc.structureImplOptions().getPacketHandlerCreators();
 
             for (var creatorOption : packetHandlerCreators.entrySet()) {
                 if (ImGui.selectable(creatorOption.getKey())) {

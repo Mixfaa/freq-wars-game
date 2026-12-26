@@ -31,6 +31,7 @@ import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorCo
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.*;
+import com.mixfa.freq_wars.internal.logic.ui.window.SettingsWindowManager;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.internal.utils.Utils;
@@ -61,6 +62,7 @@ public class UIRenderingSystem {
     private final OpeningGuide guide;
     private final ProductionPanel production;
     private final ScriptEditor scriptEditor;
+
 
     public int selectionTileX() {
         return selectionX;
@@ -485,6 +487,7 @@ public class UIRenderingSystem {
         ImGui.end();
         transferPopup.render(interactive && !cameraLocked());
         scriptEditor.render();
+        sc.uiServicesContainer().settingsWindowManager().render();
     }
 
     private final NetworkEditManipulationMenu.ConfigureButton configureButton = new NetworkEditManipulationMenu.ConfigureButton();

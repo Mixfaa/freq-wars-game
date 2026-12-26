@@ -28,7 +28,7 @@ public class StructureCreateMenu implements RenderableMenu {
         this.y = y;
         this.type = type;
 
-        this.availableImpls = sc.options().buildOptions(type, sc.game(), x, y);
+        this.availableImpls = sc.structureImplOptions().buildOptions(type, sc.game(), x, y);
     }
 
     @Override

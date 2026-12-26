@@ -33,7 +33,7 @@ public class BigMinerDeployMenu implements RenderableMenu {
         this.y = y;
         this.sc = sc;
 
-        this.availableImpls = sc.options().bigMinerOptions(sc.game(), x, y);
+        this.availableImpls = sc.structureImplOptions().bigMinerOptions(sc.game(), x, y);
     }
 
     private final Vector3 tempWorldMinVector = new Vector3();

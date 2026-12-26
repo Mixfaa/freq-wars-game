@@ -9,10 +9,9 @@ import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.Copyable;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
-import com.mixfa.freq_wars.api.nsdata.RoutingSettings;
-import com.mixfa.freq_wars.internal.logic.ui.CopypasteBuffer;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.ui.window.SettingsWindow;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
@@ -21,6 +20,7 @@ import imgui.ImGui;
 
 import java.util.*;
 
+import imgui.flag.ImGuiMouseButton;
 import imgui.type.ImDouble;
 import imgui.type.ImFloat;
 import imgui.type.ImInt;
@@ -122,7 +122,6 @@ public final class NetworkDataEditMenuRenderer {
                     clipboard.renderPaste(copyable);
                 }
 
-
                 switch (data) {
                     case NetworkStructData.BooleanData booleanData -> {
                         ImGui.textDisabled(booleanData.isValue() ? "On" : "Off");
@@ -195,7 +194,6 @@ public final class NetworkDataEditMenuRenderer {
                     }
                     case NetworkStructData.RoutingData routingData -> {
                         renderRoutingSettings(
-                            routingData.getRoutingSettings(),
                             structControl.structureComponent(),
                             sc
                         );
@@ -228,7 +226,26 @@ public final class NetworkDataEditMenuRenderer {
         ImGui.popID();
     }
 
-    private void renderRoutingSettings(RoutingSettings routingSettings, StructureComponent structureComponent, SystemsContainer sc) {
+    private SettingsWindow predicateEditor(PacketRoutingPredicate packetRoutingPredicate) {
+        return new SettingsWindow.Impl("Edit: " + packetPredicateName(packetRoutingPredicate)) {
+            private final PacketRoutingPredicate predicate = packetRoutingPredicate;
+            @Override
+            public boolean render() {
+                switch (predicate) {
+                    case PacketRoutingPredicate.ByType byType -> {
+
+                    }
+                    default -> {
+                        ImGui.text("Unsupported predicate type: " + predicate.getClass().getSimpleName());
+                    }
+                }
+
+                return false;
+            }
+        };
+    }
+
+    private void renderRoutingSettings(StructureComponent structureComponent, SystemsContainer sc) {
         var routingData = structureComponent.structControl.findFirstDataOfClass(NetworkStructData.RoutingData.class);
         if (routingData == null || !ImGui.treeNode("Packet routing rules")) return;
 
@@ -237,7 +254,7 @@ public final class NetworkDataEditMenuRenderer {
         ImGui.textWrapped("Predicates run from top to bottom; the first non-SKIP result selects routing mode.");
         if (ImGui.button("Add predicate")) ImGui.openPopup("add-packet-routing-predicate");
         if (ImGui.beginPopup("add-packet-routing-predicate")) {
-            var creators = sc.options().getPacketRoutingPredicateCreators();
+            var creators = sc.structureImplOptions().getPacketRoutingPredicateCreators();
             if (creators.isEmpty()) ImGui.textDisabled("Compile a PacketRoutingPredicate class in Java Scripts first.");
             for (var entry : creators.entrySet()) {
                 if (ImGui.selectable(entry.getKey())) {
@@ -259,6 +276,12 @@ public final class NetworkDataEditMenuRenderer {
             if (i > 0 && ImGui.button("Up")) Collections.swap(settings.predicates(), i, i - 1);
             if (i > 0) ImGui.sameLine();
             ImGui.text(packetPredicateName(predicate));
+            if (ImGui.isItemClicked(ImGuiMouseButton.Right))
+            {
+                sc.uiServicesContainer()
+                    .settingsWindowManager()
+                    .showSettingsWindow(predicateEditor(predicate));
+            }
             ImGui.sameLine();
             if (i + 1 < settings.predicates().size() && ImGui.button("Down"))
                 Collections.swap(settings.predicates(), i, i + 1);
@@ -271,7 +294,7 @@ public final class NetworkDataEditMenuRenderer {
         ImGui.separatorText("Target selectors (combined with OR)");
         if (ImGui.button("Add target selector")) ImGui.openPopup("add-routing-target-selector");
         if (ImGui.beginPopup("add-routing-target-selector")) {
-            var creators = sc.options().getRoutingTargetSelectorCreators();
+            var creators = sc.structureImplOptions().getRoutingTargetSelectorCreators();
             if (creators.isEmpty()) ImGui.textDisabled("Compile a RoutingTargetSelector class in Java Scripts first.");
             for (var entry : creators.entrySet()) {
                 if (ImGui.selectable(entry.getKey())) {
@@ -330,9 +353,18 @@ public final class NetworkDataEditMenuRenderer {
         return switch (predicate) {
             case PacketRoutingPredicate.AllPackets ignored -> "All packets";
             case PacketRoutingPredicate.NonResourcePackets ignored -> "Non-resource packets";
+            case PacketRoutingPredicate.ByResource byResource -> "By resource: " + byResource.resourceTypes().stream()
+                .map(NetworkDataEditMenuRenderer::resourceTypeName)
+                .sorted()
+                .collect(java.util.stream.Collectors.joining(", "));
             case PacketRoutingPredicate.ByType byType -> "By type: " + byType.packetType().getSimpleName();
             default -> predicate.getClass().getSimpleName();
         };
+    }
+
+    private static String resourceTypeName(ResourceType type) {
+        var name = type.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     private static String targetSelectorName(RoutingTargetSelector selector) {

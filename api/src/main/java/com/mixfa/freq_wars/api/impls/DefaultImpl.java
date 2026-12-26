@@ -56,6 +56,12 @@ public final class DefaultImpl {
 
         game.registerPacketRoutingPredicate("All packets", _ -> PacketRoutingPredicate.allPackets());
         game.registerPacketRoutingPredicate("Non-resource packets", _ -> PacketRoutingPredicate.nonResourcePackets());
+        for (var type : ResourceType.values()) {
+            var label = type.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+            label = Character.toUpperCase(label.charAt(0)) + label.substring(1);
+            game.registerPacketRoutingPredicate("By resource: " + label,
+                _ -> PacketRoutingPredicate.byResourceType(type));
+        }
         game.registerPacketRoutingPredicate("By type: resource token", _ -> PacketRoutingPredicate.byType(ResourceToken.class));
         game.registerPacketRoutingPredicate("By type: radar event", _ -> PacketRoutingPredicate.byType(RadarEvent.class));
         game.registerPacketRoutingPredicate("By type: routed packet", _ -> PacketRoutingPredicate.byType(RoutedNetworkPacket.class));

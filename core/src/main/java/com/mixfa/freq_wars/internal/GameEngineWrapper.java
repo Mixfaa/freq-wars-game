@@ -14,6 +14,7 @@ import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.player.MovementKeys;
 import com.mixfa.freq_wars.internal.logic.player.PlayerSystem;
+import com.mixfa.freq_wars.internal.logic.ui.window.SettingsWindowManager;
 import imgui.ImGui;
 import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.GameRenderer;
@@ -74,8 +75,10 @@ public class GameEngineWrapper {
             engine.getSystem(ResourceProcessingSystem.class), engine.getSystem(StructureUpdateSystem.class), camera, errors, notifications, uiServices);
 
         uiServices.dataEditMenuRenderer = new NetworkDataEditMenuRenderer(clipboard, sc);
+        uiServices.settingsWindowManager = new SettingsWindowManager();
 
         var ui = new UIRenderingSystem(pauseState, sc);
+
         Gdx.input.setInputProcessor(new CameraControl(camera, ui));
         renderer = new GameRenderer(engine, camera, mapSystem, ui);
         loop = new GameLoop(engine, renderer::render, webSocketLogger::logException);
