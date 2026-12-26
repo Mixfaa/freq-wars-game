@@ -50,11 +50,14 @@ dependencies {
 
 def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
 
+tasks.withType(JavaExec).configureEach {
+  jvmArgs += ["--enable-native-access=ALL-UNNAMED", "--enable-preview"]
+}
+
 run {
   workingDir = rootProject.file('assets').path
 // You can uncomment the next line if your IDE claims a build failure even when the app closed properly.
   //setIgnoreExitValue(true)
-  jvmArgs += ["--enable-native-access=ALL-UNNAMED", "--enable-preview"]
   if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
 }
 

@@ -1,9 +1,15 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
+import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.impls.DefaultImpl;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
+import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
+import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.Copyable;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
+import com.mixfa.freq_wars.api.nsdata.RoutingSettings;
 import com.mixfa.freq_wars.internal.logic.ui.CopypasteBuffer;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
@@ -12,17 +18,13 @@ import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import imgui.ImGui;
-import java.util.Set;
-import java.util.Map;
-import java.util.WeakHashMap;
+
+import java.util.*;
+
 import imgui.type.ImDouble;
 import imgui.type.ImFloat;
 import imgui.type.ImInt;
 import imgui.type.ImString;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 public final class NetworkDataEditMenuRenderer {
     private final ImDouble selectedDataNumberField = new ImDouble();
@@ -38,9 +40,11 @@ public final class NetworkDataEditMenuRenderer {
     private final ImFloat tempFloat = new ImFloat();
 
     private final CopypasteBuffer clipboard;
+    private final SystemsContainer sc;
 
-    public NetworkDataEditMenuRenderer(CopypasteBuffer clipboard) {
+    public NetworkDataEditMenuRenderer(CopypasteBuffer clipboard,SystemsContainer sc) {
         this.clipboard = clipboard;
+        this.sc = sc;
     }
 
     private final Map<NetworkStructData, ImString> filters = new WeakHashMap<>();
@@ -77,7 +81,7 @@ public final class NetworkDataEditMenuRenderer {
         ImGui.sameLine();
         if (ImGui.button("None")) selected.clear();
         ImGui.textWrapped(selected.isEmpty() ? "Nothing requested" : selected.stream().sorted()
-                .map(ProductionTreeTable::label).collect(java.util.stream.Collectors.joining(", ")));
+            .map(ProductionTreeTable::label).collect(java.util.stream.Collectors.joining(", ")));
         String query = filter(data);
         ImGui.beginChild("Choices", 0, ImGui.getTextLineHeightWithSpacing() * 9);
         for (var type : ResourceType.VALUES) {
@@ -147,7 +151,7 @@ public final class NetworkDataEditMenuRenderer {
                             connectionSelectData.setInverted(false);
                         }
                         ImGui.textDisabled(connectionSelectData.isInverted()
-                                ? "New connections start enabled" : "New connections start disabled");
+                            ? "New connections start enabled" : "New connections start disabled");
                         var selected = connectionSelectData.getSelectedConnections();
                         for (var port : structControl.ports()) {
                             if (ImGui.checkbox(Utils.makeImGuiId(StructureIcons.name(port), port.id()), connectionSelectData.isEnabled(port))) {
@@ -189,6 +193,13 @@ public final class NetworkDataEditMenuRenderer {
                             }
                         }
                     }
+                    case NetworkStructData.RoutingData routingData -> {
+                        renderRoutingSettings(
+                            routingData.getRoutingSettings(),
+                            structControl.structureComponent(),
+                            sc
+                        );
+                    }
                     default -> ImGui.text("Undefined");
                 }
                 ImGui.treePop();
@@ -215,5 +226,128 @@ public final class NetworkDataEditMenuRenderer {
             dataToDelete.clear();
         }
         ImGui.popID();
+    }
+
+    private void renderRoutingSettings(RoutingSettings routingSettings, StructureComponent structureComponent, SystemsContainer sc) {
+        var routingData = structureComponent.structControl.findFirstDataOfClass(NetworkStructData.RoutingData.class);
+        if (routingData == null || !ImGui.treeNode("Packet routing rules")) return;
+
+        var settings = routingData.getRoutingSettings();
+        var control = structureComponent.structControl;
+        ImGui.textWrapped("Predicates run from top to bottom; the first non-SKIP result selects routing mode.");
+        if (ImGui.button("Add predicate")) ImGui.openPopup("add-packet-routing-predicate");
+        if (ImGui.beginPopup("add-packet-routing-predicate")) {
+            var creators = sc.options().getPacketRoutingPredicateCreators();
+            if (creators.isEmpty()) ImGui.textDisabled("Compile a PacketRoutingPredicate class in Java Scripts first.");
+            for (var entry : creators.entrySet()) {
+                if (ImGui.selectable(entry.getKey())) {
+                    try {
+                        settings.predicates().add(entry.getValue().apply(control));
+                        sc.notificationDisplay().add("Routing predicate added", "Added " + entry.getKey(), NotificationType.INFO);
+                    } catch (RuntimeException e) {
+                        sc.errorDisplay().displayError(e);
+                    }
+                }
+            }
+            ImGui.endPopup();
+        }
+
+        int predicateToDelete = -1;
+        for (int i = 0; i < settings.predicates().size(); i++) {
+            var predicate = settings.predicates().get(i);
+            ImGui.pushID(2000 + i);
+            if (i > 0 && ImGui.button("Up")) Collections.swap(settings.predicates(), i, i - 1);
+            if (i > 0) ImGui.sameLine();
+            ImGui.text(packetPredicateName(predicate));
+            ImGui.sameLine();
+            if (i + 1 < settings.predicates().size() && ImGui.button("Down"))
+                Collections.swap(settings.predicates(), i, i + 1);
+            ImGui.sameLine();
+            if (ImGui.button("Remove")) predicateToDelete = i;
+            ImGui.popID();
+        }
+        if (predicateToDelete >= 0) settings.predicates().remove(predicateToDelete);
+
+        ImGui.separatorText("Target selectors (combined with OR)");
+        if (ImGui.button("Add target selector")) ImGui.openPopup("add-routing-target-selector");
+        if (ImGui.beginPopup("add-routing-target-selector")) {
+            var creators = sc.options().getRoutingTargetSelectorCreators();
+            if (creators.isEmpty()) ImGui.textDisabled("Compile a RoutingTargetSelector class in Java Scripts first.");
+            for (var entry : creators.entrySet()) {
+                if (ImGui.selectable(entry.getKey())) {
+                    try {
+                        settings.targetSelectors().add(entry.getValue().apply(control));
+                        sc.notificationDisplay().add("Target selector added", "Added " + entry.getKey(), NotificationType.INFO);
+                    } catch (RuntimeException e) {
+                        sc.errorDisplay().displayError(e);
+                    }
+                }
+            }
+            ImGui.endPopup();
+        }
+
+        int selectorToDelete = -1;
+        for (int i = 0; i < settings.targetSelectors().size(); i++) {
+            var selector = settings.targetSelectors().get(i);
+            ImGui.pushID(3000 + i);
+            ImGui.text(targetSelectorName(selector));
+            ImGui.sameLine();
+            if (ImGui.button("Remove")) selectorToDelete = i;
+            ImGui.popID();
+
+            if (selector instanceof RoutingTargetSelector.FromList fromList) {
+                ImGui.separatorText("Select targets from list");
+                var game = GameCtx.instance();
+                if (game == null) {
+                    ImGui.textDisabled("No active game session.");
+                } else {
+                    ImGui.textDisabled("Only reachable selected targets can receive packets.");
+                    var targets = game.allStructures().stream()
+                        .filter(target -> target.id() != control.id())
+                        .sorted(Comparator.comparingInt(StructureControl::id))
+                        .toList();
+                    if (targets.isEmpty()) ImGui.textDisabled("No other structures are available.");
+                    for (var target : targets) {
+                        ImGui.pushID(target.id());
+                        boolean selected = fromList.targetIds().contains(target.id());
+                        String targetName = target.name() == null || target.name().isBlank()
+                            ? target.structureType().name()
+                            : target.name();
+                        String label = "%s · %s at (%d, %d)".formatted(
+                            targetName, target.structureType(), target.x(), target.y());
+                        if (ImGui.checkbox(label, selected))
+                            settings.targetSelectors().set(i, fromList.withTarget(target.id(), !selected));
+                        ImGui.popID();
+                    }
+                }
+            }
+        }
+        if (selectorToDelete >= 0) settings.targetSelectors().remove(selectorToDelete);
+        ImGui.treePop();
+    }
+
+    private static String packetPredicateName(PacketRoutingPredicate predicate) {
+        return switch (predicate) {
+            case PacketRoutingPredicate.AllPackets ignored -> "All packets";
+            case PacketRoutingPredicate.NonResourcePackets ignored -> "Non-resource packets";
+            case PacketRoutingPredicate.ByType byType -> "By type: " + byType.packetType().getSimpleName();
+            default -> predicate.getClass().getSimpleName();
+        };
+    }
+
+    private static String targetSelectorName(RoutingTargetSelector selector) {
+        return switch (selector) {
+            case RoutingTargetSelector.AnyTarget ignored -> "Any target";
+            case RoutingTargetSelector.Healthy ignored -> "Healthy targets";
+            case RoutingTargetSelector.Enabled ignored -> "Enabled targets";
+            case RoutingTargetSelector.CloudStorage ignored -> "Cloud storage targets";
+            case RoutingTargetSelector.ByStructureType byType -> {
+                var name = byType.structureType().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+                yield "Targets: " + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            }
+            case RoutingTargetSelector.FromList fromList ->
+                "From list (%d selected)".formatted(fromList.targetIds().size());
+            default -> selector.getClass().getSimpleName();
+        };
     }
 }

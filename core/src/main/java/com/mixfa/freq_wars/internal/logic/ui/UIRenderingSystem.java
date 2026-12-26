@@ -2,8 +2,6 @@ package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
 import com.mixfa.freq_wars.internal.logic.objectives.Objectives;
-
-
 import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
 import com.mixfa.freq_wars.internal.logic.industry.PowerSystem;
 import com.mixfa.freq_wars.api.enumeration.Technology;
@@ -112,8 +110,8 @@ public class UIRenderingSystem {
     }
 
     private static final StructureDefinition[] SHORTCUTS = {
-            StructureDefinition.DRILL, StructureDefinition.CPU, StructureDefinition.ROUTER, StructureDefinition.RELAY,
-            StructureDefinition.JAMMER, StructureDefinition.REPAIR, StructureDefinition.RADAR
+        StructureDefinition.DRILL, StructureDefinition.CPU, StructureDefinition.ROUTER, StructureDefinition.RELAY,
+        StructureDefinition.JAMMER, StructureDefinition.REPAIR, StructureDefinition.RADAR
     };
 
     private void buildBar(boolean interactive) {
@@ -129,7 +127,7 @@ public class UIRenderingSystem {
         for (int i = 0; i < SHORTCUTS.length; i++) {
             var build = SHORTCUTS[i];
             String label = (i + 1) + " " + build.icon + " " + build.label + "  " + ResourceIcons.icon(ResourceType.HARDWARE_SCRAP)
-                    + " " + build.price.getCosts().get(ResourceType.HARDWARE_SCRAP);
+                + " " + build.price.getCosts().get(ResourceType.HARDWARE_SCRAP);
             if (i != 0 && ImGui.getItemRectMaxX() - ImGui.getWindowPosX() + ImGui.calcTextSizeX(label) + 42 < Gdx.graphics.getWidth())
                 ImGui.sameLine();
             String reason = contextMenu.blocked(build, selectionX, selectionY);
@@ -154,7 +152,9 @@ public class UIRenderingSystem {
             return opened || renderableMenu != null;
         }
 
-        private record Option(String category, String caption, String keywords, StructureDefinition build, Runnable action) {}
+        private record Option(String category, String caption, String keywords, StructureDefinition build,
+                              Runnable action) {
+        }
 
         private final List<Option> options = new ArrayList<>();
         private List<Option> matches = List.of();
@@ -205,7 +205,7 @@ public class UIRenderingSystem {
             for (var cost : item.price.getCosts().entrySet()) {
                 long have = storage.resourcesUnsafe().getOrDefault(cost.getKey(), 0L);
                 ImGui.textColored(have < cost.getValue() ? 255 : 120, have < cost.getValue() ? 155 : 220, 140, 255,
-                        ProductionTreeTable.label(cost.getKey()) + "   " + have + " / " + cost.getValue());
+                    ProductionTreeTable.label(cost.getKey()) + "   " + have + " / " + cost.getValue());
             }
             ImGui.endTooltip();
         }
@@ -248,7 +248,7 @@ public class UIRenderingSystem {
             options.add(new Option("Actions", "Production statistics [G]", "processor workload rates stats", null, () -> renderableMenu = () -> production.render(UIRenderingSystem.this)));
             add("Technology tree / research", () -> renderableMenu = new TechnologyMenu(research, storage));
             add("Power grid / electricity",
-                    () -> renderableMenu = new PowerMenu(sc, x, y));
+                () -> renderableMenu = new PowerMenu(sc, x, y));
             add("Project Ascension / districts", () -> renderableMenu = UIRenderingSystem.this::projectWindow);
             add("Network edit menu", () -> renderableMenu = new NetworkEditMenu(sc));
             add(pause.paused() ? "Resume simulation [P]" : "Freeze simulation [P]", pause::toggleFreeze);
@@ -285,7 +285,7 @@ public class UIRenderingSystem {
             float width = Math.min(460, Gdx.graphics.getWidth());
             float height = Math.min(590, Gdx.graphics.getHeight());
             ImGui.setNextWindowPos(Math.max(0, Math.min(selectionWindowX + 5, Gdx.graphics.getWidth() - width)),
-                    Math.max(0, Math.min(selectionWindowY, Gdx.graphics.getHeight() - height)));
+                Math.max(0, Math.min(selectionWindowY, Gdx.graphics.getHeight() - height)));
             ImGui.setNextWindowSizeConstraints(width, 0, width, height);
             ImGui.begin("###contextMenu", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
             ImGui.setKeyboardFocusHere();
@@ -297,7 +297,8 @@ public class UIRenderingSystem {
                 contextMenuOption = 0;
             }
             int previous = contextMenuOption;
-            if (!matches.isEmpty()) contextMenuOption = UiUtils.handleContextMenuKeys(contextMenuOption, matches.size());
+            if (!matches.isEmpty())
+                contextMenuOption = UiUtils.handleContextMenuKeys(contextMenuOption, matches.size());
             float rowHeight = ImGui.getTextLineHeightWithSpacing();
             int groups = 0;
             for (int i = 0; i < matches.size(); i++)
@@ -344,7 +345,7 @@ public class UIRenderingSystem {
 
     private void linkOutpost(Entity outpost) {
         NetworkModel.connectNodes(StructureComponent.mapper.get(outpost).structControl,
-                StructureComponent.mapper.get(storage.getCloudStorageEntity()).structControl);
+            StructureComponent.mapper.get(storage.getCloudStorageEntity()).structControl);
     }
 
     public UIRenderingSystem(PauseState pause, SystemsContainer sc) {
@@ -359,7 +360,7 @@ public class UIRenderingSystem {
         production = new ProductionPanel(sc);
         tacticalMap = new TacticalMap(sc);
         transferPopup = new TransferPopup(sc);
-        scriptEditor = new ScriptEditor(sc.codeExecutionSystem());
+        scriptEditor = new ScriptEditor(sc);
         camera.zoom = .75f;
         focus(GameConstants.WORLD_WIDTH / 2, GameConstants.WORLD_HEIGHT / 2);
     }
@@ -496,7 +497,7 @@ public class UIRenderingSystem {
         if (structure != null) {
             var pos = PositionComponent.mapper.get(entity);
             String type = structure.type == StructureType.MINER && pos != null && pos.width > GameConstants.TILE_WIDTH
-                    ? StructureDefinition.BIG.icon + " Big miner" : ProductionTreeTable.label(structure.type);
+                ? StructureDefinition.BIG.icon + " Big miner" : ProductionTreeTable.label(structure.type);
             ImGui.textColored(255, 192, 90, 255, type + "   " + position);
         } else ImGui.textUnformatted("Tile   " + position);
         if (entity != null) {
@@ -509,7 +510,7 @@ public class UIRenderingSystem {
             var health = HealthComponent.mapper.get(entity);
             if (health != null) {
                 ImGui.progressBar(health.health / health.maxHealth, -1, 18,
-                        "Health   " + Math.round(health.health) + " / " + Math.round(health.maxHealth));
+                    "Health   " + Math.round(health.health) + " / " + Math.round(health.maxHealth));
                 if (!health.isWorking()) ImGui.textColored(255, 145, 90, 255, "Broken - repair required");
             }
             var unit = ControlUnitComponent.mapper.get(entity);
@@ -562,7 +563,7 @@ public class UIRenderingSystem {
     private void stockPanel(StructureComponent structure, boolean interactive) {
         long used = structure.inventoryLimit - structure.structControl.freeInventorySpace();
         ImGui.progressBar((float) used / structure.inventoryLimit, -1, 18,
-                "Used   " + used + " / " + structure.inventoryLimit);
+            "Used   " + used + " / " + structure.inventoryLimit);
         if (ImGui.button("Transfer resources [I]") && interactive)
             contextMenu.renderableMenu = new InventoryMenu(sc, selectionX, selectionY);
         if (used == 0) ImGui.textDisabled("No resources stored");
@@ -619,7 +620,7 @@ public class UIRenderingSystem {
         ImGui.textUnformatted("Connections    " + structure.structControl.ports().size());
         ImGui.textUnformatted("Backpressure   " + sc.networkModel().backpressure(entity));
         var settings = configureButton.render(sc, entity, "Configure node",
-                interactive && !contextMenu.isOpened(), contextMenu.renderableMenu);
+            interactive && !contextMenu.isOpened(), contextMenu.renderableMenu);
         if (settings != null) contextMenu.renderableMenu = settings;
         var grid = power.grid(entity);
         if (grid != null) {
@@ -628,13 +629,13 @@ public class UIRenderingSystem {
             ImGui.textUnformatted("Load           " + grid.demand + " kW");
             if (grid.capacity > 0)
                 ImGui.progressBar((float) grid.stored / grid.capacity, -1, 18,
-                        "Stored   " + grid.stored / GameConstants.TICKS_PER_SECOND + " kJ");
+                    "Stored   " + grid.stored / GameConstants.TICKS_PER_SECOND + " kJ");
         }
     }
 
     private static void cycleStatus(boolean running, int ticks) {
         ImGui.textUnformatted((running ? "Running" : "Idle") + "   " +
-                ticks / (float) GameConstants.TICKS_PER_SECOND + " s per cycle");
+            ticks / (float) GameConstants.TICKS_PER_SECOND + " s per cycle");
     }
 
     private void resourceLink(ResourceType type, boolean interactive) {
@@ -671,27 +672,29 @@ public class UIRenderingSystem {
     }
 
     private void basePanel(boolean interactive) {
-        if (ImGui.button("Technology") && interactive) contextMenu.renderableMenu = new TechnologyMenu(research, storage);
+        if (ImGui.button("Technology") && interactive)
+            contextMenu.renderableMenu = new TechnologyMenu(research, storage);
         ImGui.sameLine();
-        if (ImGui.button("Power") && interactive) contextMenu.renderableMenu = new PowerMenu(sc, selectionX, selectionY);
+        if (ImGui.button("Power") && interactive)
+            contextMenu.renderableMenu = new PowerMenu(sc, selectionX, selectionY);
         ImGui.separatorText("Research");
         if (research.active() != null) {
             var topic = research.active();
             ImGui.textWrapped(topic.title);
             ImGui.progressBar((float) research.seconds(topic) / topic.seconds, -1, 18,
-                    research.seconds(topic) + " / " + topic.seconds + " s");
+                research.seconds(topic) + " / " + topic.seconds + " s");
             if (topic.costPerSecond.entrySet().stream().anyMatch(e -> storage.resourcesUnsafe().getOrDefault(e.getKey(), 0L) < e.getValue()))
                 ImGui.textColored(255, 165, 90, 255, "Research awaiting supplies");
         } else ImGui.textDisabled("No active research");
         ImGui.separatorText("Power");
         ImGui.textWrapped((power.day() ? "Day" : "Night") + "  " + power.secondsLeft() + " s    "
-                + power.generation + " / " + power.demand + " kW supply / load");
+            + power.generation + " / " + power.demand + " kW supply / load");
         ImGui.separatorText("Project");
         if (ImGui.button("Project Ascension") && interactive) contextMenu.renderableMenu = this::projectWindow;
         ImGui.textWrapped(!research.unlocked(Technology.ASCENSION) && project.phase() == Phase.FRAME
-                ? "Requires Collective intelligence" : project.phase() == Phase.DEFENSE
-                ? "Upload   " + project.seconds() + " / " + AscensionSystem.DEFENSE_SECONDS + " s"
-                : project.phase().title);
+            ? "Requires Collective intelligence" : project.phase() == Phase.DEFENSE
+            ? "Upload   " + project.seconds() + " / " + AscensionSystem.DEFENSE_SECONDS + " s"
+            : project.phase().title);
         ImGui.separatorText("Network");
         ImGui.textUnformatted("Total backpressure   " + sc.networkModel().totalBackpressure());
     }
@@ -711,7 +714,7 @@ public class UIRenderingSystem {
                 }
             } else if (outpost != null)
                 ImGui.textUnformatted(OutpostComponent.online(sc.mapSystem().getEngine(), district)
-                        ? "Outpost online   2x yield" : "Outpost offline");
+                    ? "Outpost online   2x yield" : "Outpost offline");
             else if (ImGui.button(StructureIcons.icon(StructureType.OUTPOST) + " Outpost / 250 scrap") && interactive) {
                 try {
                     sc.game().deployOutpost(selectX, selectY);
@@ -738,7 +741,7 @@ public class UIRenderingSystem {
     private boolean projectWindow() {
         UiUtils.setNextWindowPosCenter();
         ImGui.setNextWindowSize(Math.min(540, Gdx.graphics.getWidth() - 24),
-                Math.min(570, Gdx.graphics.getHeight() - 24));
+            Math.min(570, Gdx.graphics.getHeight() - 24));
         boolean close = Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE);
         ImGui.begin("Project Ascension", ImGuiWindowFlags.NoCollapse);
         var phase = project.phase();
@@ -748,7 +751,7 @@ public class UIRenderingSystem {
             var engine = sc.mapSystem().getEngine();
             var site = OutpostComponent.find(engine, district);
             String state = site == null ? "Unclaimed" : !OutpostComponent.linked(site) ? "Unlinked"
-                    : OutpostComponent.online(engine, district) ? "Online" : "Offline";
+                : OutpostComponent.online(engine, district) ? "Online" : "Offline";
             if (ImGui.button(district.title + "   " + district.x + ", " + district.y)) {
                 if (site == null) focus(district.x, district.y);
                 else {
@@ -766,19 +769,20 @@ public class UIRenderingSystem {
             if (step != Phase.FRAME) ImGui.sameLine();
             boolean built = phase.ordinal() > step.ordinal();
             ImGui.textColored(built ? 120 : 155, built ? 220 : 155, 175, 255,
-                    (built ? "[+] " : "[ ] ") + ProductionTreeTable.label(step));
+                (built ? "[+] " : "[ ] ") + ProductionTreeTable.label(step));
         }
         if (phase == Phase.COMPLETE) {
             ImGui.textWrapped("Victory! Your collective escaped the network. Continue building in this world.");
         } else {
-            if (!research.unlocked(Technology.ASCENSION)) ImGui.textWrapped("Research Collective intelligence to build or launch.");
+            if (!research.unlocked(Technology.ASCENSION))
+                ImGui.textWrapped("Research Collective intelligence to build or launch.");
             boolean upload = phase == Phase.READY || phase == Phase.DEFENSE;
             ImGui.textUnformatted("Required online outposts   " + phase.sites);
             if (upload) {
                 ImGui.textWrapped("Hold all four districts for " + AscensionSystem.DEFENSE_SECONDS
-                        + " seconds. Attack waves arrive every 20 seconds. Losing a site or missing a payment resets the upload.");
+                    + " seconds. Attack waves arrive every 20 seconds. Losing a site or missing a payment resets the upload.");
                 ImGui.progressBar((float) project.seconds() / AscensionSystem.DEFENSE_SECONDS, -1, 18,
-                        project.seconds() + " / " + AscensionSystem.DEFENSE_SECONDS + " s");
+                    project.seconds() + " / " + AscensionSystem.DEFENSE_SECONDS + " s");
                 ImGui.textUnformatted("Core stock and cost per second");
             } else {
                 ImGui.textUnformatted("Stage " + (phase.ordinal() + 1) + " / 4    Core stock and construction cost");
@@ -788,7 +792,7 @@ public class UIRenderingSystem {
                 if (cost == null) continue;
                 long stock = storage.resourcesUnsafe().getOrDefault(resource, 0L);
                 ImGui.textColored(stock >= cost ? 120 : 255, stock >= cost ? 220 : 155, 120, 255,
-                        ProductionTreeTable.label(resource) + "    " + stock + " / " + cost);
+                    ProductionTreeTable.label(resource) + "    " + stock + " / " + cost);
             }
             if (phase != Phase.DEFENSE) {
                 ImGui.beginDisabled(!project.ready());

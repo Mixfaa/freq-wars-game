@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
+import com.badlogic.ashley.core.EntitySystem;
 import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions;
 
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -17,7 +18,6 @@ public record SystemsContainer(
         Game game,
         StructureImplOptions options,
         CopypasteBuffer clipboard,
-        NetworkDataEditMenuRenderer dataEditor,
         CodeExecutionSystem codeExecutionSystem,
         StructureSystem structureSystem,
         MapSystem mapSystem,
@@ -27,6 +27,7 @@ public record SystemsContainer(
         StructureUpdateSystem structureUpdateSystem,
         OrthographicCamera camera,
         ErrorDisplay errorDisplay,
-        NotificationDisplay notificationDisplay
-) {
+        NotificationDisplay notificationDisplay,
+        UIServicesContainer uiServicesContainer
+)  {
 }

@@ -6,7 +6,9 @@ import com.mixfa.freq_wars.api.StructureCreators.Radar;
 import com.mixfa.freq_wars.api.StructureCreators.SimpleStructure;
 import com.mixfa.freq_wars.api.core.Game;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
 import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.api.network.StructureControl;
 
 import java.util.Collections;
@@ -110,5 +112,25 @@ public final class StructureImplOptions {
 
     public Map<String, Function<StructureControl, PacketHandler>> getPacketHandlerCreators() {
         return Collections.unmodifiableMap(packetHandlers);
+    }
+
+    private final Map<String, Function<StructureControl, PacketRoutingPredicate>> packetRoutingPredicates = new LinkedHashMap<>();
+
+    public void registerPacketRoutingPredicate(String name, Function<StructureControl, PacketRoutingPredicate> creator) {
+        packetRoutingPredicates.putIfAbsent(name, creator);
+    }
+
+    public Map<String, Function<StructureControl, PacketRoutingPredicate>> getPacketRoutingPredicateCreators() {
+        return Collections.unmodifiableMap(packetRoutingPredicates);
+    }
+
+    private final Map<String, Function<StructureControl, RoutingTargetSelector>> routingTargetSelectors = new LinkedHashMap<>();
+
+    public void registerRoutingTargetSelector(String name, Function<StructureControl, RoutingTargetSelector> creator) {
+        routingTargetSelectors.putIfAbsent(name, creator);
+    }
+
+    public Map<String, Function<StructureControl, RoutingTargetSelector>> getRoutingTargetSelectorCreators() {
+        return Collections.unmodifiableMap(routingTargetSelectors);
     }
 }

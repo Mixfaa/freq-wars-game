@@ -5,6 +5,8 @@ import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem.Ele
 import imgui.ImGui;
 import imgui.extension.texteditor.TextEditor;
 import imgui.flag.ImGuiCol;
+import imgui.flag.ImGuiChildFlags;
+import imgui.flag.ImGuiWindowFlags;
 import lombok.extern.slf4j.Slf4j;
 
 import javax.lang.model.SourceVersion;
@@ -26,6 +28,8 @@ final class ScriptHover {
 
     private record Target(String source, int line, int wordEnd) {}
     private record Result(Target target, List<ElementDocumentation> docs) {}
+    private record CallSite(String source, int position, int line, int column) {}
+    private record SignatureResult(CallSite callSite, List<ElementDocumentation> docs) {}
 
     private final CodeExecutionSystem engine;
     private final String childWindowPrefix;
@@ -34,6 +38,10 @@ final class ScriptHover {
     private boolean requested;
     private CompletableFuture<Result> pending;
     private List<ElementDocumentation> docs = List.of();
+    private CallSite callSite;
+    private double callChangedAt;
+    private CompletableFuture<SignatureResult> signaturePending;
+    private List<ElementDocumentation> signatures = List.of();
 
     ScriptHover(CodeExecutionSystem engine, String childWindowPrefix) {
         this.engine = engine;
@@ -41,6 +49,7 @@ final class ScriptHover {
     }
 
     void render(TextEditor editor, int childId, String source, float right, float bottom, boolean overCode) {
+        renderSignatureHelp(editor, childId, source, right, bottom);
         Target next = overCode ? wordAtMouse(editor, childId, source, right, bottom) : null;
         if (!Objects.equals(next, target)) {
             clear();
@@ -62,7 +71,7 @@ final class ScriptHover {
             pending = CompletableFuture.supplyAsync(() -> {
                 var documentation = engine.documentation(query.source, position).stream()
                         .map(element -> new ElementDocumentation(element.signature(),
-                                element.doc() == null ? null : displayText(element.doc())))
+                                element.doc() == null ? null : displayText(element.doc()), element.activeParameterIndex()))
                         .toList();
                 return new Result(query, documentation);
             })
@@ -72,6 +81,94 @@ final class ScriptHover {
                     });
         }
         if (!docs.isEmpty()) tooltip();
+    }
+
+    private void renderSignatureHelp(TextEditor editor, int childId, String source, float right, float bottom) {
+        var position = editor.getMainCursorPosition();
+        int offset = editor.getSectionText(0, 0, position.line, position.column).length();
+        var current = new CallSite(source, offset, position.line, position.column);
+        if (!Objects.equals(current, callSite)) {
+            callSite = current;
+            callChangedAt = ImGui.getTime();
+            signatures = List.of();
+        }
+        if (signaturePending != null && signaturePending.isDone()) {
+            var response = signaturePending.join();
+            signaturePending = null;
+            if (response.callSite.equals(callSite)) signatures = response.docs;
+        }
+        if (signaturePending == null && ImGui.getTime() - callChangedAt >= .12) {
+            CallSite query = callSite;
+            signaturePending = CompletableFuture.supplyAsync(() ->
+                    new SignatureResult(query, engine.documentation(query.source, query.position)));
+        }
+
+        var active = signatures.stream().filter(doc -> doc.activeParameterIndex() >= 0).toList();
+        if (active.isEmpty()) return;
+        var window = imgui.internal.ImGui.findWindowByName(childWindowPrefix + WINDOW_ID.toHexDigits(childId));
+        if (window.isNotValidPtr()) return;
+        var origin = imgui.internal.ImGui.windowRectRelToAbs(window, 0, 0, 0, 0).min;
+        float glyphWidth = editor.getGlyphWidth();
+        float lineHeight = editor.getLineHeight();
+        int gutter = Integer.toString(editor.getLineCount()).length() + 4;
+        float x = origin.x + glyphWidth * (gutter + position.column - editor.getFirstVisibleColumn());
+        float y = origin.y + lineHeight * (position.line - editor.getFirstVisibleLine()) + lineHeight;
+        if (x >= right || y >= bottom) return;
+
+        int visible = Math.min(3, active.size());
+        float padding = ImGui.getStyle().getWindowPaddingY();
+        float rowHeight = ImGui.getTextLineHeightWithSpacing();
+        float width = Math.min(right - x, Math.max(280, ImGui.getIO().getDisplaySizeX() * .42f));
+        float height = Math.min(bottom - y, rowHeight * visible + padding * 2);
+        ImGui.setCursorScreenPos(x, y);
+        ImGui.pushStyleColor(ImGuiCol.ChildBg, 15, 27, 45, 255);
+        if (ImGui.beginChild("##signature-help", width, height, ImGuiChildFlags.Borders,
+                ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav)) {
+            for (int index = 0; index < visible; index++) {
+                var method = active.get(index);
+                drawSignature(method.signature(), method.activeParameterIndex());
+            }
+        }
+        ImGui.endChild();
+        ImGui.popStyleColor();
+    }
+
+    static void drawSignature(String signature, int activeParameter) {
+        int open = signature.indexOf('(');
+        int close = signature.lastIndexOf(')');
+        if (open < 0 || close < open) {
+            ImGui.textUnformatted(signature);
+            return;
+        }
+        ImGui.textUnformatted(signature.substring(0, open + 1));
+        String parameters = signature.substring(open + 1, close);
+        int start = 0;
+        int parameter = 0;
+        int genericDepth = 0;
+        for (int index = 0; index <= parameters.length(); index++) {
+            if (index < parameters.length()) {
+                char ch = parameters.charAt(index);
+                if (ch == '<') genericDepth++;
+                else if (ch == '>') genericDepth--;
+                if (ch != ',' || genericDepth > 0) continue;
+            }
+            if (parameter > 0) {
+                ImGui.sameLine(0, 0);
+                ImGui.textUnformatted(", ");
+            }
+            ImGui.sameLine(0, 0);
+            if (parameter == activeParameter) {
+                ImGui.pushStyleColor(ImGuiCol.Text, 255, 222, 120, 255);
+                ImGui.textUnformatted(parameters.substring(start, index));
+                ImGui.popStyleColor();
+            } else {
+                ImGui.textUnformatted(parameters.substring(start, index));
+            }
+            start = index + 1;
+            parameter++;
+        }
+        ImGui.sameLine(0, 0);
+        ImGui.textUnformatted(signature.substring(close));
     }
 
     private Target wordAtMouse(TextEditor editor, int childId, String source, float right, float bottom) {
@@ -161,9 +258,12 @@ final class ScriptHover {
         target = null;
         requested = false;
         docs = List.of();
+        callSite = null;
+        signatures = List.of();
     }
 
     void dispose() {
         if (pending != null) pending.cancel(false);
+        if (signaturePending != null) signaturePending.cancel(false);
     }
 }

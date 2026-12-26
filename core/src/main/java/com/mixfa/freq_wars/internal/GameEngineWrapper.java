@@ -1,7 +1,6 @@
 package com.mixfa.freq_wars.internal;
 
 import com.mixfa.freq_wars.internal.logic.core.Simulation;
-
 import com.mixfa.freq_wars.internal.logic.industry.PowerSystem;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.gdx.Gdx;
@@ -10,7 +9,7 @@ import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeLoadingSystem;
 import com.mixfa.freq_wars.internal.logic.control.CameraControl;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
-import com.mixfa.freq_wars.internal.logic.ui.CopypasteBuffer;
+import com.mixfa.freq_wars.internal.logic.ui.*;
 import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.player.MovementKeys;
@@ -21,11 +20,6 @@ import com.mixfa.freq_wars.internal.logic.rendering.GameRenderer;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
 import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
-import com.mixfa.freq_wars.internal.logic.ui.ErrorDisplay;
-import com.mixfa.freq_wars.internal.logic.ui.NetworkDataEditMenuRenderer;
-import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
-import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
-import com.mixfa.freq_wars.internal.logic.ui.UIRenderingSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import lombok.Getter;
@@ -45,14 +39,17 @@ public class GameEngineWrapper {
     @Getter
     private final Engine engine = new Engine();
 
-    @Getter private final NotificationDisplay notifications = new NotificationDisplay();
-    @Getter private final ErrorDisplay errors = new ErrorDisplay();
+    @Getter
+    private final NotificationDisplay notifications = new NotificationDisplay();
+    @Getter
+    private final ErrorDisplay errors = new ErrorDisplay();
     private Simulation simulation;
     private GameRenderer renderer;
     private GameLoop loop;
     private final MovementKeys movementKeys;
     private PlayerSystem player;
-    @Getter private final PauseState pauseState = new PauseState();
+    @Getter
+    private final PauseState pauseState = new PauseState();
 
     public GameEngineWrapper(MovementKeys movementKeys) {
         this.movementKeys = movementKeys;
@@ -66,13 +63,19 @@ public class GameEngineWrapper {
         player = engine.getSystem(PlayerSystem.class);
         var mapSystem = engine.getSystem(MapSystem.class);
         var serializationSystem = new SerializationSystem(simulation.entities, simulation.tokens, notifications,
-                codeExecutionSystem, mapSystem, engine.getSystem(CloudStorageSystem.class));
+            codeExecutionSystem, mapSystem, engine.getSystem(CloudStorageSystem.class));
         engine.addSystem(serializationSystem);
         var clipboard = new CopypasteBuffer(notifications);
-        var ui = new UIRenderingSystem(pauseState, new SystemsContainer(
-                simulation.game, simulation.options, clipboard, new NetworkDataEditMenuRenderer(clipboard),
-                codeExecutionSystem, engine.getSystem(StructureSystem.class), mapSystem, engine.getSystem(NetworkModel.class), serializationSystem,
-                engine.getSystem(ResourceProcessingSystem.class), engine.getSystem(StructureUpdateSystem.class), camera, errors, notifications));
+
+        var uiServices = new UIServicesContainer.LazyImpl();
+        var sc = new SystemsContainer(
+            simulation.game, simulation.options, clipboard,
+            codeExecutionSystem, engine.getSystem(StructureSystem.class), mapSystem, engine.getSystem(NetworkModel.class), serializationSystem,
+            engine.getSystem(ResourceProcessingSystem.class), engine.getSystem(StructureUpdateSystem.class), camera, errors, notifications, uiServices);
+
+        uiServices.dataEditMenuRenderer = new NetworkDataEditMenuRenderer(clipboard, sc);
+
+        var ui = new UIRenderingSystem(pauseState, sc);
         Gdx.input.setInputProcessor(new CameraControl(camera, ui));
         renderer = new GameRenderer(engine, camera, mapSystem, ui);
         loop = new GameLoop(engine, renderer::render, webSocketLogger::logException);

@@ -1,7 +1,7 @@
 {
-  "name": "freq-wars-console",
-  "displayName": "Freq-wars console",
-  "description": "REPL Console for Freq-wars game",
+  "name": "freq-wars",
+  "displayName": "Freq Wars",
+  "description": "REPL and Java tools for Freq Wars",
   "version": "0.0.1",
   "engines": {
     "vscode": "^1.125.0"
@@ -9,22 +9,54 @@
   "categories": [
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onLanguage:java"
+  ],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "freq-wars-console.openRepl",
-        "title": "MyGame: Открыть REPL консоль"
+        "command": "freq-wars.openRepl",
+        "title": "Freq Wars: Open REPL"
       },
       {
-        "command": "freq-wars-console.sendToRepl",
-        "title": "MyGame: Выполнить в REPL"
+        "command": "freq-wars.run",
+        "title": "Freq Wars: Run code in REPL",
+        "icon": "$(play)"
+      },
+      {
+        "command": "freq-wars.addTemplate",
+        "title": "Freq Wars: Add Java class template",
+        "icon": "$(add)"
+      },
+      {
+        "command": "freq-wars.registerClass",
+        "title": "Freq Wars: Register class in game",
+        "icon": "$(cloud-upload)"
       }
     ],
+    "menus": {
+      "webview/title": [
+        {
+          "command": "freq-wars.run",
+          "when": "activeWebviewPanelId == freq-wars.repl",
+          "group": "navigation"
+        },
+        {
+          "command": "freq-wars.addTemplate",
+          "when": "activeWebviewPanelId == freq-wars.repl",
+          "group": "navigation"
+        },
+        {
+          "command": "freq-wars.registerClass",
+          "when": "activeWebviewPanelId == freq-wars.repl",
+          "group": "navigation"
+        }
+      ]
+    },
     "keybindings": [
       {
-        "command": "freq-wars-console.sendToRepl",
+        "command": "freq-wars.run",
         "key": "ctrl+enter",
         "mac": "cmd+enter",
         "when": "editorTextFocus && editorLangId == java"

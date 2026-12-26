@@ -2,7 +2,253 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 
-const debugChannel = vscode.window.createOutputChannel("Freq-Wars Console Debug");
+declare const __FREQ_WARS_BUILD_NUMBER__: string;
+const BUILD_NUMBER = __FREQ_WARS_BUILD_NUMBER__;
+
+const debugChannel = vscode.window.createOutputChannel("Freq Wars Debug");
+
+const classNameDefaults: Record<string, string> = {
+    structure: 'MyStructure',
+    packetHandler: 'MyPacketHandler',
+    targetSelector: 'MyTargetSelector',
+    routingPredicate: 'MyRoutingPredicate'
+};
+
+const classTemplates: Record<string, string> = {
+    structure: `import com.mixfa.freq_wars.api.core.Behavior;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
+import com.mixfa.freq_wars.api.network.PacketReceivedResult;
+import com.mixfa.freq_wars.api.network.StructureControl;
+
+public class __CLASS_NAME__ implements Behavior {
+    @Override
+    public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
+        return PacketReceivedResult.SKIPPED;
+    }
+}`,
+    packetHandler: `import com.mixfa.freq_wars.api.model.NetworkPacket;
+import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.PacketReceivedResult;
+import com.mixfa.freq_wars.api.network.StructureControl;
+
+public class __CLASS_NAME__ implements PacketHandler {
+    @Override
+    public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
+        return PacketReceivedResult.SKIPPED;
+    }
+}`,
+    targetSelector: `import com.mixfa.freq_wars.api.model.NetworkPacket;
+import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
+import com.mixfa.freq_wars.api.network.StructureControl;
+
+public class __CLASS_NAME__ implements RoutingTargetSelector {
+    @Override
+    public boolean test(StructureControl source, StructureControl target, NetworkPacket packet) {
+        return true;
+    }
+}`,
+    routingPredicate: `import com.mixfa.freq_wars.api.enumeration.RoutingType;
+import com.mixfa.freq_wars.api.model.NetworkPacket;
+import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
+import com.mixfa.freq_wars.api.network.StructureControl;
+
+public class __CLASS_NAME__ implements PacketRoutingPredicate {
+    @Override
+    public RoutingType shouldRoute(NetworkPacket packet, StructureControl currentStruct) {
+        return RoutingType.ROUTE;
+    }
+}`
+};
+
+const gameApiCompletions = [
+    { label: 'canPlaceStructure', detail: 'boolean canPlaceStructure(int x, int y)', insertText: 'canPlaceStructure(\u0024{1:x}, \u0024{2:y})', documentation: 'Checks terrain and occupancy at a tile, excluding costs and type-specific requirements.' },
+    { label: 'deployStructure', detail: '<T extends Structure> T deployStructure(int x, int y, SimpleStructure<T> creator)', insertText: 'deployStructure(\u0024{1:x}, \u0024{2:y}, \u0024{3:MyStructure::new})', documentation: 'Deploys a structure at the given tile.' },
+    { label: 'deployMiner', detail: '<T extends Structure> T deployMiner(int x, int y, SimpleStructure<T> creator)', insertText: 'deployMiner(\u0024{1:x}, \u0024{2:y}, \u0024{3:MyMiner::new})', documentation: 'Deploys a miner at the given tile.' },
+    { label: 'deployProcessor', detail: '<T extends Structure> T deployProcessor(int x, int y, Processor<T> creator)', insertText: 'deployProcessor(\u0024{1:x}, \u0024{2:y}, \u0024{3:MyProcessor::new})', documentation: 'Deploys a processor at the given tile.' },
+    { label: 'deployTransmitter', detail: '<T extends Structure> T deployTransmitter(int x, int y, SimpleStructure<T> creator)', insertText: 'deployTransmitter(\u0024{1:x}, \u0024{2:y}, \u0024{3:MyTransmitter::new})', documentation: 'Deploys a transmitter at the given tile.' },
+    { label: 'deployRadar', detail: '<T extends Structure> T deployRadar(int x, int y, Radar<T> creator)', insertText: 'deployRadar(\u0024{1:x}, \u0024{2:y}, \u0024{3:MyRadar::new})', documentation: 'Deploys a radar at the given tile.' },
+    { label: 'deployJammer', detail: '<T extends Structure> T deployJammer(int x, int y, Jammer<T> creator)', insertText: 'deployJammer(\u0024{1:x}, \u0024{2:y}, \u0024{3:MyJammer::new})', documentation: 'Deploys a jammer at the given tile.' },
+    { label: 'registerCreator', detail: 'Register a structure behavior class as a build option', insertText: 'registerCreator(\u0024{1:"Structure name"}, \u0024{2:MyStructure.class})', documentation: 'The class must implement Behavior and have a no-argument or StructureControl constructor.' },
+    { label: 'registerPacketHandler', detail: 'Register a packet handler class', insertText: 'registerPacketHandler(\u0024{1:"Handler name"}, \u0024{2:MyPacketHandler.class})', documentation: 'The class must implement PacketHandler and have a no-argument or StructureControl constructor.' },
+    { label: 'registerRoutingTargetSelector', detail: 'Register a network target selector class', insertText: 'registerRoutingTargetSelector(\u0024{1:"Selector name"}, \u0024{2:MyTargetSelector.class})', documentation: 'The class must implement RoutingTargetSelector.' },
+    { label: 'registerPacketRoutingPredicate', detail: 'Register a packet routing predicate class', insertText: 'registerPacketRoutingPredicate(\u0024{1:"Predicate name"}, \u0024{2:MyRoutingPredicate.class})', documentation: 'The class must implement PacketRoutingPredicate.' },
+    { label: 'upgradeStructure', detail: 'void upgradeStructure(int x, int y)', insertText: 'upgradeStructure(\u0024{1:x}, \u0024{2:y})', documentation: 'Upgrades the structure at the given tile.' },
+    { label: 'removeStructure', detail: 'void removeStructure(int x, int y)', insertText: 'removeStructure(\u0024{1:x}, \u0024{2:y})', documentation: 'Removes the structure at the given tile.' }
+];
+
+const gameApiTypes = [
+    { label: 'Behavior', detail: 'Structure behavior and packet handler base interface' },
+    { label: 'PacketHandler', detail: 'Receives network packets' },
+    { label: 'RoutingTargetSelector', detail: 'Selects reachable packet destinations' },
+    { label: 'PacketRoutingPredicate', detail: 'Chooses how a packet is routed' },
+    { label: 'StructureControl', detail: 'Control and state for a structure' },
+    { label: 'NetworkPacket', detail: 'Packet passed through the network' },
+    { label: 'PacketReceivedResult', detail: 'PROCESSED or SKIPPED' },
+    { label: 'RoutingType', detail: 'ROUTE, DO_NOT_ROUTE, or SKIP' },
+    { label: 'StructureType', detail: 'Built-in structure category' }
+];
+
+const javaSnippetCompletions = [
+    { label: 'sout', detail: 'Print a value', insertText: 'System.out.println(\u0024{1:value});' },
+    { label: 'fori', detail: 'Indexed for loop', insertText: 'for (int \u0024{1:i} = 0; \u0024{1:i} < \u0024{2:count}; \u0024{1:i}++) {\n\t$0\n}' },
+    { label: 'ifnull', detail: 'Null check', insertText: 'if (\u0024{1:value} == null) {\n\t$0\n}' },
+    { label: 'trycatch', detail: 'Try/catch block', insertText: 'try {\n\t$0\n} catch (Exception \u0024{1:error}) {\n\t\u0024{2:error}.printStackTrace();\n}' }
+];
+
+const classTemplateLabels: Record<string, { label: string; detail: string; filterText: string }> = {
+    structure: { label: 'Freq Wars: Structure behavior class', detail: 'Full class template; registers as a build option', filterText: 'fw structure behavior class' },
+    packetHandler: { label: 'Freq Wars: Packet handler class', detail: 'Full class template for PacketHandler', filterText: 'fw packet handler class' },
+    targetSelector: { label: 'Freq Wars: Network target selector class', detail: 'Full class template for RoutingTargetSelector', filterText: 'fw target selector class' },
+    routingPredicate: { label: 'Freq Wars: Packet routing predicate class', detail: 'Full class template for PacketRoutingPredicate', filterText: 'fw routing predicate class' }
+};
+
+const parameterMemberCompletions: Record<string, Array<{ label: string; detail: string; insertText: string; kind?: string }>> = {
+    StructureControl: [
+        { label: 'id', detail: 'int id()', insertText: 'id()' },
+        { label: 'x', detail: 'int x()', insertText: 'x()' },
+        { label: 'y', detail: 'int y()', insertText: 'y()' },
+        { label: 'name', detail: 'String name()', insertText: 'name()' },
+        { label: 'structureType', detail: 'StructureType structureType()', insertText: 'structureType()' },
+        { label: 'structureLevel', detail: 'NetworkStructureLevel structureLevel()', insertText: 'structureLevel()' },
+        { label: 'resources', detail: 'Map<ResourceType, Long> resources()', insertText: 'resources()' },
+        { label: 'freeInventorySpace', detail: 'long freeInventorySpace()', insertText: 'freeInventorySpace()' },
+        { label: 'obtainToken', detail: 'ResourceToken obtainToken(ResourceType type, long amount)', insertText: 'obtainToken(\u0024{1:type}, \u0024{2:amount})' },
+        { label: 'putToken', detail: 'void putToken(ResourceToken token)', insertText: 'putToken(\u0024{1:token})' },
+        { label: 'putTokenIfPossible', detail: 'void putTokenIfPossible(ResourceToken token)', insertText: 'putTokenIfPossible(\u0024{1:token})' },
+        { label: 'queueSend', detail: 'void queueSend(StructureControl dst, NetworkPacket packet, long flags)', insertText: 'queueSend(\u0024{1:destination}, \u0024{2:packet}, \u0024{3:flags})' },
+        { label: 'trySendToTransmitter', detail: 'boolean trySendToTransmitter(NetworkPacket packet, long flags)', insertText: 'trySendToTransmitter(\u0024{1:packet}, \u0024{2:flags})' },
+        { label: 'ports', detail: 'Ports<? extends StructureControl> ports()', insertText: 'ports()' },
+        { label: 'data', detail: 'Set<NetworkStructData> data()', insertText: 'data()' },
+        { label: 'packetHandlers', detail: 'PacketHandlerWrapper<?>[] packetHandlers()', insertText: 'packetHandlers()' },
+        { label: 'addPacketHandler', detail: 'Add a packet handler to this structure', insertText: 'addPacketHandler(\u0024{1:handler})' },
+        { label: 'findFirstDataOfClass', detail: 'Find structure data by class', insertText: 'findFirstDataOfClass(\u0024{1:DataType.class})' },
+        { label: 'isHealthy', detail: 'boolean isHealthy()', insertText: 'isHealthy()' },
+        { label: 'isEnabled', detail: 'boolean isEnabled()', insertText: 'isEnabled()' },
+        { label: 'isCloudStorage', detail: 'boolean isCloudStorage()', insertText: 'isCloudStorage()' }
+    ],
+    String: [
+        { label: 'length', detail: 'int length()', insertText: 'length()' },
+        { label: 'isEmpty', detail: 'boolean isEmpty()', insertText: 'isEmpty()' },
+        { label: 'contains', detail: 'boolean contains(CharSequence value)', insertText: 'contains(\u0024{1:value})' },
+        { label: 'startsWith', detail: 'boolean startsWith(String prefix)', insertText: 'startsWith(\u0024{1:prefix})' },
+        { label: 'substring', detail: 'String substring(int beginIndex)', insertText: 'substring(\u0024{1:beginIndex})' },
+        { label: 'toLowerCase', detail: 'String toLowerCase()', insertText: 'toLowerCase()' },
+        { label: 'toUpperCase', detail: 'String toUpperCase()', insertText: 'toUpperCase()' }
+    ],
+    PacketReceivedResult: [
+        { label: 'PROCESSED', detail: 'PacketReceivedResult.PROCESSED', insertText: 'PROCESSED', kind: 'EnumMember' },
+        { label: 'SKIPPED', detail: 'PacketReceivedResult.SKIPPED', insertText: 'SKIPPED', kind: 'EnumMember' }
+    ],
+    RoutingType: [
+        { label: 'ROUTE', detail: 'Route this packet to matching destinations', insertText: 'ROUTE', kind: 'EnumMember' },
+        { label: 'DO_NOT_ROUTE', detail: 'Do not route this packet', insertText: 'DO_NOT_ROUTE', kind: 'EnumMember' },
+        { label: 'SKIP', detail: 'Skip this routing predicate', insertText: 'SKIP', kind: 'EnumMember' }
+    ],
+    NetworkPacket: [
+        { label: 'toString', detail: 'String toString()', insertText: 'toString()' },
+        { label: 'hashCode', detail: 'int hashCode()', insertText: 'hashCode()' },
+        { label: 'equals', detail: 'boolean equals(Object other)', insertText: 'equals(\u0024{1:other})' },
+        { label: 'getClass', detail: 'Class<?> getClass()', insertText: 'getClass()' }
+    ]
+};
+
+function getMethodParameters(source: string, cursorOffset: number): Array<{ name: string; type: string }> {
+    const text = source.slice(0, cursorOffset);
+    const methodHeader = /(?:(?:public|protected|private|static|final|synchronized|abstract|default|native|strictfp)\s+)*(?:[\w$.,?]+(?:<[^{};()]*>)?(?:\[\])?\s+)+([A-Za-z_$][\w$]*)\s*\(([^()]*)\)\s*(?:throws\s+[\w$.,\s]+)?\s*\{/g;
+    let activeParameters: Array<{ name: string; type: string }> = [];
+    let match: RegExpExecArray | null;
+
+    const openBraceBalance = (body: string) => {
+        let balance = 0;
+        let quote = '';
+        let escaped = false;
+        let lineComment = false;
+        let blockComment = false;
+
+        for (let index = 0; index < body.length; index++) {
+            const current = body[index];
+            const next = body[index + 1];
+            if (lineComment) {
+                if (current === '\n') {
+                    lineComment = false;
+                }
+                continue;
+            }
+            if (blockComment) {
+                if (current === '*' && next === '/') {
+                    blockComment = false;
+                    index++;
+                }
+                continue;
+            }
+            if (quote) {
+                if (escaped) {
+                    escaped = false;
+                } else if (current === '\\') {
+                    escaped = true;
+                } else if (current === quote) {
+                    quote = '';
+                }
+                continue;
+            }
+            if (current === '/' && next === '/') {
+                lineComment = true;
+                index++;
+            } else if (current === '/' && next === '*') {
+                blockComment = true;
+                index++;
+            } else if (current === '"' || current === "'") {
+                quote = current;
+            } else if (current === '{') {
+                balance++;
+            } else if (current === '}') {
+                balance--;
+            }
+        }
+        return balance;
+    };
+
+    const parseParameters = (parameters: string) => {
+        const parts: string[] = [];
+        let genericDepth = 0;
+        let partStart = 0;
+        for (let index = 0; index < parameters.length; index++) {
+            if (parameters[index] === '<') {
+                genericDepth++;
+            }
+            if (parameters[index] === '>') {
+                genericDepth = Math.max(0, genericDepth - 1);
+            }
+            if (parameters[index] === ',' && genericDepth === 0) {
+                parts.push(parameters.slice(partStart, index));
+                partStart = index + 1;
+            }
+        }
+        parts.push(parameters.slice(partStart));
+
+        return parts.flatMap(rawParameter => {
+            const cleaned = rawParameter
+                .replace(/@[A-Za-z_$][\w$.]*(?:\([^)]*\))?\s*/g, '')
+                .replace(/\bfinal\s+/g, '')
+                .trim();
+            const nameMatch = /([A-Za-z_$][\w$]*)\s*(\[\s*\])?$/.exec(cleaned);
+            if (!nameMatch) {
+                return [];
+            }
+            const arraySuffix = nameMatch[2] ? '[]' : '';
+            const type = (cleaned.slice(0, nameMatch.index).trim() + arraySuffix).trim();
+            return type ? [{ name: nameMatch[1], type }] : [];
+        });
+    };
+
+    while ((match = methodHeader.exec(text)) !== null) {
+        const bodyStart = match.index + match[0].lastIndexOf('{');
+        if (openBraceBalance(text.slice(bodyStart)) > 0) {
+            activeParameters = parseParameters(match[2]);
+        }
+    }
+    return activeParameters;
+}
 
 function findFileRecursive(dir: string, fileName: string): string | null {
     try {
@@ -15,7 +261,9 @@ function findFileRecursive(dir: string, fileName: string): string | null {
             const stat = fs.statSync(fullPath);
             if (stat.isDirectory()) {
                 const res = findFileRecursive(fullPath, fileName);
-                if (res) return res;
+                if (res) {
+                    return res;
+                }
             } else if (file === fileName) {
                 return fullPath;
             }
@@ -102,10 +350,161 @@ function getCompleteStatement(document: vscode.TextDocument, activeLineNum: numb
 export function activate(context: vscode.ExtensionContext) {
     let activeReplPanel: vscode.WebviewPanel | null = null;
 
+    const javaCompletionProvider = vscode.languages.registerCompletionItemProvider(
+        { language: 'java' },
+        {
+            provideCompletionItems(document, position) {
+                const linePrefix = document.lineAt(position.line).text.slice(0, position.character);
+                const wordRange = document.getWordRangeAtPosition(position) ||
+                    new vscode.Range(position, position);
+                const items: vscode.CompletionItem[] = [];
+                const isGameMember = /(?:^|[^\w$])game\.[\w$]*$/.test(linePrefix);
+                const methodParameters = getMethodParameters(document.getText(), document.offsetAt(position));
+                const memberAccess = /([A-Za-z_$][\w$]*)\.([A-Za-z_$]*)$/.exec(linePrefix);
+                const accessedParameter = memberAccess
+                    ? methodParameters.find(parameter => parameter.name === memberAccess[1])
+                    : undefined;
+
+                if (isGameMember) {
+                    for (const definition of gameApiCompletions) {
+                        const item = new vscode.CompletionItem(definition.label, vscode.CompletionItemKind.Method);
+                        item.detail = definition.detail;
+                        item.documentation = new vscode.MarkdownString(definition.documentation);
+                        item.insertText = new vscode.SnippetString(definition.insertText);
+                        item.range = wordRange;
+                        item.sortText = '00-' + definition.label;
+                        items.push(item);
+                    }
+                }
+
+                if (accessedParameter) {
+                    const typeName = accessedParameter.type
+                        .replace(/<.*>/, '')
+                        .replace(/\[\]/g, '')
+                        .split('.')
+                        .pop() || '';
+                    for (const definition of parameterMemberCompletions[typeName] || []) {
+                        const kind = definition.kind === 'EnumMember'
+                            ? vscode.CompletionItemKind.EnumMember
+                            : vscode.CompletionItemKind.Method;
+                        const item = new vscode.CompletionItem(definition.label, kind);
+                        item.detail = definition.detail;
+                        item.insertText = new vscode.SnippetString(definition.insertText);
+                        item.range = wordRange;
+                        item.sortText = '00-' + definition.label;
+                        items.push(item);
+                    }
+                } else if (!isGameMember) {
+                    for (const parameter of methodParameters) {
+                        const item = new vscode.CompletionItem(parameter.name, vscode.CompletionItemKind.Variable);
+                        item.detail = 'Method parameter · ' + parameter.type;
+                        item.insertText = parameter.name;
+                        item.range = wordRange;
+                        item.sortText = '00-parameter-' + parameter.name;
+                        items.push(item);
+                    }
+
+                    for (const type of gameApiTypes) {
+                        const item = new vscode.CompletionItem(type.label, vscode.CompletionItemKind.Interface);
+                        item.detail = type.detail;
+                        item.range = wordRange;
+                        item.sortText = '10-' + type.label;
+                        items.push(item);
+                    }
+
+                    for (const snippet of javaSnippetCompletions) {
+                        const item = new vscode.CompletionItem(snippet.label, vscode.CompletionItemKind.Snippet);
+                        item.detail = snippet.detail;
+                        item.insertText = new vscode.SnippetString(snippet.insertText);
+                        item.range = wordRange;
+                        item.sortText = '20-' + snippet.label;
+                        items.push(item);
+                    }
+
+                    for (const [key, template] of Object.entries(classTemplates)) {
+                        const label = classTemplateLabels[key];
+                        const item = new vscode.CompletionItem(label.label, vscode.CompletionItemKind.Snippet);
+                        item.detail = label.detail + ' · type fw';
+                        item.filterText = label.filterText;
+                        item.insertText = new vscode.SnippetString(
+                            template.replace(/__CLASS_NAME__/g, '\u0024{1:' + classNameDefaults[key] + '}') + '\n\n$0'
+                        );
+                        item.range = wordRange;
+                        item.sortText = '30-' + label.label;
+                        items.push(item);
+                    }
+                }
+
+                return items;
+            }
+        },
+        '.',
+        ' ',
+        'f'
+    );
+    context.subscriptions.push(javaCompletionProvider);
+
+    const insertClassTemplateCommand = vscode.commands.registerCommand(
+        'freq-wars.addTemplate',
+        async () => {
+            const targetPanel = activeReplPanel?.active ? activeReplPanel : undefined;
+            const choices = Object.entries(classTemplateLabels).map(([key, value]) => ({
+                label: value.label,
+                description: value.detail,
+                key
+            }));
+            const choice = await vscode.window.showQuickPick(choices, {
+                placeHolder: 'Choose the class type to insert'
+            });
+            if (!choice) {
+                return;
+            }
+
+            const className = await vscode.window.showInputBox({
+                prompt: 'Java class name',
+                value: classNameDefaults[choice.key],
+                validateInput: value => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value.trim())
+                    ? undefined
+                    : 'Enter a valid Java class name.'
+            });
+            if (!className) {
+                return;
+            }
+
+            if (targetPanel) {
+                await targetPanel.webview.postMessage({
+                    command: 'insertTemplate',
+                    templateKey: choice.key,
+                    className: className.trim()
+                });
+                return;
+            }
+
+            const editor = vscode.window.activeTextEditor;
+            if (!editor) {
+                void vscode.window.showWarningMessage('Open a Java editor or the Freq Wars REPL to insert a class template.');
+                return;
+            }
+
+            const source = classTemplates[choice.key].replace(/__CLASS_NAME__/g, className.trim());
+            await editor.edit(edit => edit.replace(editor.selection, source + '\n\n'));
+            editor.revealRange(editor.selection, vscode.TextEditorRevealType.InCenter);
+        }
+    );
+    context.subscriptions.push(insertClassTemplateCommand);
+
     // Регистрируем команду отправки кода из нативного редактора
-    let sendToReplDisposable = vscode.commands.registerCommand('freq-wars-console.sendToRepl', () => {
+    let sendToReplDisposable = vscode.commands.registerCommand('freq-wars.run', () => {
+        if (activeReplPanel?.active) {
+            void activeReplPanel.webview.postMessage({ command: 'run' });
+            return;
+        }
+
         const editor = vscode.window.activeTextEditor;
-        if (!editor) return;
+        if (!editor) {
+            vscode.window.showWarningMessage('Open the Freq Wars REPL or a Java editor to run code.');
+            return;
+        }
 
         let code = editor.document.getText(editor.selection);
         if (!code) {
@@ -119,16 +518,37 @@ export function activate(context: vscode.ExtensionContext) {
                 code: code
             });
         } else {
-            vscode.window.showWarningMessage("REPL Консоль не открыта!");
+            vscode.window.showWarningMessage("Freq Wars REPL is not open.");
         }
     });
     context.subscriptions.push(sendToReplDisposable);
 
+    const registerClassCommand = vscode.commands.registerCommand('freq-wars.registerClass', async () => {
+        if (!activeReplPanel) {
+            vscode.window.showWarningMessage('Open the Freq Wars REPL before registering a class.');
+            return;
+        }
+
+        const activeEditor = vscode.window.activeTextEditor;
+        if (activeEditor?.document.languageId === 'java') {
+            const source = activeEditor.document.getText().replace(
+                /^\s*package\s+([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*;/m,
+                (_declaration, packageName: string) => `import ${packageName}.*;`
+            );
+            const className = /\b(?:class|record|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/.exec(source)?.[1];
+            await activeReplPanel.webview.postMessage({ command: 'registerClass', source, className });
+            return;
+        }
+
+        await activeReplPanel.webview.postMessage({ command: 'registerClass' });
+    });
+    context.subscriptions.push(registerClassCommand);
+
     // Регистрируем команду, которую игрок сможет вызвать из палитры (Ctrl+Shift+P)
-    let disposable = vscode.commands.registerCommand('freq-wars-console.openRepl', () => {
+    let disposable = vscode.commands.registerCommand('freq-wars.openRepl', () => {
         const panel = vscode.window.createWebviewPanel(
-            'gameRepl',
-            'REPL Консоль',
+            'freq-wars.repl',
+            `Freq Wars REPL · Build ${BUILD_NUMBER}`,
             vscode.ViewColumn.Beside,
             {
                 enableScripts: true,
@@ -163,13 +583,17 @@ export function activate(context: vscode.ExtensionContext) {
                             foundPath = findFileRecursive(wsPath, `${className}.java`) || 
                                         findFileRecursive(wsPath, `${capitalized}.java`);
                                         
-                            if (foundPath) break;
+                            if (foundPath) {
+                                break;
+                            }
                             
                             // Если не нашли, ищем в родительской директории (весь проект игры)
                             foundPath = findFileRecursive(projectRoot, `${className}.java`) || 
                                         findFileRecursive(projectRoot, `${capitalized}.java`);
                                         
-                            if (foundPath) break;
+                            if (foundPath) {
+                                break;
+                            }
                         }
                     }
 
@@ -236,7 +660,7 @@ function getWebviewContent() {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Game REPL</title>
+    <title>Freq Wars REPL</title>
     <!-- Разрешаем загрузку скриптов с CDN и запросы к локальному серверу -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://unpkg.com; font-src https://unpkg.com; script-src 'unsafe-inline' 'unsafe-eval' https://unpkg.com; connect-src ws://localhost:8080 http://localhost:8080; worker-src blob: data:;">
     <link rel="stylesheet" href="https://unpkg.com/monaco-editor@0.45.0/min/vs/editor/editor.main.css">
@@ -284,11 +708,20 @@ function getWebviewContent() {
         }
         button:hover { background: var(--vscode-button-hoverBackground); }
         .hint { color: var(--vscode-descriptionForeground); font-size: 12px; }
+        .build-number { color: var(--vscode-descriptionForeground); font-size: 11px; font-family: var(--vscode-editor-font-family); }
+        .class-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+        .class-tools select, .class-tools input {
+            min-height: 28px; padding: 3px 8px; color: var(--vscode-input-foreground);
+            background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border);
+        }
+        .class-tools input { width: 145px; }
+        button:disabled { opacity: 0.6; cursor: default; }
     </style>
 </head>
 <body>
     <div id="header">
         <strong>Вывод игры</strong>
+        <span class="build-number">Build ${BUILD_NUMBER}</span>
         <span id="status" style="color:red">Отключено</span>
     </div>
     
@@ -301,8 +734,27 @@ function getWebviewContent() {
     <div id="editor-container"></div>
     
     <div class="toolbar">
-        <span class="hint">Нажми <b>Ctrl + Enter</b> для выполнения кода</span>
+        <span class="hint"><b>Ctrl + Enter</b> run · <b>Ctrl + Space</b> suggestions · type <code>fw</code> for class templates</span>
         <button id="sendBtn">Выполнить (Run)</button>
+    </div>
+
+    <div class="class-tools">
+        <select id="templateType" aria-label="Class template">
+            <option value="structure">Structure behavior</option>
+            <option value="packetHandler">Packet handler</option>
+            <option value="targetSelector">Network target selector</option>
+            <option value="routingPredicate">Network packet routing predicate</option>
+        </select>
+        <input id="className" type="text" value="MyStructure" aria-label="Class name" spellcheck="false">
+        <button id="insertTemplateBtn" type="button" disabled>Insert template</button>
+        <select id="registrationType" aria-label="Register class as">
+            <option value="auto" selected>Auto detect from class</option>
+            <option value="structure">Structure</option>
+            <option value="packetHandler">Packet handler</option>
+            <option value="targetSelector">Network target selector</option>
+            <option value="routingPredicate">Network packet routing predicate</option>
+        </select>
+        <button id="registerClassBtn" type="button" disabled>Register in game</button>
     </div>
 
     <!-- Загружаем Monaco Editor -->
@@ -320,6 +772,50 @@ function getWebviewContent() {
         const output = document.getElementById('output');
         const status = document.getElementById('status');
         const sendBtn = document.getElementById('sendBtn');
+        const templateType = document.getElementById('templateType');
+        const registrationType = document.getElementById('registrationType');
+        const classNameInput = document.getElementById('className');
+        const insertTemplateBtn = document.getElementById('insertTemplateBtn');
+        const registerClassBtn = document.getElementById('registerClassBtn');
+        const CLASS_TEMPLATES = ${JSON.stringify(classTemplates)};
+        const CLASS_NAME_DEFAULTS = ${JSON.stringify(classNameDefaults)};
+        const GAME_API_COMPLETIONS = ${JSON.stringify(gameApiCompletions)};
+        const GAME_API_TYPES = ${JSON.stringify(gameApiTypes)};
+        const JAVA_SNIPPET_COMPLETIONS = ${JSON.stringify(javaSnippetCompletions)};
+        const CLASS_TEMPLATE_LABELS = ${JSON.stringify(classTemplateLabels)};
+        const PARAMETER_MEMBER_COMPLETIONS = ${JSON.stringify(parameterMemberCompletions)};
+        const getMethodParameters = ${getMethodParameters.toString()};
+        const pendingPanelActions = [];
+
+        function insertClassTemplate(templateKey, className) {
+            if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(className)) {
+                output.textContent += '\\nUse a valid Java class name before inserting a template.';
+                output.scrollTop = output.scrollHeight;
+                return false;
+            }
+
+            const template = CLASS_TEMPLATES[templateKey];
+            if (!template || !window.editor) return false;
+
+            templateType.value = templateKey;
+            classNameInput.value = className;
+            registrationType.value = templateKey;
+            const source = template.replace(/__CLASS_NAME__/g, className);
+            const position = window.editor.getPosition() || { lineNumber: 1, column: 1 };
+            const selection = window.editor.getSelection() || new monaco.Range(
+                position.lineNumber,
+                position.column,
+                position.lineNumber,
+                position.column
+            );
+            window.editor.executeEdits('freq-wars-class-template', [{
+                range: selection,
+                text: source + '\\n\\n',
+                forceMoveMarkers: true
+            }]);
+            window.editor.focus();
+            return true;
+        }
 
         // Базовые слова для автокомплита
         const JAVA_KEYWORDS = [
@@ -329,12 +825,20 @@ function getWebviewContent() {
 
         // 1. Инициализация WebSocket
         const ws = new WebSocket('ws://localhost:8080/ws');
-        ws.onopen = () => { status.textContent = 'Подключено'; status.style.color = '#89d185'; };
+        ws.onopen = () => {
+            status.textContent = 'Connected';
+            status.style.color = '#89d185';
+            status.title = 'Live game completions are available.';
+        };
         ws.onmessage = (event) => {
             output.textContent += '\\n> ' + event.data;
             output.scrollTop = output.scrollHeight;
         };
-        ws.onclose = () => { status.textContent = 'Отключено'; status.style.color = '#f48771'; };
+        ws.onclose = () => {
+            status.textContent = 'Offline';
+            status.style.color = '#f48771';
+            status.title = 'Offline: built-in Java, game API, and class template suggestions still work.';
+        };
 
         // 2. Инициализация Monaco Editor
         window.MonacoEnvironment = {
@@ -349,6 +853,7 @@ function getWebviewContent() {
         require.config({
             paths: { 'vs': 'https://unpkg.com/monaco-editor@0.45.0/min/vs' },
             onError: function (err) {
+                output.textContent = 'The editor could not load Monaco from unpkg.com. Check your network connection.';
                 vscode.postMessage({
                     command: 'log',
                     text: '[RequireJS Error]: ' + err.message
@@ -457,7 +962,7 @@ function getWebviewContent() {
             
             // Регистрируем наш умный автокомплит
             monaco.languages.registerCompletionItemProvider('java', {
-                triggerCharacters: ['.', ' '],
+                triggerCharacters: ['.', ' ', 'f'],
                 provideCompletionItems: async (model, position) => {
                     const code = model.getValue();
                     const wordInfo = model.getWordUntilPosition(position);
@@ -468,41 +973,139 @@ function getWebviewContent() {
                         endLineNumber: position.lineNumber,
                         endColumn: wordInfo.startColumn
                     });
+                    const lineThroughCursor = model.getValueInRange({
+                        startLineNumber: position.lineNumber,
+                        startColumn: 1,
+                        endLineNumber: position.lineNumber,
+                        endColumn: position.column
+                    });
                     const isAfterDot = textUntilPosition.trim().endsWith('.');
+                    const isGameMember = /(?:^|[^\w$])game\.[\w$]*$/.test(lineThroughCursor);
+                    const methodParameters = getMethodParameters(code, model.getOffsetAt(position));
+                    const memberAccess = /([A-Za-z_$][\w$]*)\.([A-Za-z_$]*)$/.exec(lineThroughCursor);
+                    const accessedParameter = memberAccess
+                        ? methodParameters.find(parameter => parameter.name === memberAccess[1])
+                        : undefined;
+                    const currentWord = wordInfo.word.toLowerCase();
+                    const localItems = [];
 
-                    let items = [];
+                    if (!isGameMember && accessedParameter) {
+                        const typeName = accessedParameter.type
+                            .replace(/<.*>/, '')
+                            .replace(/\[\]/g, '')
+                            .split('.')
+                            .pop();
+                        (PARAMETER_MEMBER_COMPLETIONS[typeName] || []).forEach(definition => localItems.push({
+                            label: definition.label,
+                            kind: definition.kind === 'EnumMember'
+                                ? monaco.languages.CompletionItemKind.EnumMember
+                                : monaco.languages.CompletionItemKind.Method,
+                            detail: definition.detail,
+                            insertText: definition.insertText,
+                            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                            sortText: '00-' + definition.label
+                        }));
+                    } else if (!isAfterDot && !isGameMember) {
+                        methodParameters.forEach(parameter => localItems.push({
+                            label: parameter.name,
+                            kind: monaco.languages.CompletionItemKind.Variable,
+                            detail: 'Method parameter · ' + parameter.type,
+                            insertText: parameter.name,
+                            sortText: '00-parameter-' + parameter.name
+                        }));
+                        JAVA_KEYWORDS.forEach(keyword => localItems.push({
+                            label: keyword,
+                            kind: monaco.languages.CompletionItemKind.Keyword,
+                            insertText: keyword,
+                            sortText: '40-' + keyword
+                        }));
+                        GAME_API_TYPES.forEach(type => localItems.push({
+                            label: type.label,
+                            kind: monaco.languages.CompletionItemKind.Class,
+                            detail: type.detail,
+                            insertText: type.label,
+                            sortText: '20-' + type.label
+                        }));
+                        JAVA_SNIPPET_COMPLETIONS.forEach(snippet => localItems.push({
+                            label: snippet.label,
+                            kind: monaco.languages.CompletionItemKind.Snippet,
+                            detail: snippet.detail,
+                            insertText: snippet.insertText,
+                            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                            sortText: '10-' + snippet.label
+                        }));
+                        if (currentWord === '' || currentWord === 'f' || currentWord.startsWith('fw') || currentWord.startsWith('freq')) {
+                            Object.keys(CLASS_TEMPLATES).forEach(key => {
+                                const templateInfo = CLASS_TEMPLATE_LABELS[key];
+                                const template = CLASS_TEMPLATES[key].replace(
+                                    /__CLASS_NAME__/g,
+                                    '\u0024{1:' + CLASS_NAME_DEFAULTS[key] + '}'
+                                );
+                                localItems.push({
+                                    label: templateInfo.label,
+                                    filterText: templateInfo.filterText,
+                                    kind: monaco.languages.CompletionItemKind.Snippet,
+                                    detail: templateInfo.detail + ' · class name is editable',
+                                    insertText: template + '\\n\\n$0',
+                                    insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                                    sortText: '00-' + templateInfo.label
+                                });
+                            });
+                        }
+                    }
+
+                    if (isGameMember) {
+                        GAME_API_COMPLETIONS.forEach(definition => localItems.push({
+                            label: definition.label,
+                            kind: monaco.languages.CompletionItemKind.Method,
+                            detail: definition.detail,
+                            documentation: { value: definition.documentation },
+                            insertText: definition.insertText,
+                            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+                            sortText: '00-' + definition.label
+                        }));
+                    }
+
+                    let remoteItems = [];
 
                     // Запрашиваем JShell из игры
+                    const completionAbort = new AbortController();
+                    const completionTimeout = setTimeout(() => completionAbort.abort(), 700);
                     try {
                         const res = await fetch('http://localhost:8080/complete', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ code, position })
+                            body: JSON.stringify({ code, position }),
+                            signal: completionAbort.signal
                         });
                         if (res.ok) {
                             const data = await res.json();
-                            items = data.map(item => ({
+                            remoteItems = data.map(item => ({
                                 label: item.label,
                                 kind: monaco.languages.CompletionItemKind[item.kind] || monaco.languages.CompletionItemKind.Property,
+                                detail: item.label,
                                 insertText: item.insertText,
-                                insertTextRules: item.insertText.includes('$') ? 4 : 0
+                                insertTextRules: item.insertText.includes('$')
+                                    ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet
+                                    : monaco.languages.CompletionItemInsertTextRule.None
                             }));
                         }
                     } catch (err) {
                         console.error("Нет связи с игрой для автокомплита", err);
+                    } finally {
+                        clearTimeout(completionTimeout);
                     }
 
-                    // Подмешиваем ключевые слова, если не после точки
-                    if (!isAfterDot) {
-                        const keywordItems = JAVA_KEYWORDS.map(kw => ({
-                            label: kw,
-                            kind: monaco.languages.CompletionItemKind.Keyword,
-                            insertText: kw
-                        }));
-                        items = items.concat(keywordItems);
-                    }
-
-                    return { suggestions: items };
+                    const seenLabels = new Set();
+                    const suggestions = [];
+                    localItems.concat(remoteItems).forEach(item => {
+                        const label = typeof item.label === 'string' ? item.label : item.label.label;
+                        if (!seenLabels.has(label)) {
+                            seenLabels.add(label);
+                            suggestions.push(item);
+                        }
+                    });
+                    return { suggestions };
                 }
             });
 
@@ -624,8 +1227,31 @@ function getWebviewContent() {
                 minimap: { enabled: false },
                 automaticLayout: true,
                 fontSize: 13,
-                scrollBeyondLastLine: false
+                scrollBeyondLastLine: false,
+                quickSuggestions: { other: true, comments: false, strings: false },
+                suggestOnTriggerCharacters: true,
+                wordBasedSuggestions: 'currentDocument',
+                tabCompletion: 'on',
+                snippetSuggestions: 'top',
+                acceptSuggestionOnEnter: 'on',
+                parameterHints: { enabled: true, cycle: true }
             });
+            while (pendingPanelActions.length > 0) {
+                handlePanelAction(pendingPanelActions.shift());
+            }
+            insertTemplateBtn.disabled = false;
+            registerClassBtn.disabled = false;
+
+            templateType.addEventListener('change', () => {
+                classNameInput.value = CLASS_NAME_DEFAULTS[templateType.value] || 'MyClass';
+                registrationType.value = templateType.value;
+            });
+
+            insertTemplateBtn.addEventListener('click', () => {
+                insertClassTemplate(templateType.value, classNameInput.value.trim());
+            });
+
+            registerClassBtn.addEventListener('click', registerClassInGame);
 
             async function triggerGoToDefinition(position) {
                 const model = window.editor.getModel();
@@ -723,6 +1349,95 @@ function getWebviewContent() {
             }
         }
 
+        function handlePanelAction(message) {
+            if (message.command === 'run') {
+                sendCode();
+            } else if (message.command === 'insertTemplate') {
+                insertClassTemplate(message.templateKey, message.className);
+            } else if (message.command === 'registerClass') {
+                registerClassInGame(message.source, message.className);
+            }
+        }
+
+        function registerClassInGame(sourceOverride, classNameOverride) {
+            const usesExternalSource = typeof sourceOverride === 'string';
+            const editorCode = usesExternalSource
+                ? sourceOverride.trim()
+                : (window.editor ? window.editor.getValue().trim() : '');
+            const className = (typeof classNameOverride === 'string' && classNameOverride.trim()
+                ? classNameOverride
+                : classNameInput.value).trim();
+            classNameInput.value = className;
+            if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(className)) {
+                output.textContent += '\\nUse a valid Java class name before registering it.';
+                output.scrollTop = output.scrollHeight;
+                return;
+            }
+
+            const inferredType = detectRegistrationType(editorCode, className);
+            const selectedType = usesExternalSource || registrationType.value === 'auto'
+                ? inferredType
+                : registrationType.value;
+            const registrationCalls = {
+                structure: 'game.registerCreator("' + className + '", ' + className + '.class);',
+                packetHandler: 'game.registerPacketHandler("' + className + '", ' + className + '.class);',
+                targetSelector: 'game.registerRoutingTargetSelector("' + className + '", ' + className + '.class);',
+                routingPredicate: 'game.registerPacketRoutingPredicate("' + className + '", ' + className + '.class);'
+            };
+            const registration = registrationCalls[selectedType];
+            if (!registration) {
+                output.textContent += '\\nCould not detect the class type. Choose a registration type or include its class declaration in the editor.';
+                output.scrollTop = output.scrollHeight;
+                return;
+            }
+
+            const hasClassInEditor = classDeclarationHeader(editorCode, className) !== null;
+            const codeToRun = hasClassInEditor ? editorCode + '\\n' + registration : registration;
+            if (ws.readyState !== WebSocket.OPEN) {
+                output.textContent += '\\nConnect to the game before registering a class.';
+                output.scrollTop = output.scrollHeight;
+                return;
+            }
+
+            sendCode(codeToRun);
+            if (hasClassInEditor && !usesExternalSource && window.editor) window.editor.setValue('');
+        }
+
+        function classDeclarationHeader(source, className) {
+            for (const keyword of ['class ', 'record ', 'enum ']) {
+                const marker = keyword + className;
+                const index = source.indexOf(marker);
+                if (index < 0) continue;
+
+                const preceding = source[index - 1];
+                if (preceding && /[A-Za-z0-9_$]/.test(preceding)) continue;
+
+                const declarationStart = index + marker.length;
+                const declarationEnd = source.indexOf('{', declarationStart);
+                if (declarationEnd >= 0)
+                    return source.slice(declarationStart, declarationEnd);
+            }
+            return null;
+        }
+
+        function detectRegistrationType(source, className) {
+            const header = classDeclarationHeader(source, className);
+            if (header === null) return null;
+
+            const implementsIndex = header.indexOf('implements ');
+            if (implementsIndex < 0) return null;
+
+            const interfaces = header.slice(implementsIndex + 'implements '.length)
+                .split(',')
+                .map(type => type.trim().replace(/<.*$/, '').split('.').pop());
+            const candidates = [];
+            if (interfaces.includes('Behavior')) candidates.push('structure');
+            if (interfaces.includes('PacketHandler') && !interfaces.includes('Behavior')) candidates.push('packetHandler');
+            if (interfaces.includes('RoutingTargetSelector')) candidates.push('targetSelector');
+            if (interfaces.includes('PacketRoutingPredicate')) candidates.push('routingPredicate');
+            return candidates.length === 1 ? candidates[0] : null;
+        }
+
         sendBtn.addEventListener('click', sendCode);
 
         // Слушаем сообщения от Extension Host (например, запуск кода из нативного редактора)
@@ -730,6 +1445,15 @@ function getWebviewContent() {
             const message = event.data;
             if (message.command === 'eval') {
                 sendCode(message.code);
+            } else if (message.command === 'run') {
+                if (window.editor) handlePanelAction(message);
+                else pendingPanelActions.push(message);
+            } else if (message.command === 'insertTemplate') {
+                if (window.editor) handlePanelAction(message);
+                else pendingPanelActions.push(message);
+            } else if (message.command === 'registerClass') {
+                if (window.editor) handlePanelAction(message);
+                else pendingPanelActions.push(message);
             }
         });
 

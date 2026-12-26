@@ -39,11 +39,10 @@
     "semantic_hash": "a4bf5b0d419d798153d3a2ae1364305a"
   },
   "NodeEditor.json": {
-    "mtime": 1797981931.02707,
-    "seen": 1798119937.9589095,
-    "ast_hash": "e1e94050114e8646eb913d371dd16eb0",
-    "semantic_hash": "e1e94050114e8646eb913d371dd16eb0",
-    "ast_empty": true
+    "mtime": 1798244828.6021857,
+    "seen": 1798245199.322824,
+    "ast_hash": "a551ff6c901a6f301c6c1d30c76e6b2d",
+    "semantic_hash": ""
   },
   "api/build.gradle.kts": {
     "mtime": 1797791930.5542467,
@@ -130,9 +129,9 @@
     "semantic_hash": "db2155a57dabca993d45aebcadbc3841"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/core/Game.java": {
-    "mtime": 1798140911.833,
-    "seen": 1798141659.6662827,
-    "ast_hash": "de231f1fa6940080c9774bcd5d258e27",
+    "mtime": 1798229536.227,
+    "seen": 1798230151.7979882,
+    "ast_hash": "66305f5937e068fe88bc80fb2844864f",
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/core/GameConstants.java": {
@@ -226,9 +225,9 @@
     "semantic_hash": "fa9ec459428ca6257f67879ddc71a98c"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/impls/DefaultImpl.java": {
-    "mtime": 1798146590.4542868,
-    "seen": 1798146724.225089,
-    "ast_hash": "3e1faff216c6040721b3b4c769b01210",
+    "mtime": 1798245185.9964805,
+    "seen": 1798245199.3228452,
+    "ast_hash": "abfe0175a2e47489332d96a2c1e4e57a",
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/logic/BiFunctionToConsumer.java": {
@@ -408,10 +407,10 @@
     "ast_empty": true
   },
   "build.gradle": {
-    "mtime": 1797975962.099,
-    "seen": 1798119937.9599195,
-    "ast_hash": "a5cfe96faae6e655e57662160704ba5c",
-    "semantic_hash": "a5cfe96faae6e655e57662160704ba5c"
+    "mtime": 1798236825.6765738,
+    "seen": 1798236911.3327937,
+    "ast_hash": "83da945f40bb57729be2276af77abec2",
+    "semantic_hash": ""
   },
   "code/.vscode/settings.json": {
     "mtime": 1797793111.8097486,
@@ -464,9 +463,9 @@
     "semantic_hash": "4623c3dc51b1acade8e1369be3008f92"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/code_execution/CodeExecutionSystem.java": {
-    "mtime": 1798151158.3454397,
-    "seen": 1798151354.6836972,
-    "ast_hash": "abaea63b8fafbb2f0cc58072d6c2767f",
+    "mtime": 1798244628.292,
+    "seen": 1798244698.5506501,
+    "ast_hash": "b29a1add98562ab2f8695018f3f40eda",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/code_execution/CodeLoadingSystem.java": {
@@ -548,9 +547,9 @@
     "semantic_hash": "ac4a8db8d661a6817e67fb0eb613da2b"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/StructureImplOptions.java": {
-    "mtime": 1798124566.9592447,
-    "seen": 1798124573.5208564,
-    "ast_hash": "bf48a811d69b5eb4f6f8b1d89497616d",
+    "mtime": 1798229057.1329403,
+    "seen": 1798229342.357856,
+    "ast_hash": "7c69989d6f6a7e401ec5a8583dec0dd8",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/TokenTable.java": {
@@ -578,9 +577,9 @@
     "semantic_hash": "453fa6296207c7fed65fa565551779da"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/impl/GameImpl.java": {
-    "mtime": 1798143044.220217,
-    "seen": 1798143116.2275732,
-    "ast_hash": "7a3eb2b7459024c910aa2401cdde2caa",
+    "mtime": 1798229064.1570203,
+    "seen": 1798229342.3578594,
+    "ast_hash": "55e4f3dda84335c2133903e0dad29875",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/impl/PortsImpl.java": {
@@ -1142,9 +1141,9 @@
     "semantic_hash": "f79eb0d9a73a805602400fd33b9ab96d"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/NetworkEditManipulationMenu.java": {
-    "mtime": 1798124566.9591224,
-    "seen": 1798124573.520922,
-    "ast_hash": "381a5a0d137f4260f3005ea1cd557670",
+    "mtime": 1798242420.197538,
+    "seen": 1798242450.3289335,
+    "ast_hash": "a84da2a61d62d181631452c518f32b6d",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/NotificationDisplay.java": {
@@ -1196,9 +1195,9 @@
     "semantic_hash": "14977859c0b314224f41f3c888c33a41"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/UIRenderingSystem.java": {
-    "mtime": 1798146527.0756028,
-    "seen": 1798146724.2252018,
-    "ast_hash": "be89d3dee9f2b5eab2179b43c6600649",
+    "mtime": 1798229135.3348327,
+    "seen": 1798229342.3579285,
+    "ast_hash": "604156e589a2c207140695d8537ab4ef",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/UiUtils.java": {
@@ -1599,10 +1598,10 @@
     "semantic_hash": "a43be8432bac3ffd05b3769aa42fe996"
   },
   "lwjgl3/build.gradle": {
-    "mtime": 1797792866.0234108,
-    "seen": 1798119937.9631345,
-    "ast_hash": "7ecccbae09d5154556c1b32379041a82",
-    "semantic_hash": "7ecccbae09d5154556c1b32379041a82"
+    "mtime": 1798236946.653407,
+    "seen": 1798236953.8917966,
+    "ast_hash": "625d18572cc106bd199e8ab3889c5e9d",
+    "semantic_hash": ""
   },
   "lwjgl3/nativeimage.gradle": {
     "mtime": 1797791930.558527,
@@ -1681,16 +1680,16 @@
     "semantic_hash": "2b9452ad80ed88bffba771580aac5fbc"
   },
   "vscode-plugin/freq-wars-console/package.json": {
-    "mtime": 1797791930.5610046,
-    "seen": 1798119937.9632277,
-    "ast_hash": "f9537f0718f656a551cdaf93621c4da9",
-    "semantic_hash": "f9537f0718f656a551cdaf93621c4da9"
+    "mtime": 1798240069.5401099,
+    "seen": 1798240179.5051808,
+    "ast_hash": "dfc0df2be0fe0765164f24a34c781f27",
+    "semantic_hash": ""
   },
   "vscode-plugin/freq-wars-console/src/extension.ts": {
-    "mtime": 1797791930.5610046,
-    "seen": 1798119937.9632368,
-    "ast_hash": "ab1420b5b3f9e5f2f990567653fda529",
-    "semantic_hash": "ab1420b5b3f9e5f2f990567653fda529"
+    "mtime": 1798245186.0084805,
+    "seen": 1798245199.3230193,
+    "ast_hash": "d9e06b5d0ecfc676048519d94429c8e9",
+    "semantic_hash": ""
   },
   "vscode-plugin/freq-wars-console/src/test/extension.test.ts": {
     "mtime": 1797791930.5612533,
@@ -1705,10 +1704,10 @@
     "semantic_hash": "c0606e68add679fa2195b794fcc0c68c"
   },
   "vscode-plugin/freq-wars-console/webpack.config.js": {
-    "mtime": 1797791930.5612533,
-    "seen": 1798119937.963267,
-    "ast_hash": "89db393a4e67ac6f760b9146d6ef852a",
-    "semantic_hash": "89db393a4e67ac6f760b9146d6ef852a"
+    "mtime": 1798244670.999294,
+    "seen": 1798244698.550793,
+    "ast_hash": "c23dd66fb26c4913d53d59b026d3b07b",
+    "semantic_hash": ""
   },
   "vscode-plugin/package.json": {
     "mtime": 1797791930.5612533,
@@ -2023,15 +2022,15 @@
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/model/PacketRoutingPredicate.java": {
-    "mtime": 1798145985.392,
-    "seen": 1798146023.8930748,
-    "ast_hash": "b8256af1e4c07b98f71d2414a661d6ca",
+    "mtime": 1798245185.9844804,
+    "seen": 1798245199.3228517,
+    "ast_hash": "244476b86a10ca105efc0dcb9373794f",
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/network/RoutingTargetSelector.java": {
-    "mtime": 1798141107.978,
-    "seen": 1798141659.6663098,
-    "ast_hash": "a979246082b0de1373a08b30c8d7ad89",
+    "mtime": 1798242385.9821546,
+    "seen": 1798242450.3288198,
+    "ast_hash": "cdb762e047b92a538efedd57b812b466",
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/nsdata/RoutingSettings.java": {
@@ -2041,15 +2040,15 @@
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/enumeration/RoutingType.java": {
-    "mtime": 1798145985.399,
-    "seen": 1798146023.8930643,
-    "ast_hash": "c6db94c2a810469832b49191f4f5d4ea",
+    "mtime": 1798245185.9714801,
+    "seen": 1798245199.3228426,
+    "ast_hash": "913ad5db28768aec1ff482303c579aaa",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/ScriptEditor.java": {
-    "mtime": 1798151239.079283,
-    "seen": 1798151354.683775,
-    "ast_hash": "48051757d17671e118f8ddc245a4829a",
+    "mtime": 1798230837.4172776,
+    "seen": 1798230942.642481,
+    "ast_hash": "6f6f9b9f9b82e742a6f8c81f04991453",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/ScriptLibrary.java": {
@@ -2065,9 +2064,9 @@
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/ScriptHover.java": {
-    "mtime": 1798151239.0902832,
-    "seen": 1798151354.6837766,
-    "ast_hash": "b3c3a439e427f5b416b1d3048388f0e8",
+    "mtime": 1798223288.0302968,
+    "seen": 1798223306.0682461,
+    "ast_hash": "e483da1a81de4d123e1fc310958e306d",
     "semantic_hash": ""
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/ui/ScriptHoverTest.java": {
@@ -2076,11 +2075,23 @@
     "ast_hash": "873713ee877a3b716752c7faf7728a7d",
     "semantic_hash": ""
   },
+  "api/src/main/java/com/mixfa/freq_wars/api/core/Behavior.java": {
+    "mtime": 1798228274.957,
+    "seen": 1798229342.3578022,
+    "ast_hash": "07ceebeb6a9787a4b4e9be52e3d3c43f",
+    "semantic_hash": ""
+  },
+  "Code/src/main/java/MyRoutingPredicate.java": {
+    "mtime": 1798245186.0194807,
+    "seen": 1798245199.3228216,
+    "ast_hash": "a0cecfaca468f0c7485c24be94f5ac44",
+    "semantic_hash": ""
+  },
   "vscode-plugin/freq-wars-console/package-lock.json": {
-    "mtime": 1797791930.5610046,
-    "seen": 1798119937.9632843,
-    "ast_hash": "11a067909de1ca47ccae9f3b420e862e",
-    "semantic_hash": "11a067909de1ca47ccae9f3b420e862e"
+    "mtime": 1798239215.7806375,
+    "seen": 1798239256.9511492,
+    "ast_hash": "59cedfac520ad3bd41461beb09485500",
+    "semantic_hash": ""
   },
   "vscode-plugin/package-lock.json": {
     "mtime": 1797791930.5612533,

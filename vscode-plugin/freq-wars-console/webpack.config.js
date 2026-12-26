@@ -3,6 +3,11 @@
 'use strict';
 
 const path = require('path');
+const webpack = require('webpack');
+
+const buildNumber = (process.env.FREQ_WARS_BUILD_NUMBER
+  || new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').replace('Z', ''))
+  .replace(/[^A-Za-z0-9._-]/g, '');
 
 //@ts-check
 /** @typedef {import('webpack').Configuration} WebpackConfig **/
@@ -41,6 +46,11 @@ const extensionConfig = {
     ]
   },
   devtool: 'nosources-source-map',
+  plugins: [
+    new webpack.DefinePlugin({
+      __FREQ_WARS_BUILD_NUMBER__: JSON.stringify(buildNumber)
+    })
+  ],
   infrastructureLogging: {
     level: "log", // enables logging required for problem matchers
   },

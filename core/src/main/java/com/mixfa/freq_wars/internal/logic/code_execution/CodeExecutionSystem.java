@@ -35,6 +35,7 @@ public class CodeExecutionSystem {
     private Javalin server;
 
     private final Map<String, Class<?>> jshellClassToId = new ConcurrentHashMap<>();
+    private final List<Class<?>> loadedClasses = new ArrayList<>();
 
     public JShellNameClassResolver resolver() {
         return new JShellNameClassResolver(classLoader, jshellClassToId);
@@ -102,9 +103,7 @@ public class CodeExecutionSystem {
         }
 
         for (var s : classesToInit) {
-            System.out.printf(
-                    "Loading class: %s %s\n", s.id(), s.name()
-            );
+            System.out.printf("Loading class: %s %s\n", s.id(), s.name());
             loadAndInitializeJShellClass(s, classLoader);
         }
         classesToInit.clear();
@@ -244,10 +243,18 @@ public class CodeExecutionSystem {
             jshellClassToId.put(snippet.name(), clazz);
             // 3. ПРИНУДИТЕЛЬНО запускаем static-блок (MethodHandles гарантирует инициализацию)
             java.lang.invoke.MethodHandles.lookup().ensureInitialized(clazz);
+            loadedClasses.add(clazz);
 
         } catch (Exception e) {
             webSocketLogger.logException(e);
         }
+    }
+
+    /** Returns classes initialized by the most recent runCode call. */
+    public synchronized List<Class<?>> drainLoadedClasses() {
+        var result = List.copyOf(loadedClasses);
+        loadedClasses.clear();
+        return result;
     }
 
     public synchronized void runCode(String code) {
@@ -259,7 +266,7 @@ public class CodeExecutionSystem {
     }
 
     public record Completions(int anchor, List<String> suggestions) {}
-    public record ElementDocumentation(String signature, String doc) {}
+    public record ElementDocumentation(String signature, String doc, int activeParameterIndex) {}
 
     public synchronized Completions complete(String code, int cursor) {
         return complete(jShell.sourceCodeAnalysis(), code, cursor);
@@ -267,7 +274,7 @@ public class CodeExecutionSystem {
 
     public synchronized List<ElementDocumentation> documentation(String code, int position) {
         return jShell.sourceCodeAnalysis().documentation(code, position, true).stream()
-                .map(doc -> new ElementDocumentation(doc.signature(), doc.javadoc()))
+                .map(doc -> new ElementDocumentation(doc.signature(), doc.javadoc(), doc.activeParameterIndex()))
                 .toList();
     }
 

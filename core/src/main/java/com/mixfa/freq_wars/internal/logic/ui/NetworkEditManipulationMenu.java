@@ -7,7 +7,12 @@ import com.mixfa.freq_wars.internal.logic.ui.contextmenu.RenderableMenu;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import com.mixfa.freq_wars.api.enumeration.*;
 import com.mixfa.freq_wars.api.impls.DefaultImpl;
+import com.mixfa.freq_wars.api.core.GameCtx;
+import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
+import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.api.network.PacketHandlerWrapper;
+import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
+import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
@@ -19,6 +24,11 @@ import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiHoveredFlags;
 import imgui.extension.implot.ImPlot;
 import imgui.type.ImString;
+import lombok.RequiredArgsConstructor;
+
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Locale;
 
 
 public class NetworkEditManipulationMenu implements RenderableMenu {
@@ -170,7 +180,8 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
                 sc.errorDisplay().displayError(e);
             }
         }
-        if (ImGui.isItemHovered()) ImGui.setTooltip(ProductionTreeTable.amounts(StructurePrice.STRUCTURE_UPDATE.getCosts()));
+        if (ImGui.isItemHovered())
+            ImGui.setTooltip(ProductionTreeTable.amounts(StructurePrice.STRUCTURE_UPDATE.getCosts()));
 
         ImGui.text("AVG Backpressure: ");
         ImGui.sameLine();
@@ -181,7 +192,7 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
             ImGui.treePop();
         }
 
-        sc.dataEditor().render(structureComponent.structControl);
+        sc.uiServicesContainer().dataEditMenuRenderer().render(structureComponent.structControl);
     }
 
     private void renderMinerMenu() {
@@ -201,7 +212,8 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
                 sc.errorDisplay().displayError(e);
             }
         }
-        if (ImGui.isItemHovered()) ImGui.setTooltip(ProductionTreeTable.amounts(StructurePrice.MINER_UPGRADE.getCosts()));
+        if (ImGui.isItemHovered())
+            ImGui.setTooltip(ProductionTreeTable.amounts(StructurePrice.MINER_UPGRADE.getCosts()));
     }
 
     private void renderProcessorMenu() {
@@ -221,7 +233,8 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
                 sc.errorDisplay().displayError(e);
             }
         }
-        if (ImGui.isItemHovered()) ImGui.setTooltip(ProductionTreeTable.amounts(StructurePrice.PROCESSOR_UPGRADE.getCosts()));
+        if (ImGui.isItemHovered())
+            ImGui.setTooltip(ProductionTreeTable.amounts(StructurePrice.PROCESSOR_UPGRADE.getCosts()));
 
         if (ImGui.treeNode("Install module")) {
             ImGui.textUnformatted(ProductionTreeTable.amounts(StructurePrice.INSTALL_MODULE.getCosts()));
@@ -344,7 +357,7 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
                 }
 
                 if ((minerComponent != null || resourceProcessorComponent != null)
-                        && ImGui.beginTabItem(tabItemNameByType(structureComponent.type))) {
+                    && ImGui.beginTabItem(tabItemNameByType(structureComponent.type))) {
                     switch (structureComponent.type) {
                         case MINER -> renderMinerMenu();
                         case PROCESSOR -> renderProcessorMenu();

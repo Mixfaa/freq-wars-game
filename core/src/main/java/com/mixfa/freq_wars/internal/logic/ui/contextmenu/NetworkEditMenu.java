@@ -318,7 +318,7 @@ public class NetworkEditMenu implements RenderableMenu {
                     ImGui.sameLine();
                     ImGui.text(StructureIcons.name(targetNode));
                     ImGui.separator();
-                    sc.dataEditor().render(targetNode);
+                    sc.uiServicesContainer().dataEditMenuRenderer().render(targetNode);
                 }
                 ImGui.endPopup();
             }

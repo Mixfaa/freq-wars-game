@@ -4,14 +4,12 @@ import com.mixfa.freq_wars.api.StructureCreators;
 import com.mixfa.freq_wars.api.control.jammer.JammerControlUnit;
 import com.mixfa.freq_wars.api.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.control.radar.RadarTarget;
-import com.mixfa.freq_wars.api.core.Game;
-import com.mixfa.freq_wars.api.core.GameConstants;
-import com.mixfa.freq_wars.api.core.GameCtx;
-import com.mixfa.freq_wars.api.core.Structure;
+import com.mixfa.freq_wars.api.core.*;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.RoutingType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
+import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
 import com.mixfa.freq_wars.api.network.PacketHandler;
@@ -24,6 +22,7 @@ import com.mixfa.freq_wars.api.utils.Utils;
 import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 
 import static com.mixfa.freq_wars.api.enumeration.StructureType.*;
@@ -37,6 +36,7 @@ public final class DefaultImpl {
     public static final String CORE_REFILL = "supply.core";
     public static final String STOCK_LIMIT = "supply.target";
     public static final String BATCH = "routing.batch";
+    private static final String ROUTING_SETTINGS_IMPLEMENTATION = "UseRouter (node routing settings)";
 
     private static final StructureType[] ROUTING_TYPES = {MINER, PROCESSOR, DATABASE, TRANSMITTER};
 
@@ -53,6 +53,29 @@ public final class DefaultImpl {
 
         game.registerPacketHandler("Supply requested resources, then core", SupplyRouter::new);
         game.registerPacketHandler("Broadcast targets to jammers", RadarBroadcaster::new);
+
+        game.registerPacketRoutingPredicate("All packets", _ -> PacketRoutingPredicate.allPackets());
+        game.registerPacketRoutingPredicate("Non-resource packets", _ -> PacketRoutingPredicate.nonResourcePackets());
+        game.registerPacketRoutingPredicate("By type: resource token", _ -> PacketRoutingPredicate.byType(ResourceToken.class));
+        game.registerPacketRoutingPredicate("By type: radar event", _ -> PacketRoutingPredicate.byType(RadarEvent.class));
+        game.registerPacketRoutingPredicate("By type: routed packet", _ -> PacketRoutingPredicate.byType(RoutedNetworkPacket.class));
+
+        game.registerRoutingTargetSelector("Any target", _ -> RoutingTargetSelector.anyTarget());
+        game.registerRoutingTargetSelector("From list", _ -> RoutingTargetSelector.fromList());
+        game.registerRoutingTargetSelector("Healthy targets", _ -> RoutingTargetSelector.healthy());
+        game.registerRoutingTargetSelector("Enabled targets", _ -> RoutingTargetSelector.enabled());
+        game.registerRoutingTargetSelector("Cloud storage targets", _ -> RoutingTargetSelector.cloudStorage());
+        for (var type : StructureType.values()) {
+            var label = type.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+            label = Character.toUpperCase(label.charAt(0)) + label.substring(1);
+            game.registerRoutingTargetSelector("Targets: " + label,
+                _ -> RoutingTargetSelector.byStructureType(type));
+        }
+
+        for (var type : ROUTING_TYPES)
+            game.registerCreator(type, ROUTING_SETTINGS_IMPLEMENTATION,
+                    ctrl -> attach(ctrl, createUseRouter(ctrl)));
+        game.registerPacketHandler(ROUTING_SETTINGS_IMPLEMENTATION, DefaultImpl::createUseRouter);
         registerRoute(game, "Round robin", RoundRobinRouter::new);
         registerRoute(game, "Split equally", EqualSplitRouter::new);
         registerRoute(game, "Split by resource and port share", ShareRouter::new);
@@ -81,6 +104,12 @@ public final class DefaultImpl {
         return behavior;
     }
 
+    private static UseRouter createUseRouter(StructureControl ctrl) {
+        if (ctrl.findFirstDataOfClass(RoutingData.class) == null)
+            ctrl.data().add(new RoutingData("Packet routing", "routing.settings"));
+        return new UseRouter(ctrl);
+    }
+
     public static String displayName(Object implementation) {
         return switch (implementation) {
             case null -> "Local storage";
@@ -101,8 +130,6 @@ public final class DefaultImpl {
     // These services run in the health and damage systems and only need an inventory.
     private enum Service implements Structure {REPAIR, AREA_DAMAGE}
 
-    private interface Behavior extends Structure, PacketHandler {
-    }
 
     private static final class LocalStorage implements Structure {
     }
@@ -368,22 +395,20 @@ public final class DefaultImpl {
             var router = gameCtx.networkRouter();
             var routingSettings = routingData.getRoutingSettings();
             var routingType = routingSettings.routingTypeFor(packet, structureControl);
-            if (routingType == RoutingType.ROUTE_ALL || routingType == RoutingType.ROUTE_FIRST) {
+            if (routingType == RoutingType.ROUTE) {
                 var selector = RoutingTargetSelector.any(routingSettings.targetSelectors());
 
-                List<RoutedNetworkPacket<NetworkPacket>> routedPackets = switch (routingType) {
-                    case ROUTE_FIRST -> router.routeFirst(
+                List<RoutedNetworkPacket<NetworkPacket>> routedPackets = packet instanceof ResourceToken
+                    ? router.routeFirst(
+                        structureControl,
+                        packet,
+                        selector
+                    )
+                    : router.routeAll(
                         structureControl,
                         packet,
                         selector
                     );
-                    case ROUTE_ALL -> router.routeAll(
-                        structureControl,
-                        packet,
-                        selector
-                    );
-                    default -> List.of();
-                };
 
                 if (routedPackets.isEmpty()) return SKIPPED;
 

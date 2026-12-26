@@ -1,6 +1,10 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.gdx.Gdx;
+import com.mixfa.freq_wars.api.core.Behavior;
+import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
+import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import imgui.ImGui;
 import imgui.extension.texteditor.TextEditor;
@@ -17,8 +21,10 @@ import imgui.type.ImString;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
+import java.lang.reflect.Modifier;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -29,6 +35,7 @@ final class ScriptEditor {
     private static final String SOURCE_AREA = "Source";
     private static final String STARTER = """
             // Use game to control your network and logger to write to Output.
+            // Compiling Behavior, PacketRoutingPredicate, and RoutingTargetSelector classes registers them automatically.
             logger.println("Script ready");
             """;
     private static final int OUTPUT_LIMIT = 12_000;
@@ -38,6 +45,7 @@ final class ScriptEditor {
 
     private final ScriptLibrary library = new ScriptLibrary(
             Path.of(System.getProperty("user.home"), ".freq-wars", "scripts"));
+    private final SystemsContainer systems;
     private final CodeExecutionSystem engine;
     private final ScriptHover hover;
     private final ImString newName = new ImString(256);
@@ -71,8 +79,9 @@ final class ScriptEditor {
     private int selectedSuggestion;
     private boolean scrollToSuggestion;
 
-    ScriptEditor(CodeExecutionSystem engine) {
-        this.engine = engine;
+    ScriptEditor(SystemsContainer systems) {
+        this.systems = systems;
+        this.engine = systems.codeExecutionSystem();
         hover = new ScriptHover(engine, TITLE + "/" + SOURCE_AREA + "_");
     }
 
@@ -289,12 +298,53 @@ final class ScriptEditor {
             });
             output = transcript.isEmpty() ? "Execution finished." : transcript.toString();
             if (transcript.length() >= OUTPUT_LIMIT) output += "\nOutput truncated.";
+            var registrationMessages = autoRegister(engine.drainLoadedClasses());
+            if (!registrationMessages.isEmpty())
+                output += (output.endsWith("\n") ? "" : "\n") + String.join("\n", registrationMessages);
         } catch (RuntimeException e) {
             output = transcript + "\nExecution failed: " + e.getMessage();
             log.error("Script execution failed", e);
         }
         invalidateSuggestions();
         hover.clear();
+    }
+
+    private List<String> autoRegister(List<Class<?>> classes) {
+        var messages = new ArrayList<String>();
+        for (Class<?> type : classes) {
+            if (type.isInterface() || Modifier.isAbstract(type.getModifiers()) || type.getSimpleName().isBlank())
+                continue;
+
+            var registrations = new ArrayList<String>();
+            try {
+                if (Behavior.class.isAssignableFrom(type)) {
+                    var behaviorClass = type.asSubclass(Behavior.class);
+                    systems.game().registerCreator(type.getSimpleName(), behaviorClass);
+                    systems.game().registerPacketHandler(type.getSimpleName(), behaviorClass);
+                    registrations.add("structure creator");
+                    registrations.add("packet handler");
+                } else if (PacketHandler.class.isAssignableFrom(type)) {
+                    systems.game().registerPacketHandler(type.getSimpleName(), type.asSubclass(PacketHandler.class));
+                    registrations.add("packet handler");
+                }
+                if (PacketRoutingPredicate.class.isAssignableFrom(type)) {
+                    systems.game().registerPacketRoutingPredicate(type.getSimpleName(),
+                            type.asSubclass(PacketRoutingPredicate.class));
+                    registrations.add("packet routing predicate");
+                }
+                if (RoutingTargetSelector.class.isAssignableFrom(type)) {
+                    systems.game().registerRoutingTargetSelector(type.getSimpleName(),
+                            type.asSubclass(RoutingTargetSelector.class));
+                    registrations.add("routing target selector");
+                }
+                if (!registrations.isEmpty())
+                    messages.add("Auto-registered " + type.getSimpleName() + " as " + String.join(", ", registrations) + ".");
+            } catch (RuntimeException e) {
+                log.warn("Could not auto-register editor class {}", type.getName(), e);
+                messages.add("Could not auto-register " + type.getSimpleName() + ": " + e.getMessage());
+            }
+        }
+        return messages;
     }
 
     private void invalidateSuggestions() {
