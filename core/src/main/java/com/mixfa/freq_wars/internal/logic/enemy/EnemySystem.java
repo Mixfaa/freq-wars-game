@@ -14,7 +14,7 @@ import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
 import com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
 

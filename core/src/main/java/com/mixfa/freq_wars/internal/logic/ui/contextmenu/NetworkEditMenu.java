@@ -12,7 +12,7 @@ import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;

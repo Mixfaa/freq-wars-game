@@ -9,7 +9,7 @@ import com.mixfa.freq_wars.internal.logic.moving.MovingSystem;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 
 import java.util.Arrays;

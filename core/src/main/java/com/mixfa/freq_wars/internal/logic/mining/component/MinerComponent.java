@@ -4,14 +4,14 @@ import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.carrotsearch.hppc.ObjectLongHashMap;
-import com.mixfa.freq_wars.internal.logic.structure.District;
-import com.mixfa.freq_wars.internal.logic.structure.component.OutpostComponent;
+import com.mixfa.freq_wars.internal.logic.map.District;
+import com.mixfa.freq_wars.internal.logic.map.component.OutpostComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.badlogic.ashley.core.ComponentMapper;
 import com.mixfa.freq_wars.api.enumeration.MinerLevel;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.time.TickClock;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 
 import java.util.ArrayList;
 import java.util.Collection;

@@ -11,7 +11,7 @@ import com.mixfa.freq_wars.internal.logic.industry.PowerComponent;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
-import com.mixfa.freq_wars.internal.logic.structure.component.OutpostComponent;
+import com.mixfa.freq_wars.internal.logic.map.component.OutpostComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.badlogic.ashley.systems.IteratingSystem;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;

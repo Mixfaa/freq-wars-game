@@ -16,16 +16,14 @@ import com.mixfa.freq_wars.api.network.PacketHandler;
 import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.network.StructureControl;
-import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
 import com.mixfa.freq_wars.internal.logic.core.StructureFactory;
 import com.mixfa.freq_wars.internal.logic.core.function.CoordsFunctions;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
-import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.events.NotificationSink;
 import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions;
-import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.NetworkRouterImpl;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
@@ -245,11 +243,6 @@ public class GameImpl implements Game {
     @Override
     public void addNotification(String title, String message, NotificationType type, List<RecoverableAction> actions) {
         notifications.add(title, message, type, actions);
-    }
-
-    @Override
-    public <T> PortObjectMap<T> createPortObjectMap(int structId) {
-        return networkModel.createPortObjectMap(structId);
     }
 
     @Override

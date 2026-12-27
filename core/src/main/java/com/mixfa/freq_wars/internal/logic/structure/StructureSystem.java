@@ -1,4 +1,4 @@
-package com.mixfa.freq_wars.internal.logic.inventory;
+package com.mixfa.freq_wars.internal.logic.structure;
 
 import com.mixfa.freq_wars.internal.logic.events.LogComponent;
 import com.badlogic.ashley.core.Entity;
@@ -15,8 +15,8 @@ import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;

@@ -10,7 +10,7 @@ public final class CyberTheme {
 
     public static void apply() {
         var style = ImGui.getStyle();
-        style.setFramePadding(9, 6);
+        style.setFramePadding(6, 4);
         style.setFrameRounding(2);
         style.setGrabRounding(1);
         style.setScrollbarRounding(1);
@@ -22,25 +22,26 @@ public final class CyberTheme {
         style.setPopupBorderSize(1);
         style.setSeparatorTextBorderSize(1);
 
-        color(style, 0xF1FAFF, Text);
-        color(style, 0xA4BBD0, TextDisabled);
-        color(style, 0x060B15, WindowBg, ScrollbarBg, DockingEmptyBg);
-        color(style, 0x0B1425, PopupBg, MenuBarBg, TitleBg, TitleBgCollapsed, TabDimmed);
-        color(style, 0x102339, FrameBg, Tab, TableHeaderBg);
-        color(style, 0x10394D, TitleBgActive, TabDimmedSelected);
-        color(style, 0x467C94, Border, Separator, TableBorderStrong, ScrollbarGrab, ResizeGrip, TreeLines);
-        color(style, 0x213C52, TableBorderLight);
-        style.setColor(TableRowBgAlt, 65, 189, 255, 18);
+        color(style, 0xFFFFFF, Text);
+        color(style, 0xA0A0A0, TextDisabled);
+        color(style, 0x000000, WindowBg, ScrollbarBg, DockingEmptyBg);
+        color(style, 0x000000, PopupBg, MenuBarBg, TitleBg, TitleBgActive, TitleBgCollapsed,
+                TabDimmed, TabDimmedSelected);
+        color(style, 0x050505, FrameBg, Tab, TableHeaderBg);
+        color(style, 0x00C8E8, Border, Separator, TableBorderStrong, ScrollbarGrab, ResizeGrip, TreeLines);
+        color(style, 0x006274, TableBorderLight);
+        style.setColor(TableRowBgAlt, 8, 24, 30, 255);
 
-        // Keep fills dark enough for white labels, including progress bar overlays.
-        color(style, 0x15374F, Button);
-        color(style, 0x005C68, Header, TabSelected, PlotHistogram);
-        color(style, 0x174E72, FrameBgHovered, ButtonHovered, HeaderHovered, TabHovered);
-        color(style, 0x593989, FrameBgActive, ButtonActive, HeaderActive, TextSelectedBg);
-        color(style, 0x41F5EB, CheckMark, InputTextCursor, TextLink, NavCursor, PlotLines,
+        // Keep the surfaces black and reserve the cyan for edges and focus states.
+        color(style, 0x080808, Button);
+        color(style, 0x101010, Header, TabSelected, PlotHistogram);
+        color(style, 0x151515, FrameBgHovered, ButtonHovered, HeaderHovered, TabHovered);
+        color(style, 0x242424, FrameBgActive, ButtonActive, HeaderActive);
+        color(style, 0x00566A, TextSelectedBg);
+        color(style, 0x00D7F5, CheckMark, InputTextCursor, TextLink, NavCursor, PlotLines,
                 SliderGrab, ScrollbarGrabHovered, SeparatorHovered, ResizeGripHovered,
                 TabSelectedOverline, NavWindowingHighlight);
-        color(style, 0xFF73DB, SliderGrabActive, ScrollbarGrabActive, SeparatorActive,
+        color(style, 0xFFFFFF, SliderGrabActive, ScrollbarGrabActive, SeparatorActive,
                 ResizeGripActive, PlotLinesHovered, PlotHistogramHovered, DragDropTarget, UnsavedMarker);
         style.setColor(ModalWindowDimBg, 1, 4, 12, 192);
         style.setColor(NavWindowingDimBg, 1, 4, 12, 155);

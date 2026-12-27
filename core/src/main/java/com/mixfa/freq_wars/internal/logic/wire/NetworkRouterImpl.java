@@ -18,17 +18,23 @@ import java.util.stream.StreamSupport;
 
 public class NetworkRouterImpl extends EntitySystem implements NetworkRouter, EntityListener {
     private final NetworkNodeGraph nodeGraph = new NetworkNodeGraph();
+    private final GameEvents gameEvents;
     private final NetworkModel networkModel;
+    private GameEvents.Subscription connectedSubscription;
+    private GameEvents.Subscription disconnectedSubscription;
+    private GameEvents.Subscription removedSubscription;
 
     public NetworkRouterImpl(GameEvents gameEvents, NetworkModel networkModel) {
+        this.gameEvents = gameEvents;
         this.networkModel = networkModel;
-        gameEvents.subscribe(GameEvent.StructureConnected.class, this::onStructureConnected);
-        gameEvents.subscribe(GameEvent.StructureDisconnected.class, this::onStructureDisconnected);
-        gameEvents.subscribe(GameEvent.StructureRemoved.class, this::onStructureRemoved);
     }
 
     @Override
     public void addedToEngine(Engine engine) {
+        super.addedToEngine(engine);
+        connectedSubscription = gameEvents.subscribe(GameEvent.StructureConnected.class, this::onStructureConnected);
+        disconnectedSubscription = gameEvents.subscribe(GameEvent.StructureDisconnected.class, this::onStructureDisconnected);
+        removedSubscription = gameEvents.subscribe(GameEvent.StructureRemoved.class, this::onStructureRemoved);
         nodeGraph.clear();
         var structures = Family.all(StructureComponent.class).get();
         engine.addEntityListener(structures, this);
@@ -38,6 +44,23 @@ public class NetworkRouterImpl extends EntitySystem implements NetworkRouter, En
     @Override
     public void removedFromEngine(Engine engine) {
         engine.removeEntityListener(this);
+        closeSubscriptions();
+        super.removedFromEngine(engine);
+    }
+
+    private void closeSubscriptions() {
+        if (connectedSubscription != null) {
+            connectedSubscription.close();
+            connectedSubscription = null;
+        }
+        if (disconnectedSubscription != null) {
+            disconnectedSubscription.close();
+            disconnectedSubscription = null;
+        }
+        if (removedSubscription != null) {
+            removedSubscription.close();
+            removedSubscription = null;
+        }
     }
 
     @Override

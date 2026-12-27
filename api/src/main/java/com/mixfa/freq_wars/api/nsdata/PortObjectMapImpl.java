@@ -1,11 +1,8 @@
-package com.mixfa.freq_wars.internal.logic.core.shared;
+package com.mixfa.freq_wars.api.nsdata;
 
 import com.carrotsearch.hppc.IntObjectHashMap;
 import com.carrotsearch.hppc.cursors.IntObjectCursor;
 import com.mixfa.freq_wars.api.utils.Utils;
-import com.mixfa.freq_wars.api.nsdata.ConnectionsDependent;
-import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Iterator;
 
@@ -32,7 +29,6 @@ public class PortObjectMapImpl<T> implements PortObjectMap<T>, Iterable<IntObjec
         map.put(structId, value);
     }
 
-    @NotNull
     @Override
     public Iterator<IntObjectCursor<T>> iterator() {
         return map.iterator();

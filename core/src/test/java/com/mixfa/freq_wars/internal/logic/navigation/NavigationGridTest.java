@@ -1,6 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.navigation;
 
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

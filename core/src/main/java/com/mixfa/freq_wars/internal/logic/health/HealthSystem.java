@@ -6,7 +6,7 @@ import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.mixfa.freq_wars.internal.logic.health.component.*;

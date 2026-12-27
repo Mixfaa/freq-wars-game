@@ -4,7 +4,7 @@ import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.api.control.Ports;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.utils.IterableMapper;
 import lombok.Getter;

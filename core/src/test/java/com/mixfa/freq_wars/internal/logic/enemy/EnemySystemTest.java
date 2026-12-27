@@ -14,9 +14,9 @@ import com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

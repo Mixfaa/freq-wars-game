@@ -1,18 +1,17 @@
-package com.mixfa.freq_wars.internal.logic.structure;
+package com.mixfa.freq_wars.internal.logic.map;
 
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
-
 import com.badlogic.ashley.core.*;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
+import com.mixfa.freq_wars.internal.logic.map.component.WorldGenerator;
+import com.mixfa.freq_wars.internal.logic.map.component.WorldMapComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapComponent;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
 import lombok.Getter;

@@ -1,4 +1,4 @@
-package com.mixfa.freq_wars.internal.logic.structure.component;
+package com.mixfa.freq_wars.internal.logic.map.component;
 
 import com.badlogic.ashley.core.Component;
 import com.badlogic.ashley.core.Engine;
@@ -6,7 +6,8 @@ import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
-import com.mixfa.freq_wars.internal.logic.structure.District;
+import com.mixfa.freq_wars.internal.logic.map.District;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 public final class OutpostComponent implements Component {

@@ -9,8 +9,7 @@ import com.mixfa.freq_wars.api.model.RoutingData;
 import com.mixfa.freq_wars.api.utils.Splitter;
 import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
-import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
@@ -21,7 +20,7 @@ import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.internal.logic.code_execution.HotSwapExecutionControl;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceTokenImpl;
 import com.mixfa.freq_wars.internal.logic.serialization.serializer.TokenSerializer;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import jdk.jshell.Snippet;
 
 import org.junit.jupiter.api.Test;

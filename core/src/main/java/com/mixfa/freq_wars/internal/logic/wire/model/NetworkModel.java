@@ -7,31 +7,26 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.mixfa.freq_wars.api.GameException;
-import com.mixfa.freq_wars.api.core.Structure;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.RoutedResourceToken;
 import com.mixfa.freq_wars.api.nsdata.ConnectionsDependent;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
-import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
-import com.mixfa.freq_wars.internal.logic.core.shared.PortObjectMapImpl;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
-import com.mixfa.freq_wars.internal.logic.spatial.SpatialIndex;
-import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.utils.IterableMapper;
 import com.mixfa.freq_wars.internal.utils.Utils;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 
 @Getter
 public final class NetworkModel extends LogicIteratingSystem implements EntityListener {
@@ -43,14 +38,14 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
 
     private final TokenTable tokens;
     private final GameEvents events;
+    @Getter(AccessLevel.NONE)
+    private GameEvents.Subscription structureBuiltSubscription;
 
     public NetworkModel(TokenTable tokens, GameEvents events, MapSystem mapSystem) {
         super(structureComponentFamily);
         this.tokens = tokens;
         this.events = events;
         this.mapSystem = mapSystem;
-
-        events.subscribe(GameEvent.StructureBuilt.class, this::onStructureBuilt);
     }
 
 
@@ -59,6 +54,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
         var structControl = StructureComponent.mapper.get(builtStruct).structControl;
         var structuresAround = mapSystem.findStructuresAround(event.x(), event.y(), 1, false, StructureComponent.mapper::has);
         for (Entity structureEntity : structuresAround) {
+            if (structureEntity == event.entity()) continue;
             var aroundStructControl = StructureComponent.mapper.get(structureEntity).structControl;
             connectNodes(structControl, aroundStructControl);
         }
@@ -66,9 +62,20 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
 
     @Override
     public void addedToEngine(Engine engine) {
+        structureBuiltSubscription = events.subscribe(GameEvent.StructureBuilt.class, this::onStructureBuilt);
         engine.addEntityListener(structureComponentFamily, this);
         super.addedToEngine(engine);
         reindexNodes();
+    }
+
+    @Override
+    public void removedFromEngine(Engine engine) {
+        engine.removeEntityListener(this);
+        if (structureBuiltSubscription != null) {
+            structureBuiltSubscription.close();
+            structureBuiltSubscription = null;
+        }
+        super.removedFromEngine(engine);
     }
 
     public StructureControlImpl node(int id) {
@@ -157,7 +164,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     }
 
     public static void connectNodes(StructureControlImpl node1, StructureControlImpl node2) {
-        if (node1.entity == node2.entity) throw new GameException("Select two different structures");
+        if (node1.entity == node2.entity) throw new GameException("Select two different entities");
         if (!node1.ports().hasFreePorts() || !node2.ports().hasFreePorts())
             throw new GameException("No free ports");
         if (node1.ports().contains(node2) || node2.ports().contains(node1))
@@ -188,10 +195,6 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
         updateConnections(node2);
         updateConnections(node1);
         node1.networkModel().events.publish(new GameEvent.StructureDisconnected(node1.id(), node2.id()));
-    }
-
-    public <T> PortObjectMap<T> createPortObjectMap(int structId) {
-        return new PortObjectMapImpl<>();
     }
 
     @Override

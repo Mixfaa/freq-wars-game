@@ -1,6 +1,8 @@
 package com.mixfa.freq_wars.internal.logic.serialization;
 
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
+import com.mixfa.freq_wars.internal.logic.map.District;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.component.TextureComponent;
 import com.mixfa.freq_wars.internal.logic.industry.ProductionStats;
 
@@ -20,7 +22,7 @@ import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.project.AscensionSystem;
 import com.mixfa.freq_wars.internal.logic.project.AscensionSystem.Phase;
-import com.mixfa.freq_wars.internal.logic.structure.District;
+import com.mixfa.freq_wars.internal.logic.structure.*;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.util.MapReferenceResolver;
 import com.mixfa.freq_wars.api.control.radar.RadarEvent;
@@ -37,14 +39,12 @@ import com.mixfa.freq_wars.internal.logic.core.*;
 import com.mixfa.freq_wars.internal.logic.core.impl.GameImpl;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.internal.logic.group.NameGenerator;
-import com.mixfa.freq_wars.internal.logic.inventory.*;
 import com.mixfa.freq_wars.internal.logic.jammer.component.JammerComponent;
 import com.mixfa.freq_wars.internal.logic.mining.MiningSystem;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;

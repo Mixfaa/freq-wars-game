@@ -3,7 +3,7 @@ package com.mixfa.freq_wars.internal.logic.core;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
 import com.mixfa.freq_wars.internal.logic.radar.component.RadarComponent;

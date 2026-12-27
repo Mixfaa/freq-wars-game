@@ -9,7 +9,7 @@ import com.mixfa.freq_wars.internal.logic.moving.component.VelocityComponent;
 import com.mixfa.freq_wars.internal.logic.navigation.NavigationGrid;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.spatial.WorldSpatialIndex;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.utils.Utils;
 
 import static com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent.State.*;

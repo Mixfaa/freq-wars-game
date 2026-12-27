@@ -7,7 +7,7 @@ import com.esotericsoftware.kryo.io.Output;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.time.TickClock;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
 import lombok.RequiredArgsConstructor;

@@ -2,7 +2,7 @@ package com.mixfa.freq_wars.internal.logic.rendering;
 
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;

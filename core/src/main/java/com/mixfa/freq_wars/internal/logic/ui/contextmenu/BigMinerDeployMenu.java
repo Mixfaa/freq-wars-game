@@ -7,7 +7,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector3;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions.Option;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;

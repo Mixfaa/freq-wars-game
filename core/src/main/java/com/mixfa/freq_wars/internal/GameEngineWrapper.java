@@ -10,8 +10,8 @@ import com.mixfa.freq_wars.internal.logic.code_execution.CodeLoadingSystem;
 import com.mixfa.freq_wars.internal.logic.control.CameraControl;
 import com.mixfa.freq_wars.internal.logic.core.impl.WebSocketLoggerImpl;
 import com.mixfa.freq_wars.internal.logic.ui.*;
-import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.player.MovementKeys;
 import com.mixfa.freq_wars.internal.logic.player.PlayerSystem;
 import com.mixfa.freq_wars.internal.logic.ui.window.SettingsWindowManager;
@@ -20,7 +20,7 @@ import com.mixfa.freq_wars.internal.logic.rendering.AtlasManagerSystem;
 import com.mixfa.freq_wars.internal.logic.rendering.GameRenderer;
 import com.mixfa.freq_wars.internal.logic.resource.ResourceProcessingSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import lombok.Getter;
@@ -80,7 +80,7 @@ public class GameEngineWrapper {
         var ui = new UIRenderingSystem(pauseState, sc);
 
         Gdx.input.setInputProcessor(new CameraControl(camera, ui));
-        renderer = new GameRenderer(engine, camera, mapSystem, ui);
+        renderer = new GameRenderer(engine, camera, mapSystem, ui, simulation.events);
         loop = new GameLoop(engine, renderer::render, webSocketLogger::logException);
 
         codeExecutionSystem.initVariables();
@@ -118,6 +118,7 @@ public class GameEngineWrapper {
     public void dispose() {
         codeLoadingSystem.dispose();
         codeExecutionSystem.dispose();
+        notifications.unbind();
         if (simulation != null) simulation.close();
         renderer.dispose();
         engine.getSystem(AtlasManagerSystem.class).getAtlas().dispose();

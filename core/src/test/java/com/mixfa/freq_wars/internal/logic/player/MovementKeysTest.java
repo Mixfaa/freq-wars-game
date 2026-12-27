@@ -8,7 +8,7 @@ import com.mixfa.freq_wars.internal.logic.core.Simulation;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import org.junit.jupiter.api.Test;
 
@@ -56,8 +56,8 @@ class MovementKeysTest {
         var system = new PlayerSystem(new EntityFactory(), new StructureSystem(null, null, events), events);
         engine.addSystem(system);
         system.initialize(0);
-        var attacks = new ArrayList<GameEvent.Attack>();
-        events.subscribe(GameEvent.Attack.class, attacks::add);
+        var attacks = new ArrayList<GameEvent.AttackRequest>();
+        events.subscribe(GameEvent.AttackRequest.class, attacks::add);
         var pressed = new HashSet<Integer>();
         var keys = new MovementKeys(_ -> false, pressed::contains);
 

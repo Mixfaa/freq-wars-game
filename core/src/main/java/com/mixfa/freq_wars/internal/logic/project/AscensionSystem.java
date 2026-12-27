@@ -7,10 +7,10 @@ import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.internal.logic.core.LogicEntitySystem;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
-import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
-import com.mixfa.freq_wars.internal.logic.structure.District;
-import com.mixfa.freq_wars.internal.logic.structure.component.OutpostComponent;
+import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.map.District;
+import com.mixfa.freq_wars.internal.logic.map.component.OutpostComponent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import lombok.RequiredArgsConstructor;
 

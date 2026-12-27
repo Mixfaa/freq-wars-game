@@ -3,11 +3,11 @@ package com.mixfa.freq_wars.internal.logic.ui;
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
-import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.objectives.Objective;
 import com.mixfa.freq_wars.internal.logic.objectives.ObjectiveWorld;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.*;
 import imgui.ImGui;
 

@@ -1,8 +1,8 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.badlogic.ashley.core.Entity;
-import com.mixfa.freq_wars.internal.logic.structure.District;
-import com.mixfa.freq_wars.internal.logic.structure.component.OutpostComponent;
+import com.mixfa.freq_wars.internal.logic.map.District;
+import com.mixfa.freq_wars.internal.logic.map.component.OutpostComponent;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
 import com.badlogic.gdx.Gdx;
@@ -13,7 +13,7 @@ import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
 import com.mixfa.freq_wars.internal.logic.navigation.NavigationGrid;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 

@@ -1,5 +1,6 @@
-package com.mixfa.freq_wars.internal.logic.structure.component;
+package com.mixfa.freq_wars.internal.logic.map.component;
 
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.navigation.NavigationGrid;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
 import lombok.NonNull;

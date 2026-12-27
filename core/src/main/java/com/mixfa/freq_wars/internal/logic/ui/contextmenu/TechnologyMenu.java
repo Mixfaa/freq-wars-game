@@ -4,11 +4,10 @@ import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
 import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.Technology;
 import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 

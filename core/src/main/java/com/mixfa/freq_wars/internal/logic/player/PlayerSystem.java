@@ -9,7 +9,7 @@ import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.moving.component.VelocityComponent;
 import com.mixfa.freq_wars.internal.logic.player.component.PlayerComponent;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
@@ -138,7 +138,7 @@ public final class PlayerSystem extends EntitySystem implements InitializableSys
         dash = false;
         while (pendingAttacks > 0) {
             pendingAttacks--;
-            events.publish(new GameEvent.Attack(currentTick));
+            events.publish(new GameEvent.AttackRequest(currentTick));
         }
     }
 

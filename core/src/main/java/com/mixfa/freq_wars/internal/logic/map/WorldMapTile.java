@@ -1,4 +1,4 @@
-package com.mixfa.freq_wars.internal.logic.structure.component;
+package com.mixfa.freq_wars.internal.logic.map;
 
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.graphics.Color;

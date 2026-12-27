@@ -4,7 +4,7 @@ import com.mixfa.freq_wars.api.enumeration.ResourceConversion;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.Technology;
 import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import java.util.Map;
 import imgui.ImGui;
 import imgui.type.ImInt;

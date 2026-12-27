@@ -1,4 +1,4 @@
-package com.mixfa.freq_wars.internal.logic.inventory;
+package com.mixfa.freq_wars.internal.logic.structure;
 
 import com.badlogic.ashley.core.Component;
 import com.mixfa.freq_wars.api.core.GameConstants;

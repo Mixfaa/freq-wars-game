@@ -1,12 +1,11 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
-import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
 
 
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 
 public final class StructureIcons {

@@ -7,7 +7,7 @@ import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.time.TickClock;
 import com.mixfa.freq_wars.internal.utils.Utils;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 
 import java.util.HashMap;
 import java.util.Map;

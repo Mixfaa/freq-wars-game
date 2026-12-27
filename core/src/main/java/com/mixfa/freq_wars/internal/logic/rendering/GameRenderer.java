@@ -5,7 +5,8 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.Disposable;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.ui.UIRenderingSystem;
 
 public final class GameRenderer implements Disposable {
@@ -14,14 +15,17 @@ public final class GameRenderer implements Disposable {
     private final OrthographicCamera camera;
     private final MapRenderer map;
     private final EntityRenderingSystem sprites;
+    private final FloatingCombatText combatText;
     private final RadiusRenderer radii;
     private final UIRenderingSystem ui;
 
-    public GameRenderer(Engine engine, OrthographicCamera camera, MapSystem map, UIRenderingSystem ui) {
+    public GameRenderer(Engine engine, OrthographicCamera camera, MapSystem map, UIRenderingSystem ui,
+                        GameEvents events) {
         this.camera = camera;
         this.ui = ui;
         this.map = new MapRenderer(map, camera, batch, engine.getSystem(AtlasManagerSystem.class));
         sprites = new EntityRenderingSystem(engine, camera, batch);
+        combatText = new FloatingCombatText(events);
         radii = new RadiusRenderer(engine, camera, shapes);
     }
 
@@ -29,6 +33,7 @@ public final class GameRenderer implements Disposable {
         camera.update();
         map.render();
         sprites.render();
+        combatText.render(batch, camera);
         radii.render(ui.selectionTileX(), ui.selectionTileY(), ui.showRanges());
         ui.render();
     }
@@ -40,6 +45,7 @@ public final class GameRenderer implements Disposable {
     @Override
     public void dispose() {
         ui.dispose();
+        combatText.dispose();
         batch.dispose();
         shapes.dispose();
     }

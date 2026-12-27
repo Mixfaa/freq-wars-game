@@ -1,4 +1,4 @@
-package com.mixfa.freq_wars.internal.logic.structure;
+package com.mixfa.freq_wars.internal.logic.map;
 
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;

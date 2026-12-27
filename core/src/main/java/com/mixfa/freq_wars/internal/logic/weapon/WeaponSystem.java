@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.weapon;
 
+import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.EntitySystem;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
@@ -18,17 +19,31 @@ public class WeaponSystem extends EntitySystem {
     private final PlayerSystem playerSystem;
     private final SpatialQuery spatialQuery = new SpatialQuery();
     private final WorldSpatialIndex spatial;
+    private GameEvents.Subscription attackSubscription;
 
     public WeaponSystem(GameEvents events, PlayerSystem playerSystem, WorldSpatialIndex spatial) {
         setProcessing(false);
         this.events = events;
         this.playerSystem = playerSystem;
         this.spatial = spatial;
-
-        events.subscribe(GameEvent.Attack.class, this::onAttack);
     }
 
-    private void onAttack(GameEvent.Attack attack) {
+    @Override
+    public void addedToEngine(Engine engine) {
+        super.addedToEngine(engine);
+        attackSubscription = events.subscribe(GameEvent.AttackRequest.class, this::onAttack);
+    }
+
+    @Override
+    public void removedFromEngine(Engine engine) {
+        if (attackSubscription != null) {
+            attackSubscription.close();
+            attackSubscription = null;
+        }
+        super.removedFromEngine(engine);
+    }
+
+    private void onAttack(GameEvent.AttackRequest attack) {
         var player = playerSystem.getPlayer();
         var posCmp = PositionComponent.mapper.get(player);
         var weaponCmp = WeaponComponent.mapper.get(player);
@@ -44,7 +59,16 @@ public class WeaponSystem extends EntitySystem {
             var distance = Utils.distance(posCmp, enemyPosCmp);
 
             if (distance > weaponCmp.weapon.weaponStat.range()) continue;
+            float healthBefore = healthCmp.health;
+            if (healthBefore <= 0) continue;
+            float damage = Math.min(healthBefore, weaponCmp.weapon.weaponStat.damage());
             healthCmp.receiveDamage(weaponCmp.weapon.weaponStat.damage());
+            events.publish(new GameEvent.WeaponHit(
+                enemyPosCmp.x,
+                enemyPosCmp.y + enemyPosCmp.height / 2 + 7,
+                damage,
+                healthCmp.health <= 0
+            ));
         }
 
         weaponCmp.lastAttackTick = attack.tick();

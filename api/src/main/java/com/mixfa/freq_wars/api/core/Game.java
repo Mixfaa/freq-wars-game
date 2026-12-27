@@ -144,8 +144,6 @@ public interface Game {
         addNotification(title, message, type);
     }
 
-    <T> PortObjectMap<T> createPortObjectMap(int structId);
-
     NetworkRouter networkRouter();
 
     Iterable<? extends StructureControl> allStructures();

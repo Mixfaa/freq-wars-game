@@ -18,27 +18,37 @@ import java.util.List;
 import java.util.Map;
 
 public class NotificationDisplay implements NotificationSink {
+    private List<GameEvents.Subscription> eventSubscriptions = List.of();
+
     public void bind(GameEvents events) {
-        events.subscribe(GameEvent.Burned.class, e -> add("Resource burned",
-            e.resource() + "   " + e.amount(), NotificationType.BAD));
-        events.subscribe(GameEvent.Researched.class, e -> add("Research complete",
-            e.topic().title + " / " + e.topic().unlocks, NotificationType.GOOD));
-        events.subscribe(GameEvent.ProjectAdvanced.class, e -> {
-            if (e.phase() == Phase.COMPLETE)
-                add("Victory", "Ascension complete. Your network is free. Keep building!", NotificationType.GOOD);
-            else add("Project Ascension", e.phase().title, NotificationType.GOOD);
-        });
-        events.subscribe(GameEvent.UploadInterrupted.class, e -> add("Upload interrupted",
-            e.reason() + ". Relaunch from Project Ascension.", NotificationType.BAD));
-        events.subscribe(GameEvent.ExceptionOccurred.class, e -> {
-            add("Exception occurred!", e.ex().getMessage(), NotificationType.BAD);
+        unbind();
+        eventSubscriptions = List.of(
+            events.subscribe(GameEvent.Burned.class, e -> add("Resource burned",
+                e.resource() + "   " + e.amount(), NotificationType.BAD)),
+            events.subscribe(GameEvent.Researched.class, e -> add("Research complete",
+                e.topic().title + " / " + e.topic().unlocks, NotificationType.GOOD)),
+            events.subscribe(GameEvent.ProjectAdvanced.class, e -> {
+                if (e.phase() == Phase.COMPLETE)
+                    add("Victory", "Ascension complete. Your network is free. Keep building!", NotificationType.GOOD);
+                else add("Project Ascension", e.phase().title, NotificationType.GOOD);
+            }),
+            events.subscribe(GameEvent.UploadInterrupted.class, e -> add("Upload interrupted",
+                e.reason() + ". Relaunch from Project Ascension.", NotificationType.BAD)),
+            events.subscribe(GameEvent.ExceptionOccurred.class, e -> {
+                add("Exception occurred!", e.ex().getMessage(), NotificationType.BAD);
 
-            if (e.entity().isEmpty()) return;
-            var logCmp = LogComponent.mapper.get(e.entity().get());
-            if (logCmp == null)  return;
+                if (e.entity().isEmpty()) return;
+                var logCmp = LogComponent.mapper.get(e.entity().get());
+                if (logCmp == null) return;
 
-            logCmp.add(e);
-        });
+                logCmp.add(e);
+            })
+        );
+    }
+
+    public void unbind() {
+        eventSubscriptions.forEach(GameEvents.Subscription::close);
+        eventSubscriptions = List.of();
     }
 
     public static final float DEFAULT_TIME = 3.5f;

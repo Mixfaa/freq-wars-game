@@ -4,10 +4,10 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
-import com.mixfa.freq_wars.internal.logic.structure.District;
-import com.mixfa.freq_wars.internal.logic.structure.component.OutpostComponent;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.District;
+import com.mixfa.freq_wars.internal.logic.map.component.OutpostComponent;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 
 import java.util.EnumMap;
 

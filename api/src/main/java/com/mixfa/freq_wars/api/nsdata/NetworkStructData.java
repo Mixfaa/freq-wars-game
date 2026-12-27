@@ -14,10 +14,7 @@ import lombok.Setter;
 import lombok.ToString;
 import org.apache.commons.lang3.function.TriFunction;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public interface NetworkStructData {
     String name();
@@ -71,6 +68,11 @@ public interface NetworkStructData {
     final class NumberData extends NetworkStructDataImpl implements NetworkStructData, Copyable<NumberData> {
         private Number value = 0;
 
+        public NumberData(String name, String tag, Number value) {
+            super(name, tag);
+            this.value = value;
+        }
+
         public NumberData(String name) {
             super(name);
         }
@@ -84,6 +86,7 @@ public interface NetworkStructData {
             dst.value = value;
             dst.setTag(tag());
         }
+
     }
 
     @Getter
@@ -91,6 +94,11 @@ public interface NetworkStructData {
     @ToString
     class BooleanData extends NetworkStructDataImpl implements NetworkStructData, Copyable<BooleanData> {
         public boolean value;
+
+        public BooleanData(String name, String tag, boolean value) {
+            super(name, tag);
+            this.value = value;
+        }
 
         public BooleanData(String name) {
             super(name);
@@ -110,6 +118,7 @@ public interface NetworkStructData {
             dst.value = value;
             dst.setTag(tag());
         }
+
     }
 
     @Getter
@@ -126,11 +135,17 @@ public interface NetworkStructData {
             super(name, tag);
         }
 
+        public StringData(String name, String tag, String value) {
+            super(name, tag);
+            this.value = value;
+        }
+
         @Override
         public void copyTo(StringData dst) {
             dst.value = value;
             dst.setTag(tag());
         }
+
     }
 
     @Getter
@@ -149,7 +164,7 @@ public interface NetworkStructData {
 
         public ResourceData(String name, String tag, Set<ResourceType> resourceTypes) {
             super(name, tag);
-            this.resourceTypes = resourceTypes;
+            this.resourceTypes = Set.copyOf(resourceTypes);
         }
 
         public ResourceData(String name, Set<ResourceType> resourceTypes) {
@@ -164,6 +179,7 @@ public interface NetworkStructData {
             dst.resourceTypes.addAll(resourceTypes);
             dst.setTag(tag());
         }
+
     }
 
     @Getter
@@ -179,6 +195,12 @@ public interface NetworkStructData {
 
         public ConnectionSelectData(String name, String tag) {
             super(name, tag);
+        }
+
+        public ConnectionSelectData(String name, String tag, boolean isInverted, IntHashSet selectedConnections) {
+            super(name, tag);
+            this.isInverted = isInverted;
+            this.selectedConnections.addAll(selectedConnections);
         }
 
         public boolean isDisabled(StructureControl structure) {
@@ -197,6 +219,7 @@ public interface NetworkStructData {
             dst.selectedConnections.addAll(selectedConnections);
             dst.setTag(tag());
         }
+
 
         @Override
         public void updateConnections(int[] connections) {
@@ -246,11 +269,19 @@ public interface NetworkStructData {
             this(name, "balancing-data-tag", structId);
         }
 
+        public BalancingData(BalancingData other) {
+            super(other.name(), other.tag());
+            other.table.forEach((type, shares) -> {
+                PortObjectMap<Float> target = this.table.get(type);
+                if (target != null) shares.copyTo(target);
+            });
+        }
+
         public BalancingData(String name, String tag, int structId) {
             super(name, tag);
 
             for (ResourceType type : ResourceType.VALUES)
-                table.put(type, GameCtx.instance().createPortObjectMap(structId));
+                table.put(type, new PortObjectMapImpl<>());
         }
 
         @Override
@@ -279,6 +310,19 @@ public interface NetworkStructData {
             super(name, tag);
         }
 
+        public RoutingData(RoutingData other) {
+            this(other.name(), other.tag());
+
+            var targetSelectors = this.routingSettings.targetSelectors();
+            var predicates =  this.routingSettings.predicates();
+
+            targetSelectors.clear();
+            predicates.clear();
+
+            targetSelectors.addAll(other.routingSettings.targetSelectors());
+            predicates.addAll(other.routingSettings.predicates());
+        }
+
         @Override
         public void copyTo(RoutingData dst) {
             if (dst == this) return;
@@ -293,5 +337,6 @@ public interface NetworkStructData {
             otherPredicates.addAll(routingSettings.predicates());
             targetSelectors.addAll(routingSettings.targetSelectors());
         }
+
     }
 }

@@ -10,10 +10,10 @@ import com.mixfa.freq_wars.internal.logic.industry.PowerComponent;
 import com.mixfa.freq_wars.internal.logic.industry.PowerSystem;
 import com.mixfa.freq_wars.internal.logic.industry.ProductionStats;
 import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
-import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.objectives.ObjectiveWorld;
 import com.mixfa.freq_wars.internal.logic.objectives.Objectives;
-import com.mixfa.freq_wars.internal.logic.structure.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.NetworkRouterImpl;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
@@ -92,12 +92,12 @@ class SimulationTest {
             var swings = new ArrayList<GameEvent.WeaponUsed>();
             simulation.events.subscribe(GameEvent.WeaponUsed.class, swings::add);
             long first = Long.MAX_VALUE - 1;
-            simulation.events.publish(new GameEvent.Attack(first));
-            simulation.events.publish(new GameEvent.Attack(first));
+            simulation.events.publish(new GameEvent.AttackRequest(first));
+            simulation.events.publish(new GameEvent.AttackRequest(first));
             assertEquals(1, swings.size());
-            simulation.events.publish(new GameEvent.Attack(first + TICKS_PER_SECOND - 1));
+            simulation.events.publish(new GameEvent.AttackRequest(first + TICKS_PER_SECOND - 1));
             assertEquals(1, swings.size());
-            simulation.events.publish(new GameEvent.Attack(first + TICKS_PER_SECOND));
+            simulation.events.publish(new GameEvent.AttackRequest(first + TICKS_PER_SECOND));
             assertEquals(2, swings.size());
         }
     }

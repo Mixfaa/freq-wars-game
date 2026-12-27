@@ -1,7 +1,7 @@
 package com.mixfa.freq_wars.internal.logic.navigation;
 
 import com.badlogic.gdx.utils.IntArray;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;

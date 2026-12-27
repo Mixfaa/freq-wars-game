@@ -20,8 +20,9 @@ public sealed interface GameEvent {
     value record Researched(Technology topic) implements GameEvent {}
     value record ProjectAdvanced(Phase phase) implements GameEvent {}
     value record UploadInterrupted(String reason) implements GameEvent {}
-    value record Attack(long tick) implements GameEvent {}
+    value record AttackRequest(long tick) implements GameEvent {}
     value record WeaponUsed(Entity attacker, Weapon weapon) implements GameEvent {}
+    value record WeaponHit(float x, float y, float damage, boolean disabled) implements GameEvent {}
     value record PlayerRespawned(Entity player) implements GameEvent {}
     value record ExceptionOccurred(Throwable ex , Optional<Entity> entity) implements GameEvent {};
 }

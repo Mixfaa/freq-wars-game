@@ -1,4 +1,4 @@
-package com.mixfa.freq_wars.internal.logic.inventory;
+package com.mixfa.freq_wars.internal.logic.structure;
 
 import com.badlogic.ashley.core.Entity;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
@@ -28,10 +28,8 @@ import java.util.*;
 @AllArgsConstructor
 public class StructureControlImpl implements StructureControl {
     public final Entity entity;
-
+    private StructureSettings structureSettings = new StructureSettings();
     private final PortsImpl ports;
-    private PacketHandlerWrapper<?>[] packetHandlers;
-    private final Set<NetworkStructData> data;
 
     private transient final LazyConstant<Map<ResourceType, Long>> resourcesUnmodifiableMap = LazyConstant.of(this::getResourcesUnmodidiableMap);
     @Getter
@@ -44,9 +42,7 @@ public class StructureControlImpl implements StructureControl {
 
     public StructureControlImpl(Entity entity, NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
-        this.data = new LinkedHashSet<>();
         this.ports = new PortsImpl();
-        this.packetHandlers = new PacketHandlerWrapper[0];
         this.structureSystem = structureSystem;
         this.networkModel = networkModel;
 
@@ -57,13 +53,11 @@ public class StructureControlImpl implements StructureControl {
 
     public StructureControlImpl(Entity entity,
                                 PortsImpl ports,
-                                PacketHandlerWrapper[] packetHandlers,
-                                List<NetworkStructData> data,
+                                StructureSettings structureSettings,
                                 NetworkModel networkModel, StructureSystem structureSystem) {
         this.entity = entity;
-        this.data = new LinkedHashSet<>(data);
-        this.packetHandlers = Arrays.copyOf(packetHandlers, packetHandlers.length);
         this.ports = ports;
+        this.structureSettings = structureSettings;
         this.structureSystem = structureSystem;
         this.networkModel = networkModel;
 
@@ -92,24 +86,21 @@ public class StructureControlImpl implements StructureControl {
 
     @Override
     public Set<NetworkStructData> data() {
-        return data;
+        return structureSettings.data();
     }
 
     @Override
     public PacketHandlerWrapper<?>[] packetHandlers() {
-        return packetHandlers;
+        return structureSettings.packetHandlers();
+    }
+
+    public void packetHandlers(PacketHandlerWrapper<?>[] packetHandlers) {
+        structureSettings.packetHandlers(packetHandlers);
     }
 
     @Override
     public <T extends PacketHandler> PacketHandlerWrapper<T> addPacketHandler(T packetHandler) {
-        var wrapper = new PacketHandlerWrapper<>(packetHandler);
-
-        var copy = new PacketHandlerWrapper[packetHandlers.length + 1];
-        System.arraycopy(packetHandlers, 0, copy, 0, packetHandlers.length);
-        copy[packetHandlers.length] = wrapper;
-
-        this.packetHandlers = copy;
-        return wrapper;
+        return structureSettings.addPacketHandler(packetHandler);
     }
 
     @Override

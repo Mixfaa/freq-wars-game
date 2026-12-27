@@ -6,7 +6,7 @@ import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.internal.logic.industry.ProductionStats;
-import com.mixfa.freq_wars.internal.logic.inventory.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import imgui.ImGui;
 import imgui.type.ImInt;
 import org.junit.jupiter.api.Test;

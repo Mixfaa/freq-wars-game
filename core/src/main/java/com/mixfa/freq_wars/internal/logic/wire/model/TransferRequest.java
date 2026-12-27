@@ -1,12 +1,8 @@
 package com.mixfa.freq_wars.internal.logic.wire.model;
 
 import com.badlogic.gdx.utils.Pool.Poolable;
-import com.google.common.graph.Network;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
-import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
-
-import java.awt.event.WindowStateListener;
+import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
 
 public class TransferRequest implements Poolable {
     public StructureControlImpl dst;

@@ -9,8 +9,9 @@ import com.mixfa.freq_wars.api.network.PacketHandlerWrapper;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.impl.PortsImpl;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureControlImpl;
-import com.mixfa.freq_wars.internal.logic.inventory.StructureSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSettings;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.SerializationSupport;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
@@ -38,9 +39,11 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
             output.writeInt(Flags.hasFlag(port.flags, Flags.CLOUD_STORAGE) ? 0 : Flags.extractId(port.flags));
 
         var handlers = object.packetHandlers();
-        output.writeInt(handlers.length);
-        for (PacketHandlerWrapper<?> handler : handlers)
-            kryo.writeClassAndObject(output, handler);
+        output.writeInt(handlers == null ? 0 : handlers.length);
+        if (handlers != null) {
+            for (PacketHandlerWrapper<?> handler : handlers)
+                kryo.writeClassAndObject(output, handler);
+        }
     }
 
     @Override
@@ -55,8 +58,9 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         var structSystem = serializationSupport.getSystem(StructureSystem.class);
 
         var flags = input.readInt();
-        var x = input.readInt();
-        var y = input.readInt();
+        // Keep consuming coordinates from the existing save layout; the control now derives them from its entity.
+        input.readInt();
+        input.readInt();
 
         var data = (Set<NetworkStructData>) kryo.readClassAndObject(input);
 
@@ -75,11 +79,16 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         // Even a repeated reference has a full payload in the save stream.
         if (structureCmp != null) return structureCmp.structControl;
         var ports = new PortsImpl(entities);
+        var settings = new StructureSettings();
+        if (data != null) settings.data().addAll(data);
+        settings.packetHandlers(handlers);
 
-        return new StructureControlImpl(ent,
+        var control = new StructureControlImpl(ent,
                 ports,
-                handlers,
-                data,
-                flags, x, y, networkModel, structSystem);
+                settings,
+                networkModel,
+                structSystem);
+        control.flags(flags);
+        return control;
     }
 }

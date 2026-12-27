@@ -1,11 +1,11 @@
-package com.mixfa.freq_wars.internal.logic.structure;
+package com.mixfa.freq_wars.internal.logic.map.component;
 
 import com.badlogic.gdx.math.Vector2;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.internal.logic.map.District;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.navigation.NavigationGrid;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapComponent;
-import com.mixfa.freq_wars.internal.logic.structure.component.WorldMapTile;
 import com.mixfa.freq_wars.internal.utils.FastNoiseLite;
 
 import java.util.ArrayList;
