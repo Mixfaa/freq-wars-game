@@ -14,6 +14,7 @@ public sealed interface GameEvent {
     value record StructureRemoved(int id, StructureType type) implements GameEvent {}
     value record StructureConnected(int firstId, int secondId) implements GameEvent {}
     value record StructureDisconnected(int firstId, int secondId) implements GameEvent {}
+    value record PacketTransferred(Entity source, Entity destination, Optional<ResourceType> resourceType) implements GameEvent {}
     value record Produced(int id, ResourceType resource, long amount) implements GameEvent {}
     value record Spent(int id, ResourceType resource, long amount) implements GameEvent {}
     value record Burned(ResourceType resource, long amount) implements GameEvent {}

@@ -16,7 +16,7 @@ import java.util.*;
 @Setter
 public class StructureSettings {
     private final Set<NetworkStructData> data = new LinkedHashSet<>();
-    private PacketHandlerWrapper<?>[] packetHandlers;
+    private PacketHandlerWrapper<?>[] packetHandlers = new  PacketHandlerWrapper<?>[0];
     private int flags = 0;
     private boolean isLinked = false;
 

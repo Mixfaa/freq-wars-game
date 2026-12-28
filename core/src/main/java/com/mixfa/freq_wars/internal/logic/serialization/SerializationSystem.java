@@ -52,6 +52,8 @@ public class SerializationSystem extends EntitySystem {
     private static final int INDUSTRY = -4;
     private static final int ASCENSION = -3;
     private static final int SHARED_COMPONENTS = -1;
+    // New saves serialize StructureSettings as ref-aware objects so linked nodes stay linked after load.
+    private static final int SETTINGS_REFERENCE_FORMAT = -5;
     private enum LegacyStock { REMOVED }
     // A positive ID sequence followed the seed in saves before consumables.
     private static final int CONSUMABLE_FORMAT = -2;
@@ -59,6 +61,7 @@ public class SerializationSystem extends EntitySystem {
     private boolean readingCoreStock;
     private final NotificationSink notifications;
     private final Kryo kryo;
+    private final StructureControlSerializer structureControlSerializer;
     private final SerializationSupport pending = new SerializationSupport();
     private final EntityFactory factory;
     private final MapSystem mapSystem;
@@ -122,11 +125,11 @@ public class SerializationSystem extends EntitySystem {
             }
         });
         kryo.addDefaultSerializer(ResourceTokenImpl.class, new TokenSerializer(tokens));
-        var structControlSerializer = new StructureControlSerializer(pending);
+        structureControlSerializer = new StructureControlSerializer(pending);
         kryo.addDefaultSerializer(Entity.class, new EntitySerializer(pending));
         kryo.addDefaultSerializer(TextureComponent.class, new TextureSerializer());
         kryo.addDefaultSerializer(StructureComponent.class, new StructureComponentSerializer());
-        kryo.addDefaultSerializer(StructureControlImpl.class, structControlSerializer);
+        kryo.addDefaultSerializer(StructureControlImpl.class, structureControlSerializer);
         kryo.addDefaultSerializer(ResourceConsumerComponent.class, new ResourceConsumerCompSerializer(pending));
     }
 
@@ -145,7 +148,7 @@ public class SerializationSystem extends EntitySystem {
             SaveFiles.write(Path.of(filepath), stream -> {
                 try (var output = new Output(stream)) {
                     output.writeInt(mapSystem.getWorldMapComponent().seed);
-                    output.writeInt(CONSUMABLE_FORMAT);
+                    output.writeInt(SETTINGS_REFERENCE_FORMAT);
                     output.writeInt(factory.sequence());
 
                     var cloudStorageResources = new HashMap<>(cloudStorageSystem.resourcesUnsafe());
@@ -205,7 +208,9 @@ public class SerializationSystem extends EntitySystem {
         try (var input = new Input(new FileInputStream(filepath))) {
             int seed = input.readInt();
             int header = input.readInt();
-            legacyResources = header != CONSUMABLE_FORMAT;
+            boolean sharedSettingsFormat = header == SETTINGS_REFERENCE_FORMAT;
+            structureControlSerializer.sharedSettingsFormat(sharedSettingsFormat);
+            legacyResources = header != CONSUMABLE_FORMAT && !sharedSettingsFormat;
             int idSequence = legacyResources ? header : input.readInt();
             if (idSequence < 1 || idSequence >= Flags.MAX_ID)
                 throw new IllegalArgumentException("Invalid ID sequence");
@@ -287,6 +292,7 @@ public class SerializationSystem extends EntitySystem {
         } finally {
             readingCoreStock = false;
             pending.clearPendingEntities();
+            structureControlSerializer.sharedSettingsFormat(false);
             kryo.reset();
             kryo.setAutoReset(true);
         }

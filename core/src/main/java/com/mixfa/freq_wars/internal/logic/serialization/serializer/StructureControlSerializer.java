@@ -22,6 +22,11 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class StructureControlSerializer extends Serializer<StructureControlImpl> {
     private final SerializationSupport serializationSupport;
+    private boolean sharedSettingsFormat;
+
+    public void sharedSettingsFormat(boolean sharedSettingsFormat) {
+        this.sharedSettingsFormat = sharedSettingsFormat;
+    }
 
     @Override
     public void write(Kryo kryo, Output output, StructureControlImpl object) {
@@ -30,7 +35,7 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         output.writeInt(object.x());
         output.writeInt(object.y());
 
-        kryo.writeClassAndObject(output, object.data());
+        kryo.writeClassAndObject(output, object.structureSettings());
 
         var ports = object.ports().getPorts();
 
@@ -38,12 +43,6 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         for (Entity port : ports)
             output.writeInt(Flags.hasFlag(port.flags, Flags.CLOUD_STORAGE) ? 0 : Flags.extractId(port.flags));
 
-        var handlers = object.packetHandlers();
-        output.writeInt(handlers == null ? 0 : handlers.length);
-        if (handlers != null) {
-            for (PacketHandlerWrapper<?> handler : handlers)
-                kryo.writeClassAndObject(output, handler);
-        }
     }
 
     @Override
@@ -62,7 +61,15 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         input.readInt();
         input.readInt();
 
-        var data = (Set<NetworkStructData>) kryo.readClassAndObject(input);
+        StructureSettings settings;
+        Set<NetworkStructData> data = null;
+        if (sharedSettingsFormat) {
+            settings = (StructureSettings) kryo.readClassAndObject(input);
+            if (settings == null) throw new IllegalArgumentException("Missing structure settings");
+        } else {
+            data = (Set<NetworkStructData>) kryo.readClassAndObject(input);
+            settings = null;
+        }
 
         var size = input.readInt();
         var entities = new Entity[size];
@@ -71,17 +78,19 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
             entities[i] = serializationSupport.resolvePort(id);
         }
 
-        var handlersSize = input.readInt();
-        var handlers = new PacketHandlerWrapper[handlersSize];
-        for (int i = 0; i < handlers.length; i++)
-            handlers[i] = (PacketHandlerWrapper<?>) kryo.readClassAndObject(input);
+        if (!sharedSettingsFormat) {
+            var handlersSize = input.readInt();
+            var handlers = new PacketHandlerWrapper[handlersSize];
+            for (int i = 0; i < handlers.length; i++)
+                handlers[i] = (PacketHandlerWrapper<?>) kryo.readClassAndObject(input);
 
-        // Even a repeated reference has a full payload in the save stream.
+            settings = new StructureSettings();
+            if (data != null) settings.data().addAll(data);
+            settings.packetHandlers(handlers);
+        }
+
         if (structureCmp != null) return structureCmp.structControl;
         var ports = new PortsImpl(entities);
-        var settings = new StructureSettings();
-        if (data != null) settings.data().addAll(data);
-        settings.packetHandlers(handlers);
 
         var control = new StructureControlImpl(ent,
                 ports,

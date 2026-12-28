@@ -7,7 +7,10 @@ import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
 import com.badlogic.ashley.utils.ImmutableArray;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.utils.Disposable;
 import com.mixfa.freq_wars.internal.logic.animation.AnimationSystem;
 import com.mixfa.freq_wars.internal.logic.animation.AnimationSystem.SwordSwingComponent;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
@@ -22,10 +25,20 @@ import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 
-public class EntityRenderingSystem {
+public class EntityRenderingSystem implements Disposable {
+    private static final float PACKET_PULSE_SECONDS = 0.8f;
+    private static final Color OTHER_PACKET_COLOR = new Color(.96f, .96f, 1f, 1f);
+    private static final Map<ResourceType, Color> RESOURCE_PACKET_COLORS = createResourcePacketColors();
     private final ImmutableArray<Entity> entities;
     private final ImmutableArray<Entity> nodes;
     private final SpriteBatch batch;
@@ -36,8 +49,12 @@ public class EntityRenderingSystem {
     private final EnumMap<StructureType, TextureRegion> sprites = new EnumMap<>(StructureType.class);
     private final TextureRegion pixel;
     private final TextureRegion[] drills = new TextureRegion[AnimationSystem.DRILL_FRAMES];
+    private final Map<DirectedLink, PacketPulse> packetPulses = new HashMap<>();
+    private final GameEvents.Subscription packetTransferSubscription;
+    private float animationTime;
 
-    public EntityRenderingSystem(Engine engine, OrthographicCamera orthographicCamera, SpriteBatch batch) {
+    public EntityRenderingSystem(Engine engine, OrthographicCamera orthographicCamera, SpriteBatch batch,
+                                 GameEvents events) {
         entities = engine.getEntitiesFor(Family.all(PositionComponent.class)
                 .one(StructureComponent.class, EnemyComponent.class, PlayerComponent.class).get());
         nodes = engine.getEntitiesFor(Family.all(StructureComponent.class, PositionComponent.class).get());
@@ -49,9 +66,11 @@ public class EntityRenderingSystem {
         for (int i = 1; i < drills.length; i++) drills[i] = atlas.findRegion("drill" + i);
         this.batch = batch;
         this.camera = orthographicCamera;
+        packetTransferSubscription = events.subscribe(GameEvent.PacketTransferred.class, this::onPacketTransferred);
     }
 
     public void render() {
+        advancePacketPulses();
         batch.setProjectionMatrix(camera.combined);
 
         batch.begin();
@@ -95,8 +114,92 @@ public class EntityRenderingSystem {
                 batch.draw(pixel, x, y - 1, 0, 1, length, 2, 1, 1, angle);
             }
         }
+        drawActivePacketPulses();
         batch.setColor(1, 1, 1, 1);
     }
+
+    private void advancePacketPulses() {
+        float delta = Gdx.graphics == null ? 1f / 60f : Gdx.graphics.getDeltaTime();
+        animationTime += Math.min(Math.max(delta, 0f), 0.1f);
+        packetPulses.entrySet().removeIf(entry ->
+                animationTime - entry.getValue().startedAt() >= PACKET_PULSE_SECONDS);
+    }
+
+    private void onPacketTransferred(GameEvent.PacketTransferred event) {
+        var link = new DirectedLink(event.source(), event.destination());
+        packetPulses.compute(link, (key, pulse) -> {
+            float startedAt = pulse != null && animationTime - pulse.startedAt() < PACKET_PULSE_SECONDS
+                    ? pulse.startedAt() : animationTime;
+            return new PacketPulse(key.source(), key.destination(), event.resourceType(), startedAt);
+        });
+    }
+
+    private void drawActivePacketPulses() {
+        for (var pulse : packetPulses.values()) {
+            var source = PositionComponent.mapper.get(pulse.source());
+            var destination = PositionComponent.mapper.get(pulse.destination());
+            if (source == null || destination == null || areNeighbors(source, destination)) continue;
+
+            float progress = (animationTime - pulse.startedAt()) / PACKET_PULSE_SECONDS;
+            drawPacketPulse(source, destination, progress, pulse.resourceType());
+        }
+    }
+
+    private void drawPacketPulse(PositionComponent source, PositionComponent destination, float progress,
+                                 Optional<ResourceType> resourceType) {
+        if (progress < 0f || progress >= 1f) return;
+
+        float fromX = source.x + (source.width - GameConstants.TILE_WIDTH) / 2;
+        float fromY = source.y + (source.height - GameConstants.TILE_HEIGHT) / 2;
+        float toX = destination.x + (destination.width - GameConstants.TILE_WIDTH) / 2;
+        float toY = destination.y + (destination.height - GameConstants.TILE_HEIGHT) / 2;
+        float x = MathUtils.lerp(fromX, toX, progress);
+        float y = MathUtils.lerp(fromY, toY, progress);
+        float angle = MathUtils.atan2Deg(toY - fromY, toX - fromX);
+        var color = resourceType.map(RESOURCE_PACKET_COLORS::get).orElse(OTHER_PACKET_COLOR);
+        batch.setColor(color.r, color.g, color.b, .35f);
+        batch.draw(pixel, x - 7, y - 3, 7, 3, 14, 6, 1, 1, angle);
+        batch.setColor(color.r, color.g, color.b, .75f);
+        batch.draw(pixel, x - 4, y - 1.5f, 4, 1.5f, 8, 3, 1, 1, angle);
+    }
+
+    private static Map<ResourceType, Color> createResourcePacketColors() {
+        var colors = new EnumMap<ResourceType, Color>(ResourceType.class);
+        colors.put(ResourceType.HARDWARE_SCRAP, new Color(.96f, .30f, .21f, 1f));
+        colors.put(ResourceType.RAW_TRAFFIC, new Color(1f, .55f, .10f, 1f));
+        colors.put(ResourceType.EXECUTABLE_CODE, new Color(1f, .86f, .14f, 1f));
+        colors.put(ResourceType.CRYPTO_HASH, new Color(.62f, .82f, .12f, 1f));
+        colors.put(ResourceType.SEALED_IDENTITIES, new Color(.12f, .84f, .30f, 1f));
+        colors.put(ResourceType.RADAR_PULSE, new Color(.08f, .83f, .58f, 1f));
+        colors.put(ResourceType.NOISE_BURST, new Color(.05f, .82f, .88f, 1f));
+        colors.put(ResourceType.REPAIR_PATCH, new Color(.12f, .54f, 1f, 1f));
+        colors.put(ResourceType.NOISE_CAPSULE, new Color(.20f, .28f, .96f, 1f));
+        colors.put(ResourceType.METADATA, new Color(.46f, .18f, .92f, 1f));
+        colors.put(ResourceType.COMPILED_SCRIPT, new Color(.78f, .16f, .94f, 1f));
+        colors.put(ResourceType.MALWARE, new Color(.96f, .12f, .58f, 1f));
+        colors.put(ResourceType.DECRYPTED_MINDS, new Color(1f, .40f, .72f, 1f));
+        colors.put(ResourceType.PLATE, new Color(.72f, .77f, .84f, 1f));
+        colors.put(ResourceType.WIRE, new Color(.12f, .69f, .94f, 1f));
+        colors.put(ResourceType.COIL, new Color(.58f, .36f, .12f, 1f));
+        colors.put(ResourceType.CIRCUIT_BOARD, new Color(.28f, .96f, .32f, 1f));
+        colors.put(ResourceType.CAPACITOR, new Color(1f, .43f, .24f, 1f));
+        colors.put(ResourceType.LOGIC_CHIP, new Color(.66f, .96f, .96f, 1f));
+        colors.put(ResourceType.QUANTUM_CORE, new Color(.91f, .98f, .32f, 1f));
+        if (colors.size() != ResourceType.values().length
+                || new HashSet<>(colors.values()).size() != ResourceType.values().length)
+            throw new IllegalStateException("Every resource type must have a unique packet color");
+        return Map.copyOf(colors);
+    }
+
+    @Override
+    public void dispose() {
+        packetTransferSubscription.close();
+        packetPulses.clear();
+    }
+
+    private value record DirectedLink(Entity source, Entity destination) {}
+    private value record PacketPulse(Entity source, Entity destination, Optional<ResourceType> resourceType,
+                                     float startedAt) {}
 
     private static boolean areNeighbors(PositionComponent first, PositionComponent second) {
         return first.x <= second.x + second.width && second.x <= first.x + first.width

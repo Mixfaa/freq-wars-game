@@ -12,10 +12,10 @@ public class StructureLinking  {
         this.originStructure = structureControl;
     }
 
-    public void link(Entity entity) {
+    public boolean link(Entity entity) {
         var structCtrl = StructureComponent.mapper.get(entity);
-        if (structCtrl == null) return;
-        structCtrl.structControl.packetHandlers(originStructure.packetHandlers());
+        if (structCtrl == null) return false;
+        return structCtrl.structControl.shareSettingsFrom(originStructure);
     }
 
 }

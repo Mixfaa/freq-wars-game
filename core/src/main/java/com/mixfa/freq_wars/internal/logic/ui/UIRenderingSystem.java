@@ -479,6 +479,16 @@ public class UIRenderingSystem {
         if (ImGui.button("Scripts [F4]")) scriptEditor.open();
         ImGui.endDisabled();
         ImGui.separator();
+        ImGui.beginDisabled(!interactive);
+        if (ImGui.smallButton("Tech tree"))
+            contextMenu.renderableMenu = new TechnologyMenu(research, storage);
+        if (ImGui.isItemHovered()) ImGui.setTooltip("View technologies and research progress.");
+        ImGui.sameLine();
+        if (ImGui.smallButton("Progression"))
+            contextMenu.renderableMenu = this::projectWindow;
+        if (ImGui.isItemHovered()) ImGui.setTooltip("View Project Ascension and district progress.");
+        ImGui.endDisabled();
+        ImGui.separator();
         var guideMenu = guide.render(this, interactive && !contextMenu.isOpened());
         if (guideMenu != null) contextMenu.renderableMenu = guideMenu;
         if (power.offline > 0)
@@ -678,9 +688,6 @@ public class UIRenderingSystem {
     }
 
     private void basePanel(boolean interactive) {
-        if (ImGui.button("Technology") && interactive)
-            contextMenu.renderableMenu = new TechnologyMenu(research, storage);
-        ImGui.sameLine();
         if (ImGui.button("Power") && interactive)
             contextMenu.renderableMenu = new PowerMenu(sc, selectionX, selectionY);
         ImGui.separatorText("Research");
@@ -696,7 +703,6 @@ public class UIRenderingSystem {
         ImGui.textWrapped((power.day() ? "Day" : "Night") + "  " + power.secondsLeft() + " s    "
             + power.generation + " / " + power.demand + " kW supply / load");
         ImGui.separatorText("Project");
-        if (ImGui.button("Project Ascension") && interactive) contextMenu.renderableMenu = this::projectWindow;
         ImGui.textWrapped(!research.unlocked(Technology.ASCENSION) && project.phase() == Phase.FRAME
             ? "Requires Collective intelligence" : project.phase() == Phase.DEFENSE
             ? "Upload   " + project.seconds() + " / " + AscensionSystem.DEFENSE_SECONDS + " s"

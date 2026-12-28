@@ -74,6 +74,20 @@ public class StructureControlImpl implements StructureControl {
         return StructureComponent.mapper.get(entity);
     }
 
+    public StructureSettings structureSettings() {
+        return structureSettings;
+    }
+
+    public boolean shareSettingsFrom(StructureControlImpl source) {
+        if (source == null || structureSettings == source.structureSettings) return false;
+        structureSettings = source.structureSettings;
+        return true;
+    }
+
+    public boolean sharesSettingsWith(StructureControlImpl other) {
+        return other != null && structureSettings == other.structureSettings;
+    }
+
     @Override
     public String name() {
         return NameComponent.mapper.get(entity).name;

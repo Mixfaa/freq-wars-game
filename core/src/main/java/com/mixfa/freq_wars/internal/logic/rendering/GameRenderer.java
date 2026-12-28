@@ -24,7 +24,7 @@ public final class GameRenderer implements Disposable {
         this.camera = camera;
         this.ui = ui;
         this.map = new MapRenderer(map, camera, batch, engine.getSystem(AtlasManagerSystem.class));
-        sprites = new EntityRenderingSystem(engine, camera, batch);
+        sprites = new EntityRenderingSystem(engine, camera, batch, events);
         combatText = new FloatingCombatText(events);
         radii = new RadiusRenderer(engine, camera, shapes);
     }
@@ -45,6 +45,7 @@ public final class GameRenderer implements Disposable {
     @Override
     public void dispose() {
         ui.dispose();
+        sprites.dispose();
         combatText.dispose();
         batch.dispose();
         shapes.dispose();

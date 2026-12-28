@@ -22,8 +22,8 @@ public class ResourceProcessingUnitImpl extends ControlUnitImpl implements Resou
     }
 
     @Override
-    public void setConversion(ResourceConversion resourceConvertion) {
-        component.setResourceConversion(resourceConvertion);
+    public void setConversion(ResourceConversion resourceConversion) {
+        component.setResourceConversion(resourceConversion);
     }
 
     @Override

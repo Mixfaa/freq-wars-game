@@ -164,7 +164,7 @@ public interface NetworkStructData {
 
         public ResourceData(String name, String tag, Set<ResourceType> resourceTypes) {
             super(name, tag);
-            this.resourceTypes = Set.copyOf(resourceTypes);
+            this.resourceTypes = new HashSet<>(resourceTypes);
         }
 
         public ResourceData(String name, Set<ResourceType> resourceTypes) {

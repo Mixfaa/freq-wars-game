@@ -7,6 +7,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.mixfa.freq_wars.api.GameException;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.RoutedResourceToken;
@@ -27,6 +28,7 @@ import lombok.Getter;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @Getter
 public final class NetworkModel extends LogicIteratingSystem implements EntityListener {
@@ -125,6 +127,8 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
                 tokens.requireOwned(token).transferTo(request.dst.id());
             }
             request.dst.receive(structCmp.structControl, request.packet, request.flags);
+            events.publish(new GameEvent.PacketTransferred(structCmp.structControl.entity(), request.dst.entity(),
+                    resourceTypeOf(packet)));
         } finally {
             transferRequestPool.free(request);
             structCmp.nodeLastSendTime = totalTime;
@@ -145,7 +149,15 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
 
     public void sendInstant(StructureControlImpl src, StructureControlImpl dst, NetworkPacket packet, long flags) {
         checkBeforeSend(src, dst, packet);
+        var unwrappedPacket = Utils.unwrapPacket(packet);
         dst.receive(src, packet, flags);
+        events.publish(new GameEvent.PacketTransferred(src.entity(), dst.entity(), resourceTypeOf(unwrappedPacket)));
+    }
+
+    private static Optional<ResourceType> resourceTypeOf(NetworkPacket packet) {
+        return packet instanceof ResourceToken token
+                ? Optional.of(token.resourceType())
+                : Optional.empty();
     }
 
     public void queueSend(StructureControlImpl src, StructureControlImpl dst, NetworkPacket packet, long flags) {

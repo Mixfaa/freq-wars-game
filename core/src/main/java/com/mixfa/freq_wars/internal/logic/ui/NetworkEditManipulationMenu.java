@@ -13,12 +13,15 @@ import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
+import com.mixfa.freq_wars.internal.logic.qol.StructureLinking;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiHoveredFlags;
 import imgui.extension.implot.ImPlot;
 import imgui.type.ImString;
+
+import java.util.Locale;
 
 
 public class NetworkEditManipulationMenu implements RenderableMenu {
@@ -70,6 +73,7 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
     private final AvgCounter backpressureAvgCounter = new AvgCounter();
 
     private final ImString nameImString = new ImString();
+    private final ImString settingsSearch = new ImString(100);
 
     private final float[] history = new float[10];
 
@@ -182,7 +186,70 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
             ImGui.treePop();
         }
 
+        renderSettingsSharingMenu();
         sc.uiServicesContainer().dataEditMenuRenderer().render(structureComponent.structControl);
+    }
+
+    private void renderSettingsSharingMenu() {
+        var control = structureComponent.structControl;
+        int sharedNodeCount = 0;
+        for (Entity candidate : sc.mapSystem().getEngine().getEntities()) {
+            var candidateStructure = StructureComponent.mapper.get(candidate);
+            if (candidateStructure != null && control.sharesSettingsWith(candidateStructure.structControl))
+                sharedNodeCount++;
+        }
+
+        ImGui.separatorText("Shared settings");
+        if (sharedNodeCount > 1) {
+            ImGui.textWrapped("Sharing settings with " + (sharedNodeCount - 1)
+                    + " other node" + (sharedNodeCount == 2 ? "" : "s")
+                    + ". Network data and packet handlers stay in sync.");
+        } else {
+            ImGui.textWrapped("Only this node uses these settings. Link another node to share its network data and packet handlers.");
+        }
+
+        String popupId = "Link node settings###link-settings-" + control.id();
+        if (ImGui.button("Link settings to another node...")) ImGui.openPopup(popupId);
+        if (!ImGui.beginPopup(popupId)) return;
+
+        ImGui.textWrapped("Choose a source node. This replaces this node's current settings. Future changes to network data and packet handlers will be shared by every node in the source's settings group.");
+        ImGui.inputTextWithHint("##settings-node-search", "Search by name, type, or location", settingsSearch);
+
+        String query = settingsSearch.get().trim().toLowerCase(Locale.ROOT);
+        int matches = 0;
+        ImGui.beginChild("Settings node results", 0, 240);
+        for (Entity candidate : sc.mapSystem().getEngine().getEntities()) {
+            if (candidate == entity) continue;
+            var candidateStructure = StructureComponent.mapper.get(candidate);
+            if (candidateStructure == null) continue;
+
+            var candidateControl = candidateStructure.structControl;
+            var candidateName = NameComponent.mapper.get(candidate);
+            String name = candidateName == null ? "Node " + candidateControl.id() : candidateName.name;
+            String type = ProductionTreeTable.label(candidateStructure.type);
+            String location = "(" + candidateControl.x() + ", " + candidateControl.y() + ")";
+            String label = name + "  ·  " + type + "  " + location + "  #" + candidateControl.id();
+            String searchable = (name + " " + type + " " + location + " " + candidateControl.id())
+                    .toLowerCase(Locale.ROOT);
+            if (!query.isEmpty() && !searchable.contains(query)) continue;
+            matches++;
+
+            boolean alreadySharing = control.sharesSettingsWith(candidateControl);
+            ImGui.pushID(candidate.flags);
+            String rowLabel = alreadySharing ? label + "  (already sharing)" : label;
+            if (ImGui.selectable(rowLabel, alreadySharing)) {
+                if (!alreadySharing && new StructureLinking(candidateControl).link(entity)) {
+                    sc.notificationDisplay().add("Settings linked",
+                            name + " and " + control.name() + " now share network data and packet handlers.",
+                            NotificationType.INFO);
+                }
+                ImGui.closeCurrentPopup();
+            }
+            ImGui.popID();
+        }
+        if (matches == 0) ImGui.textDisabled("No matching nodes.");
+        ImGui.endChild();
+        ImGui.endPopup();
     }
 
     private void renderMinerMenu() {
