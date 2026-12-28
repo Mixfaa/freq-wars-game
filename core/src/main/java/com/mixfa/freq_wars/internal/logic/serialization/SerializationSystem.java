@@ -38,6 +38,7 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.events.NotificationSink;
 import com.mixfa.freq_wars.internal.utils.Utils;
+import lombok.extern.slf4j.Slf4j;
 import org.objenesis.strategy.StdInstantiatorStrategy;
 
 import java.io.FileInputStream;
@@ -47,6 +48,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 
+@Slf4j
 public class SerializationSystem extends EntitySystem {
     // Older saves have a non-negative entity count immediately after cloud storage.
     private static final int INDUSTRY = -4;
@@ -54,6 +56,8 @@ public class SerializationSystem extends EntitySystem {
     private static final int SHARED_COMPONENTS = -1;
     // New saves serialize StructureSettings as ref-aware objects so linked nodes stay linked after load.
     private static final int SETTINGS_REFERENCE_FORMAT = -5;
+    // Directed ports format stores PortDirection alongside each serialized port.
+    private static final int DIRECTED_PORTS_FORMAT = -6;
     private enum LegacyStock { REMOVED }
     // A positive ID sequence followed the seed in saves before consumables.
     private static final int CONSUMABLE_FORMAT = -2;
@@ -148,7 +152,7 @@ public class SerializationSystem extends EntitySystem {
             SaveFiles.write(Path.of(filepath), stream -> {
                 try (var output = new Output(stream)) {
                     output.writeInt(mapSystem.getWorldMapComponent().seed);
-                    output.writeInt(SETTINGS_REFERENCE_FORMAT);
+                    output.writeInt(DIRECTED_PORTS_FORMAT);
                     output.writeInt(factory.sequence());
 
                     var cloudStorageResources = new HashMap<>(cloudStorageSystem.resourcesUnsafe());
@@ -196,7 +200,7 @@ public class SerializationSystem extends EntitySystem {
             return true;
         } catch (Exception e) {
             notifications.add("Game not saved", e.toString(), NotificationType.BAD);
-            e.printStackTrace();
+            log.error("Failed to save game to {}", filepath, e);
             return false;
         } finally {
             kryo.reset();
@@ -208,8 +212,10 @@ public class SerializationSystem extends EntitySystem {
         try (var input = new Input(new FileInputStream(filepath))) {
             int seed = input.readInt();
             int header = input.readInt();
-            boolean sharedSettingsFormat = header == SETTINGS_REFERENCE_FORMAT;
+            boolean directedPortsFormat = header == DIRECTED_PORTS_FORMAT;
+            boolean sharedSettingsFormat = header == SETTINGS_REFERENCE_FORMAT || directedPortsFormat;
             structureControlSerializer.sharedSettingsFormat(sharedSettingsFormat);
+            structureControlSerializer.directedPortsFormat(directedPortsFormat);
             legacyResources = header != CONSUMABLE_FORMAT && !sharedSettingsFormat;
             int idSequence = legacyResources ? header : input.readInt();
             if (idSequence < 1 || idSequence >= Flags.MAX_ID)
@@ -287,12 +293,13 @@ public class SerializationSystem extends EntitySystem {
             return true;
         } catch (Exception e) {
             notifications.add("Save not loaded", e.toString(), NotificationType.BAD);
-            e.printStackTrace();
+            log.error("Failed to recover game from {}", filepath, e);
             return false;
         } finally {
             readingCoreStock = false;
             pending.clearPendingEntities();
             structureControlSerializer.sharedSettingsFormat(false);
+            structureControlSerializer.directedPortsFormat(false);
             kryo.reset();
             kryo.setAutoReset(true);
         }

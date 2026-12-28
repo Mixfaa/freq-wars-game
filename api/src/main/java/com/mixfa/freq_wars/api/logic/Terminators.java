@@ -24,7 +24,7 @@ public interface Terminators {
             var selectedPorts = context.control().findFirstDataOfClassOr(NetworkStructData.ConnectionSelectData.class, NetworkStructData.ConnectionSelectData.AllEnabled.instance);
 
             var structControl = context.control();
-            var ports = structControl.ports();
+            var ports = structControl.ports().outputs();
 
             int size = ports.size();
             if (size == 0)
@@ -70,7 +70,7 @@ public interface Terminators {
 
         @Override
         public ResourceToken apply(ResourceToken token, Context context) {
-            var ports = context.control().ports();
+            var ports = context.control().ports().outputs();
             var enabledOutputs = getOrAllEnabled(context);
 
             for (StructureControl port : ports) {
@@ -93,7 +93,7 @@ public interface Terminators {
         @Override
         public ResourceToken apply(ResourceToken token, Context context) {
             var structControl = context.control();
-            var ports = structControl.ports();
+            var ports = structControl.ports().outputs();
 
             var balancingData = structControl.findFirstDataOfClass(NetworkStructData.BalancingData.class);
             if (balancingData == null) {

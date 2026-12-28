@@ -67,7 +67,8 @@ public class NetworkRouterImpl extends EntitySystem implements NetworkRouter, En
     public void entityAdded(Entity entity) {
         // Restored structures already have ports and do not emit connection events.
         var control = StructureComponent.mapper.get(entity).structControl;
-        for (var port : control.ports()) nodeGraph.onConnected(control.id(), port.id());
+        for (var out : control.ports().outputs()) nodeGraph.onConnected(control.id(), out.id());
+        for (var in : control.ports().inputs()) nodeGraph.onConnected(in.id(), control.id());
     }
 
     @Override

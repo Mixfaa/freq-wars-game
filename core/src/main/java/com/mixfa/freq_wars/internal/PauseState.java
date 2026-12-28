@@ -17,6 +17,10 @@ public final class PauseState {
         menuOpen = !menuOpen;
     }
 
+    public void closeMenu() {
+        menuOpen = false;
+    }
+
     public void toggleFreeze() {
         frozen = !frozen;
     }

@@ -31,7 +31,7 @@ public class StructureControlImpl implements StructureControl {
     private StructureSettings structureSettings = new StructureSettings();
     private final PortsImpl ports;
 
-    private transient final LazyConstant<Map<ResourceType, Long>> resourcesUnmodifiableMap = LazyConstant.of(this::getResourcesUnmodidiableMap);
+    private transient final LazyConstant<Map<ResourceType, Long>> resourcesUnmodifiableMap = LazyConstant.of(this::getResourcesUnmodifiableMap);
     @Getter
     private int flags = 0;
     private final int x;
@@ -66,7 +66,7 @@ public class StructureControlImpl implements StructureControl {
         this.y = posCmp.tilePosY();
     }
 
-    private Map<ResourceType, Long> getResourcesUnmodidiableMap() {
+    private Map<ResourceType, Long> getResourcesUnmodifiableMap() {
         return Collections.unmodifiableMap(StructureComponent.mapper.get(entity).resources);
     }
 
@@ -86,6 +86,11 @@ public class StructureControlImpl implements StructureControl {
 
     public boolean sharesSettingsWith(StructureControlImpl other) {
         return other != null && structureSettings == other.structureSettings;
+    }
+
+    /** Detaches this node from any shared settings group by cloning its current settings. */
+    public void detachSettings() {
+        structureSettings = structureSettings.copyFor(id());
     }
 
     @Override
@@ -121,7 +126,7 @@ public class StructureControlImpl implements StructureControl {
     public void queueSend(StructureControl dst, NetworkPacket packet, long flags) {
         var target = Utils.castNetworkNode(dst);
 
-        assert ports().contains(target);
+        assert ports().canSendTo(target);
         networkModel.queueSend(this, target, packet, flags);
     }
 
@@ -131,7 +136,7 @@ public class StructureControlImpl implements StructureControl {
         long flags
     ) {
         // Radar events are delivered to the originating structure.
-        assert source == null || source == this || ports().contains(source);
+        assert source == null || source == this || ports().canReceiveFrom(source);
         PacketDispatcher.dispatch(packet, this, source, flags);
     }
 

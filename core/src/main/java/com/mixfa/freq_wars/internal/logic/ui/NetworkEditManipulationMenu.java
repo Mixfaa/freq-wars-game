@@ -7,7 +7,9 @@ import com.mixfa.freq_wars.internal.logic.ui.contextmenu.RenderableMenu;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import com.mixfa.freq_wars.api.enumeration.*;
 import com.mixfa.freq_wars.api.impls.DefaultImpl;
+import com.mixfa.freq_wars.api.network.PacketHandler;
 import com.mixfa.freq_wars.api.network.PacketHandlerWrapper;
+import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.shared.AvgCounter;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
@@ -74,6 +76,8 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
 
     private final ImString nameImString = new ImString();
     private final ImString settingsSearch = new ImString(100);
+    private final OptionSubmenus<java.util.function.Function<StructureControl, PacketHandler>>
+        packetHandlerOptionCache = new OptionSubmenus<>();
 
     private final float[] history = new float[10];
 
@@ -98,14 +102,11 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
             ImGui.separatorText("Select packet handler creator");
 
             var packetHandlerCreators = sc.structureImplOptions().getPacketHandlerCreators();
-
-            for (var creatorOption : packetHandlerCreators.entrySet()) {
-                if (ImGui.selectable(creatorOption.getKey())) {
-                    var handler = creatorOption.getValue().apply(structureComponent.structControl);
-                    structureComponent.structControl.addPacketHandler(handler);
-                    sc.notificationDisplay().add("Packet handler added", "Packet handler added: " + creatorOption.getKey(), NotificationType.INFO);
-                }
-            }
+            packetHandlerOptionCache.render(packetHandlerCreators, (name, creator) -> {
+                var handler = creator.apply(structureComponent.structControl);
+                structureComponent.structControl.addPacketHandler(handler);
+                sc.notificationDisplay().add("Packet handler added", "Packet handler added: " + name, NotificationType.INFO);
+            });
 
             ImGui.endPopup();
         }
@@ -210,6 +211,16 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
 
         String popupId = "Link node settings###link-settings-" + control.id();
         if (ImGui.button("Link settings to another node...")) ImGui.openPopup(popupId);
+        if (sharedNodeCount > 1) {
+            ImGui.sameLine();
+            if (ImGui.button("Unlink settings")) {
+                control.detachSettings();
+                sc.notificationDisplay().add("Settings unlinked",
+                    control.name() + " now uses an independent copy of its settings.", NotificationType.INFO);
+            }
+            if (ImGui.isItemHovered())
+                ImGui.setTooltip("Detach from the shared group while keeping a copy of current data and packet handlers.");
+        }
         if (!ImGui.beginPopup(popupId)) return;
 
         ImGui.textWrapped("Choose a source node. This replaces this node's current settings. Future changes to network data and packet handlers will be shared by every node in the source's settings group.");
@@ -295,14 +306,15 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
 
         if (ImGui.treeNode("Install module")) {
             ImGui.textUnformatted(ProductionTreeTable.amounts(StructurePrice.INSTALL_MODULE.getCosts()));
-            if (ImGui.beginCombo("Module", resourceProcessorComponent.processingModule.name())) {
+            if (ImGui.beginCombo("Module", ProductionTreeTable.label(resourceProcessorComponent.processingModule))) {
                 for (ProcessingModule availableModule : availableModules) {
                     var tech = Technology.required(availableModule);
+                    String moduleLabel = ProductionTreeTable.label(availableModule);
                     if (!resourceProcessorComponent.research.unlocked(tech)) {
-                        ImGui.textDisabled(availableModule.name() + " / Research " + tech.title);
+                        ImGui.textDisabled(moduleLabel + " / Research " + tech.title);
                         continue;
                     }
-                    if (ImGui.selectable(availableModule.name(), availableModule == resourceProcessorComponent.processingModule)) {
+                    if (ImGui.selectable(moduleLabel, availableModule == resourceProcessorComponent.processingModule)) {
                         try {
                             sc.resourceProcessingSystem().installModule(entity, availableModule);
                         } catch (Exception ex) {
@@ -317,18 +329,19 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
         if (ImGui.treeNode("Set conversion")) {
 
             var currentConversion = resourceProcessorComponent.resourceConversion();
-            var currentConversionName = currentConversion == null ? "empty" : currentConversion.name();
+            var currentConversionName = currentConversion == null ? "None" : ProductionTreeTable.label(currentConversion);
             if (ImGui.beginCombo("Conversion", currentConversionName)) {
                 for (var conversion : conversions) {
                     var tech = Technology.required(conversion);
+                    String conversionLabel = ProductionTreeTable.label(conversion);
                     if (!resourceProcessorComponent.research.unlocked(tech)) {
-                        ImGui.textDisabled(conversion.name() + " / Research " + tech.title);
+                        ImGui.textDisabled(conversionLabel + " / Research " + tech.title);
                         continue;
                     }
                     var requiredModuleInstalled = conversion.requiredModule() == resourceProcessorComponent.processingModule;
-                    ImGui.textColored(requiredModuleInstalled ? 0xFF00FF00 : 0xFF0000FF, requiredModuleInstalled ? "[+]" : "[-]");
+                    ImGui.textColored(requiredModuleInstalled ? 0xff98e778 : 0xff59baff, requiredModuleInstalled ? "[+]" : "[-]");
                     ImGui.sameLine();
-                    if (ImGui.selectable(conversion.name(), conversion == resourceProcessorComponent.resourceConversion())) {
+                    if (ImGui.selectable(conversionLabel, conversion == resourceProcessorComponent.resourceConversion())) {
                         try {
                             resourceProcessorComponent.setResourceConversion(conversion);
                         } catch (Exception ex) {
@@ -348,18 +361,9 @@ public class NetworkEditManipulationMenu implements RenderableMenu {
             ImGui.treePop();
         }
         if (ImGui.treeNode("Show workload plot")) {
-
-            // Start the plot - Title is required
-            if (ImPlot.beginPlot("Example Plot")) {
-
-                // Render a line graph
-                // (Legend Name, X-axis data, Y-axis data)
-
-
+            if (ImPlot.beginPlot("CPU Workload History")) {
                 sc.game().getWorkloadProvider().historyOf(Flags.extractId(entity.flags), history);
-                ImPlot.plotLine("workload", history);
-
-                // End the plot context
+                ImPlot.plotLine("Workload", history);
                 ImPlot.endPlot();
             }
             ImGui.treePop();

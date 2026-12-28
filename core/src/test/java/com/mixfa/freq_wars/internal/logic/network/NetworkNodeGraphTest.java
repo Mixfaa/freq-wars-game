@@ -19,9 +19,11 @@ class NetworkNodeGraphTest {
     }
 
     @Test
-    void directConnectionWorksInBothDirectionsButNeverTargetsOrigin() {
+    void directConnectionIsOneWayUnlessBothDirectionsAreAddedAndNeverTargetsOrigin() {
         connect(1, 2);
         assertArrayEquals(new int[]{1, 2}, path(1, 2));
+        assertTrue(graph.route(2, 1).isEmpty());
+        connect(2, 1);
         assertArrayEquals(new int[]{2, 1}, path(2, 1));
         assertTrue(graph.route(1, 1).isEmpty());
         assertTrue(graph.route(99, 2).isEmpty());
@@ -57,10 +59,13 @@ class NetworkNodeGraphTest {
     @Test
     void disconnectingAndReconnectingABridgeUpdatesRoutes() {
         connect(1, 2, 3, 4);
+        connect(4, 3, 2, 1);
         graph.onDisconnected(3, 2);
-        assertTrue(graph.route(1, 4).isEmpty());
+        assertArrayEquals(new int[]{1, 2, 3, 4}, path(1, 4));
         assertTrue(graph.route(4, 1).isEmpty());
-        connect(2, 3);
+        graph.onDisconnected(2, 3);
+        assertTrue(graph.route(1, 4).isEmpty());
+        connect(3, 2);
         assertArrayEquals(new int[]{4, 3, 2, 1}, path(4, 1));
     }
 
@@ -79,6 +84,8 @@ class NetworkNodeGraphTest {
         var expected = IntStream.rangeClosed(100, 200).toArray();
         connect(expected);
         var first = path(100, 200);
+        assertTrue(graph.route(200, 199).isEmpty());
+        connect(200, 199);
         assertArrayEquals(new int[]{200, 199}, path(200, 199));
         assertArrayEquals(expected, first);
     }

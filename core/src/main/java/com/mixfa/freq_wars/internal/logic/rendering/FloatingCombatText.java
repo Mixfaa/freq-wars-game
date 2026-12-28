@@ -22,6 +22,7 @@ public final class FloatingCombatText implements Disposable {
 
     private final List<Popup> popups = new ArrayList<>();
     private final BitmapFont font = new BitmapFont();
+    private final GlyphLayout layout = new GlyphLayout();
     private final GameEvents.Subscription hitSubscription;
     private float elapsed;
 
@@ -48,7 +49,7 @@ public final class FloatingCombatText implements Disposable {
                     popup.disabled() ? 0.38f : 0.93f,
                     popup.disabled() ? 0.32f : 1f,
                     alpha);
-                var layout = new GlyphLayout(font, label);
+                layout.setText(font, label);
                 font.draw(batch, layout, popup.x() - layout.width / 2f,
                     popup.y() + RISE * progress);
             }

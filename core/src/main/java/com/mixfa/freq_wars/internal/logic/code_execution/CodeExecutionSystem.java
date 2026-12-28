@@ -33,6 +33,8 @@ public class CodeExecutionSystem {
     @Getter
     private ClassLoader classLoader;
     private Javalin server;
+    @Getter
+    private int serverPort = -1;
 
     private final Map<String, Class<?>> jshellClassToId = new ConcurrentHashMap<>();
     private final List<Class<?>> loadedClasses = new ArrayList<>();
@@ -57,13 +59,7 @@ public class CodeExecutionSystem {
                 jShell.eval("var classLoader = new Object(){}.getClass().getClassLoader();");
                 classLoader = provider.snippetLoader();
             });
-            scope.fork(() -> {
-                server = Javalin.create(config -> {
-                    config.bundledPlugins.enableCors(cors -> cors.addRule(CorsPluginConfig.CorsRule::anyHost));
-                    configureWebSocket(config);
-                    configureCompletions(config);
-                }).start("127.0.0.1", 8080);
-            });
+            scope.fork(this::startHttpServer);
 
             scope.join();
         } catch (ExecutionException e) {
@@ -72,6 +68,34 @@ public class CodeExecutionSystem {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Code execution startup interrupted", e);
         }
+    }
+
+    private void startHttpServer() {
+        int preferredPort = Integer.getInteger("freqwars.port", 8080);
+        try {
+            server = createServer().start("127.0.0.1", preferredPort);
+            serverPort = server.port();
+        } catch (RuntimeException primaryError) {
+            log.warn("Could not bind script server on 127.0.0.1:{} ({}); falling back to an ephemeral port.",
+                preferredPort, primaryError.getMessage());
+            try {
+                server = createServer().start("127.0.0.1", 0);
+                serverPort = server.port();
+                log.info("Script server listening on fallback port 127.0.0.1:{}", serverPort);
+            } catch (RuntimeException fallbackError) {
+                log.warn("Script HTTP/WebSocket server disabled: {}", fallbackError.getMessage());
+                server = null;
+                serverPort = -1;
+            }
+        }
+    }
+
+    private Javalin createServer() {
+        return Javalin.create(config -> {
+            config.bundledPlugins.enableCors(cors -> cors.addRule(CorsPluginConfig.CorsRule::anyHost));
+            configureWebSocket(config);
+            configureCompletions(config);
+        });
     }
 
     public synchronized void initVariables() {
@@ -304,7 +328,7 @@ public class CodeExecutionSystem {
     }
 
     public void dispose() {
-        server.stop();
+        if (server != null) server.stop();
         synchronized (this) {
             jShell.close();
         }

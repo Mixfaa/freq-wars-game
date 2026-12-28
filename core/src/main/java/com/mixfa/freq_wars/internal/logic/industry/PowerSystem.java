@@ -135,7 +135,7 @@ public final class PowerSystem extends LogicEntitySystem implements Initializabl
                 var entity = queue.get(i);
                 var structure = StructureComponent.mapper.get(entity);
                 grid.collect(entity, day(), researching);
-                var ports = structure.structControl.ports().getPorts();
+                var ports = structure.structControl.ports().getAllEntities();
                 for (int j = 0; j < ports.size(); j++) {
                     var other = ports.get(j);
                     if (membership.putIfAbsent(other, grid) == null) queue.add(other);

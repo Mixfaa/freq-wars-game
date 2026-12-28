@@ -1,8 +1,15 @@
 package com.mixfa.freq_wars.internal.logic.core;
 
 import com.badlogic.ashley.core.Entity;
+import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
+import com.mixfa.freq_wars.internal.logic.map.District;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
+import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.map.component.OutpostComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
+import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.wire.component.TransmitterComponent;
@@ -30,13 +37,19 @@ import static com.mixfa.freq_wars.internal.logic.industry.PowerComponent.Priorit
 /** Built-in registry. StructureType remains the stable player API and save identity. */
 public enum StructureDefinition {
     DRILL(Category.PRODUCTION, "Drill", StructureType.MINER, "drill", '\uE014',
-            "Extracts resources from a deposit.", new Consumer(8, INDUSTRIAL)),
+            "Extracts resources from a deposit.",
+            (map, x, y) -> map.getWorldMap()[x][y] instanceof WorldMapTile.OreDeposit ? null : "Select an ore deposit",
+            (_, _) -> {}, (_, _) -> {}, new Consumer(8, INDUSTRIAL)),
     CPU(Category.PRODUCTION, "CPU", StructureType.PROCESSOR, "processor", '\uE015',
-            "Converts inputs using a selected recipe.", (entity, inventory) -> {
+            "Converts inputs using a selected recipe.",
+            (_, _, _) -> null,
+            (entity, inventory) -> {
                 var processor = new ResourceProcessorComponent(entity);
                 processor.research = inventory.getEngine().getSystem(ResearchSystem.class);
                 entity.add(processor);
-            }, new Consumer(12, INDUSTRIAL)),
+            },
+            (control, id) -> control.data().add(new NetworkStructData.WorkloadData("Workload", id)),
+            new Consumer(12, INDUSTRIAL)),
     BIG(DRILL, "Big miner", '\uE021', "Mines a 2x2 or 3x3 area."),
     SOLAR(Category.ENERGY, "Solar array", StructureType.SOLAR_ARRAY, "processor", '\uE01E',
             "Generates power during daylight.", new Generator(90, true)),
@@ -49,7 +62,15 @@ public enum StructureDefinition {
     RELAY(Category.NETWORK, "Relay", StructureType.TRANSMITTER, "transmitter", '\uE016',
             "Transmits packets across the network.", (entity, _) -> entity.add(new TransmitterComponent())),
     OUTPOST(Category.NETWORK, "Outpost", StructureType.OUTPOST, "regional-hub", '\uE01C',
-            "Link to the core to double local specialty yield.", new Consumer(15, ESSENTIAL)),
+            "Link to the core to double local specialty yield.",
+            (map, x, y) -> {
+                var district = District.at(x, y);
+                if (district == null) return "Select a tile in a district";
+                if (OutpostComponent.find(map.getEngine(), district) != null)
+                    return "District already has an outpost";
+                return null;
+            },
+            (_, _) -> {}, (_, _) -> {}, new Consumer(15, ESSENTIAL)),
     RADAR(Category.DEFENSE, "Radar", StructureType.RADAR, "radar", '\uE018',
             "Reports nearby targets using radar pulses.",
             (entity, _) -> entity.add(new RadarComponent(entity)), new Consumer(10, ESSENTIAL)),
@@ -99,25 +120,48 @@ public enum StructureDefinition {
     public final StructurePrice price;
     public final Technology research;
     private final PowerComponent[] capabilities;
+    private final PlacementRule placementRule;
     private final Assembler assembler;
+    private final ControlHook controlHook;
+
+    @FunctionalInterface
+    public interface PlacementRule {
+        String check(MapSystem map, int x, int y);
+    }
 
     @FunctionalInterface
     private interface Assembler {
         void attach(Entity entity, StructureSystem inventory);
     }
 
+    @FunctionalInterface
+    private interface ControlHook {
+        void attach(StructureControlImpl control, int id);
+    }
+
     StructureDefinition(StructureDefinition base, String label, char icon, String description) {
-        this(base.category, label, base.structure, base.sprite, icon, description, base.capabilities);
+        this(base.category, label, base.structure, base.sprite, icon, description,
+                (_, _, _) -> null, (_, _) -> {}, (_, _) -> {}, base.capabilities);
     }
 
     StructureDefinition(Category category, String label, StructureType type, String sprite,
                         char icon, String description, PowerComponent... capabilities) {
-        this(category, label, type, sprite, icon, description, (_, _) -> {}, capabilities);
+        this(category, label, type, sprite, icon, description,
+                (_, _, _) -> null, (_, _) -> {}, (_, _) -> {}, capabilities);
     }
 
     StructureDefinition(Category category, String label, StructureType type, String sprite,
                         char icon, String description, Assembler assembler, PowerComponent... capabilities) {
+        this(category, label, type, sprite, icon, description,
+                (_, _, _) -> null, assembler, (_, _) -> {}, capabilities);
+    }
+
+    StructureDefinition(Category category, String label, StructureType type, String sprite,
+                        char icon, String description, PlacementRule placementRule, Assembler assembler,
+                        ControlHook controlHook, PowerComponent... capabilities) {
+        this.placementRule = placementRule;
         this.assembler = assembler;
+        this.controlHook = controlHook;
         this.category = category;
         this.label = label;
         this.structure = type;
@@ -145,11 +189,28 @@ public enum StructureDefinition {
 
     public boolean powerEquipment() { return category == Category.ENERGY; }
 
+    /** Returns an error reason if this structure cannot be placed at (x, y), or {@code null} when valid. */
+    public String placementError(MapSystem map, int x, int y) {
+        if (!map.canDeployOnTile(x, y)) return "Select a free tile";
+        return placementRule.check(map, x, y);
+    }
+
+    /** Returns an error reason if placement or core stock blocks construction at (x, y), or {@code null} when ready. */
+    public String buildError(MapSystem map, CloudStorageSystem storage, int x, int y) {
+        String error = placementError(map, x, y);
+        if (error != null) return error;
+        return price == null || storage.hasEnoughResources(price) ? null : "Insufficient core stock";
+    }
+
     /** Stateful components are created once. Loading a save restores their existing state instead. */
     void assembleNew(Entity entity, StructureSystem inventory) {
         var supplies = ResourceConsumerComponent.operatingInputs.get(structure);
         if (supplies != null) entity.add(ResourceConsumerComponent.withDefault2SecTimer(entity, supplies, inventory));
         assembler.attach(entity, inventory);
+    }
+
+    void attachControlData(StructureControlImpl control, int id) {
+        controlHook.attach(control, id);
     }
 
     public void attachCapabilities(Entity entity) {

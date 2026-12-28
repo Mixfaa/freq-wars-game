@@ -1,27 +1,31 @@
 package com.mixfa.freq_wars.api.control;
 
-import java.util.function.Predicate;
+public interface Ports<T> {
+    /** Nodes this structure can send packets to (OUT or BOTH). */
+    PortView<T> outputs();
 
-public interface Ports<T> extends Iterable<T> {
-    int size();
+    /** Nodes that can send packets to this structure (IN or BOTH). */
+    PortView<T> inputs();
 
-    boolean isEmpty();
+    /** All distinct connected neighbors regardless of direction (IN, OUT, or BOTH). */
+    PortView<T> all();
+
+    /** Direction of the link to {@code node}, or {@code null} if not connected. */
+    PortDirection directionOf(T node);
+
+    default boolean canSendTo(T node) {
+        return outputs().contains(node);
+    }
+
+    default boolean canReceiveFrom(T node) {
+        return inputs().contains(node);
+    }
+
+    default boolean isConnected(T node) {
+        return all().contains(node);
+    }
 
     boolean hasFreePorts();
 
-    void connect(T node);
-
-    void disconnect(T node);
-
-    boolean contains(T node);
-
-    T get(int index);
-
-    T findById(int id);
-
-    default T selectFirstOrNull(Predicate<T> portSelector) {
-        for (var port : this)
-            if (portSelector.test(port)) return port;
-        return null;
-    }
+    int maxPorts();
 }

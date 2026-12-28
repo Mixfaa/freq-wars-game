@@ -8,23 +8,34 @@ import com.mixfa.freq_wars.internal.logic.project.AscensionSystem.Phase;
 import com.badlogic.gdx.Gdx;
 import com.mixfa.freq_wars.api.RecoverableAction;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import imgui.ImGui;
 import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
 
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 public class NotificationDisplay implements NotificationSink {
     private List<GameEvents.Subscription> eventSubscriptions = List.of();
+    private BiConsumer<Integer, Integer> focusHandler;
+    private final Map<ResourceType, Long> burnedTotals = new EnumMap<>(ResourceType.class);
+    private final Map<ResourceType, Key> burnedKeys = new EnumMap<>(ResourceType.class);
+
+    public void setFocusHandler(BiConsumer<Integer, Integer> focusHandler) {
+        this.focusHandler = focusHandler;
+    }
 
     public void bind(GameEvents events) {
         unbind();
         eventSubscriptions = List.of(
-            events.subscribe(GameEvent.Burned.class, e -> add("Resource burned",
-                e.resource() + "   " + e.amount(), NotificationType.BAD)),
+            events.subscribe(GameEvent.Burned.class, e -> recordBurned(e.resource(), e.amount())),
             events.subscribe(GameEvent.Researched.class, e -> add("Research complete",
                 e.topic().title + " / " + e.topic().unlocks, NotificationType.GOOD)),
             events.subscribe(GameEvent.ProjectAdvanced.class, e -> {
@@ -34,16 +45,41 @@ public class NotificationDisplay implements NotificationSink {
             }),
             events.subscribe(GameEvent.UploadInterrupted.class, e -> add("Upload interrupted",
                 e.reason() + ". Relaunch from Project Ascension.", NotificationType.BAD)),
+            events.subscribe(GameEvent.PlayerRespawned.class, _ -> add("Respawned",
+                "Returned to core with full health.", NotificationType.INFO)),
             events.subscribe(GameEvent.ExceptionOccurred.class, e -> {
-                add("Exception occurred!", e.ex().getMessage(), NotificationType.BAD);
-
-                if (e.entity().isEmpty()) return;
-                var logCmp = LogComponent.mapper.get(e.entity().get());
-                if (logCmp == null) return;
-
-                logCmp.add(e);
+                String message = e.ex().getMessage() == null ? e.ex().getClass().getSimpleName() : e.ex().getMessage();
+                List<RecoverableAction> actions = List.of();
+                if (e.entity().isPresent()) {
+                    var entity = e.entity().get();
+                    var logCmp = LogComponent.mapper.get(entity);
+                    if (logCmp != null) logCmp.add(e);
+                    var pos = PositionComponent.mapper.get(entity);
+                    if (pos != null && focusHandler != null) {
+                        int tx = pos.tilePosX(), ty = pos.tilePosY();
+                        actions = List.of(new RecoverableAction("Locate node (" + tx + ", " + ty + ")",
+                            () -> {
+                                var handler = focusHandler;
+                                if (handler != null) handler.accept(tx, ty);
+                            }));
+                    }
+                }
+                add("Exception occurred!", message, NotificationType.BAD, actions);
             })
         );
+    }
+
+    private void recordBurned(ResourceType resource, long amount) {
+        var previousKey = burnedKeys.get(resource);
+        long total = amount;
+        if (previousKey != null && notifications.containsKey(previousKey)) {
+            total += burnedTotals.getOrDefault(resource, 0L);
+            notifications.remove(previousKey);
+        }
+        burnedTotals.put(resource, total);
+        var key = new Key("Resource burned", ProductionTreeTable.label(resource) + "   " + total, NotificationType.BAD);
+        burnedKeys.put(resource, key);
+        notifications.put(key, new Notice(List.of(), elapsed + DEFAULT_TIME));
     }
 
     public void unbind() {
@@ -89,6 +125,13 @@ public class NotificationDisplay implements NotificationSink {
     public void update(float deltaTime) {
         elapsed += deltaTime;
         notifications.values().removeIf(notice -> notice.expires <= elapsed);
+        burnedKeys.entrySet().removeIf(entry -> {
+            if (!notifications.containsKey(entry.getValue())) {
+                burnedTotals.remove(entry.getKey());
+                return true;
+            }
+            return false;
+        });
         if (notifications.isEmpty()) return;
 
         RecoverableAction selected = null;

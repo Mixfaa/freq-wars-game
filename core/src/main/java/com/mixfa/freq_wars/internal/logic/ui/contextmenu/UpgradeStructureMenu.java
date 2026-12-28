@@ -1,63 +1,82 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
-import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
-
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.mixfa.freq_wars.api.core.Game;
 import com.mixfa.freq_wars.api.enumeration.StructurePrice;
+import com.mixfa.freq_wars.api.utils.Utils;
+import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
+import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 
+import java.util.List;
+
 public class UpgradeStructureMenu implements RenderableMenu {
+    private record UpgradeOption(String label, StructurePrice price) {}
 
-    private enum UpdateType {
-        NULL(null),
-        MINER(StructurePrice.MINER_UPGRADE),
-        PROCESSOR(StructurePrice.PROCESSOR_UPGRADE),
-        STRUCTURE(StructurePrice.STRUCTURE_UPDATE);
-
-        public final StructurePrice price;
-
-        UpdateType(StructurePrice price) {
-            this.price = price;
-        }
-    }
-
-    private final UpdateType[] updateTypeValues = UpdateType.values();
-    private int selectedTypeId = 0;
+    private final List<UpgradeOption> options;
+    private int selectedIndex = 0;
     private final int x;
     private final int y;
-
     private final Game game;
 
     public UpgradeStructureMenu(Game game, int x, int y) {
         this.game = game;
         this.x = x;
         this.y = y;
+        this.options = List.of(
+            new UpgradeOption("Network throughput", StructurePrice.STRUCTURE_UPDATE),
+            new UpgradeOption("Miner level", StructurePrice.MINER_UPGRADE),
+            new UpgradeOption("Processor level", StructurePrice.PROCESSOR_UPGRADE)
+        );
+    }
+
+    public UpgradeStructureMenu(SystemsContainer sc, int x, int y) {
+        this.game = sc.game();
+        this.x = x;
+        this.y = y;
+        var entity = sc.mapSystem().findEntity(x, y);
+        var available = sc.structureUpdateSystem().availableUpgrades(entity);
+        this.options = available.stream()
+            .map(u -> new UpgradeOption(labelFor(u.price()), u.price()))
+            .toList();
+    }
+
+    private static String labelFor(StructurePrice price) {
+        return switch (price) {
+            case STRUCTURE_UPDATE -> "Network throughput";
+            case MINER_UPGRADE -> "Miner level";
+            case PROCESSOR_UPGRADE -> "Processor level";
+            default -> Utils.formatEnumName(price);
+        };
     }
 
     @Override
     public boolean render() {
-        selectedTypeId = UiUtils.handleContextMenuKeys(selectedTypeId, updateTypeValues.length);
-        if (selectedTypeId == -1)
-            return true;
+        if (options.isEmpty()) return true;
+        selectedIndex = UiUtils.handleContextMenuKeys(selectedIndex, options.size());
+        if (selectedIndex == -1) return true;
 
         UiUtils.setNextWindowPosCenter();
-        ImGui.begin("Select preferred upgrade type", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
+        ImGui.begin("Select upgrade", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse);
 
-        for (int i = 0; i < updateTypeValues.length; i++) {
-            var updateType = updateTypeValues[i];
-            if (ImGui.selectable(updateType.name(), i == selectedTypeId)) selectedTypeId = i;
+        for (int i = 0; i < options.size(); i++) {
+            var option = options.get(i);
+            if (ImGui.selectable(option.label(), i == selectedIndex)) selectedIndex = i;
         }
 
-        var price = updateTypeValues[selectedTypeId].price;
-        ImGui.textUnformatted(ProductionTreeTable.amounts((price == null ? StructurePrice.STRUCTURE_UPDATE : price).getCosts()));
+        var selected = options.get(selectedIndex);
+        ImGui.separator();
+        ImGui.textUnformatted(ProductionTreeTable.amounts(selected.price().getCosts()));
         boolean confirm = ImGui.button("Upgrade") || Gdx.input.isKeyJustPressed(Input.Keys.ENTER);
+        ImGui.sameLine();
+        boolean cancel = ImGui.button("Cancel");
         ImGui.end();
 
+        if (cancel) return true;
         if (confirm) {
-            game.upgradeStructure(x, y, selectedTypeId >= 0 && selectedTypeId < updateTypeValues.length ? updateTypeValues[selectedTypeId].price : null);
+            game.upgradeStructure(x, y, selected.price());
             return true;
         }
 

@@ -8,17 +8,21 @@ import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.internal.logic.industry.PowerSystem;
 import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
+import com.mixfa.freq_wars.internal.logic.map.District;
+import com.mixfa.freq_wars.internal.logic.map.component.OutpostComponent;
 import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 
 public final class ObjectiveWorld {
+    private final Engine engine;
     private final ImmutableArray<Entity> nodes;
     private final CloudStorageSystem storage;
     private final PowerSystem power;
     public final ResearchSystem research;
 
     public ObjectiveWorld(Engine engine) {
+        this.engine = engine;
         nodes = engine.getEntitiesFor(Family.all(StructureComponent.class).get());
         storage = engine.getSystem(CloudStorageSystem.class);
         power = engine.getSystem(PowerSystem.class);
@@ -52,9 +56,30 @@ public final class ObjectiveWorld {
         for (var node : nodes) {
             var structure = StructureComponent.mapper.get(node);
             if (structure.type != machine) continue;
-            var ports = structure.structControl.ports().getPorts();
-            if (!ports.contains(core)) continue;
-            for (var source : ports) if (mines(source, input)) return node;
+            var ports = structure.structControl.ports();
+            if (!ports.getOutputEntities().contains(core)) continue;
+            for (var source : ports.getInputEntities()) if (mines(source, input)) return node;
+        }
+        return null;
+    }
+
+    public Entity linkedPair(StructureType first, StructureType second) {
+        for (var node : nodes) {
+            var structure = StructureComponent.mapper.get(node);
+            if (structure.type != first) continue;
+            for (var port : structure.structControl.ports().getAllEntities()) {
+                var target = StructureComponent.mapper.get(port);
+                if (target != null && target.type == second) return node;
+            }
+        }
+        return null;
+    }
+
+    public Entity outpost(boolean requireOnline) {
+        for (var district : District.values()) {
+            var site = OutpostComponent.find(engine, district);
+            if (site == null) continue;
+            if (!requireOnline || OutpostComponent.online(engine, district)) return site;
         }
         return null;
     }

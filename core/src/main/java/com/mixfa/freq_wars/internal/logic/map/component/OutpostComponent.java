@@ -26,7 +26,7 @@ public final class OutpostComponent implements Component {
 
     public static boolean linked(Entity outpost) {
         var ports = StructureComponent.mapper.get(outpost).structControl.ports();
-        for (var port : ports.getPorts())
+        for (var port : ports.getOutputEntities())
             if (Flags.hasFlag(port.flags, Flags.CLOUD_STORAGE)) return true;
         return false;
     }

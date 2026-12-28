@@ -120,7 +120,7 @@ final class ProductionPanel {
                     if (queued > 0) color = 0xff59baff;
                 }
                 case LINKS -> {
-                    text = Integer.toString(structure.structControl.ports().size());
+                    text = Integer.toString(structure.structControl.ports().all().size());
                     if (grid == null || grid != core) color = 0xff59baff;
                 }
                 default -> { continue; }

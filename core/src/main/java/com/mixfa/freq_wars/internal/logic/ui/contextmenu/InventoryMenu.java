@@ -62,6 +62,10 @@ public final class InventoryMenu implements RenderableMenu {
             ImGui.endDisabled();
             ImGui.sameLine();
             ImGui.checkbox("All that fits", all);
+            ImGui.sameLine();
+            if (ImGui.button("Deposit all")) depositAll(entity, structure);
+            ImGui.sameLine();
+            if (ImGui.button("Take all")) takeAll(entity, structure);
             ImGui.endDisabled();
         }
         ImGui.textWrapped("Carried resources are lost on reload. Deposit them before saving.");
@@ -135,6 +139,36 @@ public final class InventoryMenu implements RenderableMenu {
                 ImGui.textDisabled(structure == null ? "Inventory empty" : "Both inventories empty");
             }
             ImGui.endTable();
+        }
+    }
+
+    private void depositAll(Entity entity, StructureComponent structure) {
+        try {
+            long remaining = structure.structControl.freeInventorySpace();
+            for (var type : ResourceType.VALUES) {
+                if (remaining <= 0) break;
+                long carried = player.carried(type);
+                long amountToPut = Math.min(carried, remaining);
+                if (amountToPut > 0) {
+                    player.putResourcesTo(entity, type, amountToPut);
+                    remaining -= amountToPut;
+                }
+            }
+            error = null;
+        } catch (GameException e) {
+            error = e.getMessage();
+        }
+    }
+
+    private void takeAll(Entity entity, StructureComponent structure) {
+        try {
+            for (var type : ResourceType.VALUES) {
+                long stored = structure.resources.getOrDefault(type, 0L);
+                if (stored > 0) player.takeResourcesFrom(entity, type, stored);
+            }
+            error = null;
+        } catch (GameException e) {
+            error = e.getMessage();
         }
     }
 

@@ -22,6 +22,10 @@ public class TickClock {
         return false;
     }
 
+    public void reset() {
+        ticks = 0;
+    }
+
     public static TickClock of(int ticks) {
         return new TickClock(ticks);
     }

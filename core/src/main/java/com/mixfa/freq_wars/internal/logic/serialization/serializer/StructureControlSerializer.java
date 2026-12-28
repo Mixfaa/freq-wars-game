@@ -5,6 +5,7 @@ import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.Serializer;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
+import com.mixfa.freq_wars.api.control.PortDirection;
 import com.mixfa.freq_wars.api.network.PacketHandlerWrapper;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -23,9 +24,14 @@ import java.util.Set;
 public class StructureControlSerializer extends Serializer<StructureControlImpl> {
     private final SerializationSupport serializationSupport;
     private boolean sharedSettingsFormat;
+    private boolean directedPortsFormat;
 
     public void sharedSettingsFormat(boolean sharedSettingsFormat) {
         this.sharedSettingsFormat = sharedSettingsFormat;
+    }
+
+    public void directedPortsFormat(boolean directedPortsFormat) {
+        this.directedPortsFormat = directedPortsFormat;
     }
 
     @Override
@@ -37,11 +43,14 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
 
         kryo.writeClassAndObject(output, object.structureSettings());
 
-        var ports = object.ports().getPorts();
+        var ports = object.ports();
+        var allPorts = ports.getAllEntities();
 
-        output.writeInt(ports.size());
-        for (Entity port : ports)
+        output.writeInt(allPorts.size());
+        for (Entity port : allPorts) {
             output.writeInt(Flags.hasFlag(port.flags, Flags.CLOUD_STORAGE) ? 0 : Flags.extractId(port.flags));
+            output.writeByte(ports.directionOfEntity(port).ordinal());
+        }
 
     }
 
@@ -72,10 +81,11 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         }
 
         var size = input.readInt();
-        var entities = new Entity[size];
+        var ports = new PortsImpl();
         for (int i = 0; i < size; i++) {
             var id = input.readInt();
-            entities[i] = serializationSupport.resolvePort(id);
+            var direction = directedPortsFormat ? PortDirection.values()[input.readByte()] : PortDirection.BOTH;
+            ports.connectEntity(serializationSupport.resolvePort(id), direction);
         }
 
         if (!sharedSettingsFormat) {
@@ -90,7 +100,6 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         }
 
         if (structureCmp != null) return structureCmp.structControl;
-        var ports = new PortsImpl(entities);
 
         var control = new StructureControlImpl(ent,
                 ports,

@@ -10,6 +10,11 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 
+/**
+ * @deprecated Prefer {@link PacketStream}, which supports generic {@link com.mixfa.freq_wars.api.model.NetworkPacket}
+ * pipelines with typed {@code cast} steps.
+ */
+@Deprecated
 public interface ResourceTokenStream {
 
     interface Step {

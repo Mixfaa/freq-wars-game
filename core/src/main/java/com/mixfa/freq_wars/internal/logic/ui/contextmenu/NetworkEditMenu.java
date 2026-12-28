@@ -41,6 +41,7 @@ public class NetworkEditMenu implements RenderableMenu {
     private static final float GRID_SCALE_Y = 115.0f;
 
     private final NodeEditorContext nodeContext = NodeEditor.createEditor();
+    private boolean destroyed = false;
     private boolean firstFrame = true;
 
     private boolean renderPins = true;
@@ -71,19 +72,7 @@ public class NetworkEditMenu implements RenderableMenu {
     }
 
     private static String getNodeType(StructureControlImpl node) {
-        var type = StructureComponent.mapper.get(node.entity()).type;
-
-        return switch (type) {
-            case CLOUD_STORAGE -> "Cloud storage";
-            case RADAR -> "radar";
-            case JAMMER -> "jammer";
-            case HEALER -> "healer";
-            case MINER -> "miner";
-            case DATABASE -> "database";
-            case PROCESSOR -> "processor";
-            case TRANSMITTER -> "transmitter";
-            default -> node.structureType().name().toLowerCase(java.util.Locale.ROOT);
-        };
+        return ProductionTreeTable.label(StructureComponent.mapper.get(node.entity()).type);
     }
 
     public static int getNodeColor(StructureControlImpl node) {
@@ -102,11 +91,22 @@ public class NetworkEditMenu implements RenderableMenu {
     }
 
     @Override
+    public void close() {
+        if (!destroyed) {
+            destroyed = true;
+            NodeEditor.destroyEditor(nodeContext);
+        }
+    }
+
+    @Override
     public boolean render() {
         if (currentNetworkEditManipulationMenu == null && EscapeKeyInput.consumePress())
             return true;
 
+        boolean closed = false;
         ImGui.begin("Network Edit Menu");
+        if (ImGui.button("Close [Esc]")) closed = true;
+        ImGui.sameLine();
         if (ImGui.checkbox("Show ports for nodes", renderPins))
             renderPins ^= true;
 
@@ -144,8 +144,8 @@ public class NetworkEditMenu implements RenderableMenu {
                 ImGui.dummy(240.0f, 0.0f);
 
                 int tableFlags = ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit;
-                UiUtils.renderImGuiResourceTableAndPerSecond("Convertion inputs", resourceProcessorComponent.conversionInputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
-                UiUtils.renderImGuiResourceTableAndPerSecond("Convertion outputs", resourceProcessorComponent.conversionOutputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
+                UiUtils.renderImGuiResourceTableAndPerSecond("Conversion inputs", resourceProcessorComponent.conversionInputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
+                UiUtils.renderImGuiResourceTableAndPerSecond("Conversion outputs", resourceProcessorComponent.conversionOutputs.entrySet(), resourceProcessorComponent.timer.tickDuration(), tableFlags);
             }
 
             var workloadData = node.findFirstDataOfClass(NetworkStructData.WorkloadData.class);
@@ -174,74 +174,57 @@ public class NetworkEditMenu implements RenderableMenu {
             ImGui.spacing();
 
             if (renderPins) {
-                if (node.ports().isEmpty()) {
-                    NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
+                portsTempArray.clear();
+                for (var port : node.ports().inputs())
+                    portsTempArray.add(port);
+                portsTempArray.sort(nodePosYComparator);
+
+                for (StructureControlImpl source : portsTempArray) {
+                    var attrId = PinIdGenerator.makeInputAttributeId(node.id(), source.id());
+                    NodeEditor.beginPin(attrId, NodeEditorPinKind.Input);
                     ImGui.bullet();
                     NodeEditor.endPin();
                     ImGui.sameLine();
-                    ImGui.text("No connections");
-                } else {
-                    portsTempArray.clear();
-                    for (var port : node.ports())
-                        portsTempArray.add(port);
-
-                    portsTempArray.sort(nodePosYComparator);
-
-                    for (StructureControlImpl connection : portsTempArray) {
-                        var attrid = PinIdGenerator.makeAttributeId(node.id(), connection.id());
-
-                        var connectionNodeX = NodeEditor.getNodePositionX(connection.id());
-
-                        var isOnLeft = connectionNodeX < nodeX;
-
-                        if (isOnLeft) {
-                            NodeEditor.beginPin(attrid, NodeEditorPinKind.Input);
-                            ImGui.bullet();
-                            NodeEditor.endPin();
-                            ImGui.sameLine();
-                            ImGui.textColored(nodeColor, StructureIcons.name(node));
-                            ImGui.sameLine();
-                            ImGui.text(" -> ");
-                            ImGui.sameLine();
-                            ImGui.textColored(getNodeColor(connection), StructureIcons.name(connection));
-
-                        } else {
-                            ImGui.textColored(nodeColor, StructureIcons.name(node));
-                            ImGui.sameLine();
-                            ImGui.text(" -> ");
-                            ImGui.sameLine();
-                            ImGui.textColored(getNodeColor(connection), StructureIcons.name(connection));
-                            ImGui.sameLine();
-                            NodeEditor.beginPin(attrid, NodeEditorPinKind.Output);
-                            ImGui.bullet();
-                            NodeEditor.endPin();
-                        }
-                    }
-
-                    if (node.ports().hasFreePorts()) {
-                        NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
-                        ImGui.bulletText("Connect to next node");
-                        NodeEditor.endPin();
-                    }
+                    ImGui.text("<- ");
+                    ImGui.sameLine();
+                    ImGui.textColored(getNodeColor(source), StructureIcons.name(source));
                 }
+
+                portsTempArray.clear();
+                for (var port : node.ports().outputs())
+                    portsTempArray.add(port);
+                portsTempArray.sort(nodePosYComparator);
+
+                for (StructureControlImpl target : portsTempArray) {
+                    var attrId = PinIdGenerator.makeOutputAttributeId(node.id(), target.id());
+                    ImGui.textColored(getNodeColor(target), StructureIcons.name(target));
+                    ImGui.sameLine();
+                    ImGui.text(" ->");
+                    ImGui.sameLine();
+                    NodeEditor.beginPin(attrId, NodeEditorPinKind.Output);
+                    ImGui.bullet();
+                    NodeEditor.endPin();
+                }
+
+                NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 0), NodeEditorPinKind.Input);
+                ImGui.bulletText("In");
+                NodeEditor.endPin();
+                ImGui.sameLine();
+                NodeEditor.beginPin(PinIdGenerator.makeEmptyPinId(node.id(), 1), NodeEditorPinKind.Output);
+                ImGui.bulletText("Out");
+                NodeEditor.endPin();
             }
             NodeEditor.endNode();
         }
 
         // 2. Отрисовка связей
         for (var node : nodes) {
-            var nodeId = node.id();
+            for (var target : node.ports().outputs()) {
+                var startPinId = PinIdGenerator.makeOutputAttributeId(node.id(), target.id());
+                var endPinId = PinIdGenerator.makeInputAttributeId(target.id(), node.id());
+                var linkId = PinIdGenerator.makeDirectedLinkId(node.id(), target.id());
 
-            for (var connection : node.ports()) {
-                var connectionNodeId = connection.id();
-
-                if (nodeId < connectionNodeId) {
-                    var startPinId = PinIdGenerator.makeAttributeId(node.id(), connection.id());
-                    var endPinId = PinIdGenerator.makeAttributeId(connection.id(), node.id());
-                    var linkId = PinIdGenerator.makeLinkId(node.id(), connection.id());
-
-                    NodeEditor.link(linkId, startPinId, endPinId);
-                }
+                NodeEditor.link(linkId, startPinId, endPinId);
             }
         }
 
@@ -251,14 +234,20 @@ public class NetworkEditMenu implements RenderableMenu {
             ImLong endPin = new ImLong();
 
             if (NodeEditor.queryNewLink(startPin, endPin)) {
-                if (NodeEditor.acceptNewItem()) {
-                    if (startPin.get() != endPin.get()) {
-                        var startNode = getNodeByEmptyPid(nodes, startPin.get());
-                        var endNode = getNodeByEmptyPid(nodes, endPin.get());
+                long sPin = startPin.get();
+                long ePin = endPin.get();
+                if (sPin != ePin && PinIdGenerator.isEmptyPin(sPin) && PinIdGenerator.isEmptyPin(ePin)) {
+                    int sSlot = PinIdGenerator.extractSlotFromEmptyPin(sPin);
+                    int eSlot = PinIdGenerator.extractSlotFromEmptyPin(ePin);
+                    if (sSlot != eSlot && NodeEditor.acceptNewItem()) {
+                        var startNode = networkModel.node(PinIdGenerator.extractNodeIdFromEmptyPin(sPin));
+                        var endNode = networkModel.node(PinIdGenerator.extractNodeIdFromEmptyPin(ePin));
+                        var from = sSlot == 1 ? startNode : endNode;
+                        var to = sSlot == 1 ? endNode : startNode;
 
-                        if (startNode != null && endNode != null)
+                        if (from != null && to != null)
                             try {
-                                networkModel.connectNodes(startNode, endNode);
+                                networkModel.connectOneWay(from, to);
                             } catch (Exception e) {
                                 GameCtx.logger().logException(e);
                             }
@@ -273,16 +262,16 @@ public class NetworkEditMenu implements RenderableMenu {
             ImLong deletedLinkId = new ImLong();
 
             if (NodeEditor.queryDeletedLink(deletedLinkId)) {
-                int id = (int) deletedLinkId.get();
-                var nodeId = PinIdGenerator.extractFirstNodeFromLink(id);
-                var node2Id = PinIdGenerator.extractSecondNodeFromLink(id);
+                long linkId = deletedLinkId.get();
+                var fromId = PinIdGenerator.extractFromNodeFromLink(linkId);
+                var toId = PinIdGenerator.extractToNodeFromLink(linkId);
 
-                var node1 = getNodeById(nodes, nodeId);
-                var node2 = getNodeById(nodes, node2Id);
-                if (node1 != null && node2 != null) {
+                var fromNode = networkModel.node(fromId);
+                var toNode = networkModel.node(toId);
+                if (fromNode != null && toNode != null) {
                     if (NodeEditor.acceptDeletedItem())
                         try {
-                            networkModel.disconnectNodes(node1, node2);
+                            networkModel.disconnectOneWay(fromNode, toNode);
                         } catch (Exception e) {
                             GameCtx.logger().logException(e);
                         }
@@ -311,7 +300,7 @@ public class NetworkEditMenu implements RenderableMenu {
         // Отрисовка попапа ноды (откроется точно в месте клика ПКМ)
         if (ImGui.isPopupOpen("node_context")) {
             final int targetNodeId = ImGui.getStateStorage().getInt(ImGui.getID("selected_node_id"));
-            var targetNode = getNodeById(nodes, targetNodeId);
+            var targetNode = networkModel.node(targetNodeId);
 
             if (ImGui.beginPopup("node_context", ImGuiWindowFlags.MenuBar)) {
                 if (targetNode != null) {
@@ -343,6 +332,6 @@ public class NetworkEditMenu implements RenderableMenu {
         NodeEditor.end();
         ImGui.end();
 
-        return false;
+        return closed;
     }
 }

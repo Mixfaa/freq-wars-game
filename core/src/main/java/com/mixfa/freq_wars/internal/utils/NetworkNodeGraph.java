@@ -103,39 +103,39 @@ public class NetworkNodeGraph {
         return Optional.empty();
     }
 
-    public void onConnected(int firstId, int secondId) {
-        findOrCreateNodes(firstId, secondId, (node1, node2) -> {
-            node1.connections.add(node2);
-            node2.connections.add(node1);
-        });
+    public void onConnected(int fromId, int toId) {
+        findOrCreateNodes(fromId, toId, (from, to) -> from.connections.add(to));
     }
 
-    public void onDisconnected(int firstId, int secondId) {
-        findBothNodes(firstId, secondId, (node1, node2) -> {
-            node1.connections.remove(node2);
-            node2.connections.remove(node1);
+    private void pruneIfIsolated(Node candidate) {
+        if (!candidate.connections.isEmpty()) return;
+        for (var node : nodes) {
+            if (node != candidate && node.connections.contains(candidate)) return;
+        }
+        nodes.remove(candidate);
+    }
 
-            if (node1.connections.isEmpty())
-                nodes.remove(node1);
-            if (node2.connections.isEmpty())
-                nodes.remove(node2);
+    public void onDisconnected(int fromId, int toId) {
+        findBothNodes(fromId, toId, (from, to) -> {
+            from.connections.remove(to);
+            pruneIfIsolated(from);
+            pruneIfIsolated(to);
         });
     }
 
     public void onRemoved(int id) {
-        var iter = nodes.iterator();
-
-        while (iter.hasNext()) {
-            var node = iter.next();
-
-            if (node.id() != id) continue;
-
-            for (var connection : node.connections) {
-                connection.connections.remove(node);
+        Node removed = null;
+        for (var node : nodes) {
+            if (node.id() == id) {
+                removed = node;
+                break;
             }
+        }
+        if (removed == null) return;
 
-            iter.remove();
-            return;
+        nodes.remove(removed);
+        for (var node : nodes) {
+            node.connections.remove(removed);
         }
     }
 

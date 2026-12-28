@@ -5,6 +5,7 @@ import com.badlogic.ashley.core.Entity;
 import com.esotericsoftware.kryo.Kryo;
 import com.esotericsoftware.kryo.util.MapReferenceResolver;
 import com.mixfa.freq_wars.api.GameException;
+import com.mixfa.freq_wars.api.control.PortDirection;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
@@ -36,7 +37,7 @@ class NetworkLinkTest {
     private final Engine engine = new Engine();
     private final EntityFactory factory = new EntityFactory();
     private final TokenTable tokens = new TokenTable();
-    private final NetworkModel network = new NetworkModel(tokens, new GameEvents());
+    private final NetworkModel network = new NetworkModel(tokens, new GameEvents(), null);
 
     private StructureControlImpl node(boolean core) {
         return node(core, 0);
@@ -61,36 +62,84 @@ class NetworkLinkTest {
         network.getEvents().subscribe(GameEvent.StructureConnected.class, events::add);
         network.getEvents().subscribe(GameEvent.StructureDisconnected.class, events::add);
 
+        NetworkModel.connectOneWay(a, b);
+        assertThrows(GameException.class, () -> NetworkModel.connectOneWay(a, b));
+        NetworkModel.disconnectOneWay(b, a); // no-op: reverse direction does not exist
+        NetworkModel.disconnectOneWay(a, b);
+        NetworkModel.disconnectOneWay(a, b); // no-op: already disconnected
         NetworkModel.connectNodes(a, b);
         assertThrows(GameException.class, () -> NetworkModel.connectNodes(a, b));
-        NetworkModel.disconnectNodes(b, a);
-        NetworkModel.disconnectNodes(b, a);
-        NetworkModel.connectNodes(a, b);
         engine.removeEntity(a.entity);
 
         assertEquals(List.of(
                 new GameEvent.StructureConnected(a.id(), b.id()),
-                new GameEvent.StructureDisconnected(b.id(), a.id()),
+                new GameEvent.StructureDisconnected(a.id(), b.id()),
                 new GameEvent.StructureConnected(a.id(), b.id()),
-                new GameEvent.StructureDisconnected(a.id(), b.id())), events);
+                new GameEvent.StructureConnected(b.id(), a.id()),
+                new GameEvent.StructureDisconnected(a.id(), b.id()),
+                new GameEvent.StructureDisconnected(b.id(), a.id())), events);
     }
 
     @Test
-    void fullDestinationAndRemovalKeepLinksSymmetric() {
+    void oneWayLinksTrackDirectionUpgradeAtFullCapacityAndCleanUpOnRemoval() {
         engine.addSystem(network);
         var hub = node(false);
-        assertThrows(GameException.class, () -> NetworkModel.connectNodes(hub, hub));
-        var neighbors = new java.util.ArrayList<StructureControlImpl>();
+        assertThrows(GameException.class, () -> NetworkModel.connectOneWay(hub, hub));
+        var neighbors = new ArrayList<StructureControlImpl>();
         while (hub.ports().hasFreePorts()) {
             var neighbor = node(false);
-            NetworkModel.connectNodes(hub, neighbor);
+            NetworkModel.connectOneWay(hub, neighbor);
+            assertEquals(PortDirection.OUT, hub.ports().directionOf(neighbor));
+            assertEquals(PortDirection.IN, neighbor.ports().directionOf(hub));
+            assertTrue(hub.ports().canSendTo(neighbor));
+            assertFalse(hub.ports().canReceiveFrom(neighbor));
+            assertFalse(neighbor.ports().canSendTo(hub));
+            assertTrue(neighbor.ports().canReceiveFrom(hub));
             neighbors.add(neighbor);
         }
+
+        // Upgrading an existing one-way link to bidirectional reuses the existing port slot.
+        var first = neighbors.getFirst();
+        NetworkModel.connectOneWay(first, hub);
+        assertEquals(PortDirection.BOTH, hub.ports().directionOf(first));
+        assertEquals(PortDirection.BOTH, first.ports().directionOf(hub));
+        assertEquals(hub.ports().maxPorts(), hub.ports().all().size());
+
+        // Partial disconnect downgrades BOTH back to one-way.
+        NetworkModel.disconnectOneWay(hub, first);
+        assertEquals(PortDirection.IN, hub.ports().directionOf(first));
+        assertEquals(PortDirection.OUT, first.ports().directionOf(hub));
+
+        // A brand-new peer still fails when hub is at capacity.
         var extra = node(false);
-        assertThrows(GameException.class, () -> NetworkModel.connectNodes(extra, hub));
-        assertTrue(extra.ports().isEmpty());
+        assertThrows(GameException.class, () -> NetworkModel.connectOneWay(extra, hub));
+        assertTrue(extra.ports().all().isEmpty());
+
+        // Removing hub cleans up both incoming and outgoing links on all peers.
         engine.removeEntity(hub.entity);
-        assertTrue(neighbors.stream().allMatch(n -> n.ports().isEmpty()));
+        assertTrue(neighbors.stream().allMatch(n -> n.ports().all().isEmpty()));
+    }
+
+    @Test
+    void oneWayLinksEnforceSendAndRouteDirection() {
+        engine.addSystem(network);
+        var router = new NetworkRouterImpl(network.getEvents(), network);
+        engine.addSystem(router);
+
+        var a = node(false);
+        var b = node(false);
+        var c = node(false);
+        NetworkModel.connectOneWay(a, b);
+        NetworkModel.connectOneWay(b, c);
+
+        var forward = router.routeFirst(a, new NetworkPacket() {}, (_, target, _) -> target == c);
+        assertEquals(1, forward.size());
+        assertArrayEquals(new int[]{a.id(), b.id(), c.id()}, forward.getFirst().routingData().route());
+
+        var reverse = router.routeFirst(c, new NetworkPacket() {}, (_, target, _) -> target == a);
+        assertTrue(reverse.isEmpty());
+
+        assertThrows(GameException.class, () -> network.sendInstant(b, a, new NetworkPacket() {}, 0));
     }
 
     @Test
@@ -113,18 +162,33 @@ class NetworkLinkTest {
         map.initialize(11);
         storage.initialize(11);
         int savedId = storage.core.id();
-        NetworkModel.connectNodes(node(false), storage.core);
+        var sender = node(false);
+        var receiver = node(false);
+        var duplex = node(false);
+        NetworkModel.connectOneWay(sender, storage.core);
+        NetworkModel.connectOneWay(storage.core, receiver);
+        NetworkModel.connectNodes(duplex, storage.core);
         assertThrows(GameException.class, () -> map.removeStructure(64, 64));
         var file = dir.resolve("network").toString();
         assertTrue(saves.saveGameTo(file));
         assertTrue(saves.recover(file));
         assertSame(storage.core, network.node(savedId));
-        assertEquals(1, storage.core.ports().size());
-        var miner = storage.core.ports().get(0);
-        assertSame(storage.core, miner.ports().get(0));
-        assertSame(map.findEntity(65, 64), miner.entity);
-        var routed = router.routeFirst(miner, new NetworkPacket() {}, (_, target, _) -> target == storage.core);
-        assertEquals(1, routed.size());
-        assertArrayEquals(new int[]{miner.id(), storage.core.id()}, routed.getFirst().routingData().route());
+        assertEquals(3, storage.core.ports().all().size());
+        assertEquals(2, storage.core.ports().inputs().size());
+        assertEquals(2, storage.core.ports().outputs().size());
+
+        var restoredSender = network.node(sender.id());
+        var restoredReceiver = network.node(receiver.id());
+        var restoredDuplex = network.node(duplex.id());
+        assertEquals(PortDirection.OUT, restoredSender.ports().directionOf(storage.core));
+        assertEquals(PortDirection.IN, restoredReceiver.ports().directionOf(storage.core));
+        assertEquals(PortDirection.BOTH, restoredDuplex.ports().directionOf(storage.core));
+
+        // sender -> core -> receiver works, but receiver -> core does not.
+        var routeToReceiver = router.routeFirst(restoredSender, new NetworkPacket() {}, (_, target, _) -> target == restoredReceiver);
+        assertEquals(1, routeToReceiver.size());
+        assertArrayEquals(new int[]{restoredSender.id(), storage.core.id(), restoredReceiver.id()},
+                routeToReceiver.getFirst().routingData().route());
+        assertTrue(router.routeFirst(restoredReceiver, new NetworkPacket() {}, (_, target, _) -> target == storage.core).isEmpty());
     }
 }

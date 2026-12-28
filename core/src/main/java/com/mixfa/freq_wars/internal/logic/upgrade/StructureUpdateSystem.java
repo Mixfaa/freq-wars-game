@@ -29,7 +29,15 @@ public class StructureUpdateSystem extends LogicEntitySystem {
 
     private void upgradeStructure(Entity ent) {
         var structCmp = StructureComponent.mapper.get(ent);
-        structCmp.level = structCmp.level.nextLevel();
+        var nextLevel = structCmp.level.nextLevel();
+        if (structCmp.level == nextLevel)
+            throw new GameException("Structure reached max level");
+        structCmp.level = nextLevel;
+    }
+
+    public List<StructureUpdaterData> availableUpgrades(Entity entity) {
+        if (entity == null) return List.of();
+        return updaters.stream().filter(u -> u.filter().test(entity)).toList();
     }
 
 

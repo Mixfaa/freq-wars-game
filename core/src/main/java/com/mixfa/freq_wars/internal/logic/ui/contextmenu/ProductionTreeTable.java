@@ -38,13 +38,13 @@ public class ProductionTreeTable implements RenderableMenu {
     ProductionTreeTable(ResourceConversion recipe) { selected = recipe; }
 
     public static String label(Enum<?> item) {
-        String text = item.name().replace('_', ' ').toLowerCase(Locale.ROOT);
+        String text = com.mixfa.freq_wars.api.utils.Utils.formatEnumName(item);
         String prefix = switch (item) {
             case ResourceType resource -> ResourceIcons.icon(resource) + " ";
             case StructureType type -> StructureIcons.icon(type) + " ";
             default -> "";
         };
-        return prefix + Character.toUpperCase(text.charAt(0)) + text.substring(1);
+        return prefix + text;
     }
 
     public static String amounts(Map<ResourceType, Long> items) {

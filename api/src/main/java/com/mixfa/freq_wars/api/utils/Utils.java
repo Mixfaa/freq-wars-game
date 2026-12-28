@@ -2,6 +2,8 @@ package com.mixfa.freq_wars.api.utils;
 
 import com.mixfa.freq_wars.api.model.*;
 
+import java.util.Locale;
+
 public final class Utils {
     private Utils() {
     }
@@ -41,6 +43,11 @@ public final class Utils {
 
     public static float distance(float x1, float y1, float x2, float y2) {
         return (float) Math.sqrt(distanceSq(x1, y1, x2, y2));
+    }
+
+    public static String formatEnumName(Enum<?> item) {
+        var text = item.name().replace('_', ' ').toLowerCase(Locale.ROOT);
+        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
 }

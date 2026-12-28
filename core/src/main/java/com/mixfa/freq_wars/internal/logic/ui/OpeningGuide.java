@@ -11,16 +11,23 @@ import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.*;
 import imgui.ImGui;
 
+import java.util.List;
+
 final class OpeningGuide {
     private final SystemsContainer sc;
-    private final Objective objective;
+    private final List<Objective> objectives;
     private final ObjectiveWorld world;
     private final CloudStorageSystem storage;
     private boolean expanded = true;
+    private int manualIndex = -1;
 
     OpeningGuide(SystemsContainer sc, Objective objective) {
+        this(sc, List.of(objective));
+    }
+
+    OpeningGuide(SystemsContainer sc, List<Objective> objectives) {
         this.sc = sc;
-        this.objective = objective;
+        this.objectives = List.copyOf(objectives);
         var engine = sc.mapSystem().getEngine();
         world = new ObjectiveWorld(engine);
         storage = engine.getSystem(CloudStorageSystem.class);
@@ -67,9 +74,31 @@ final class OpeningGuide {
         return null;
     }
 
+    private int activeIndex() {
+        if (manualIndex >= 0 && manualIndex < objectives.size()) return manualIndex;
+        for (int i = 0; i < objectives.size(); i++) {
+            if (!objectives.get(i).evaluate(world).complete()) return i;
+        }
+        return objectives.size() - 1;
+    }
+
     RenderableMenu render(UIRenderingSystem ui, boolean interactive) {
-        if (ImGui.smallButton((expanded ? "- " : "+ ") + objective.title()) && interactive)
+        if (objectives.isEmpty()) return null;
+        int index = activeIndex();
+        var objective = objectives.get(index);
+        String counter = objectives.size() > 1 ? " (" + (index + 1) + "/" + objectives.size() + ")" : "";
+        if (ImGui.smallButton((expanded ? "- " : "+ ") + objective.title() + counter) && interactive)
             expanded = !expanded;
+        if (objectives.size() > 1) {
+            ImGui.sameLine();
+            ImGui.beginDisabled(!interactive || index == 0);
+            if (ImGui.smallButton("<")) manualIndex = index - 1;
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            ImGui.beginDisabled(!interactive || index == objectives.size() - 1);
+            if (ImGui.smallButton(">")) manualIndex = index + 1;
+            ImGui.endDisabled();
+        }
         if (!expanded) return null;
         var status = objective.evaluate(world);
         if (!status.complete()) {
@@ -78,7 +107,10 @@ final class OpeningGuide {
                     return navigate(ui, progress.destination());
         }
         ImGui.textWrapped(status.hint());
-        if (status.complete() && objective.next() != null) {
+        if (status.complete() && index + 1 < objectives.size()) {
+            if (ImGui.smallButton("Next: " + objectives.get(index + 1).title()) && interactive)
+                manualIndex = index + 1;
+        } else if (status.complete() && objective.next() != null) {
             String label = objective.next() instanceof Objective.Topic topic ? "Explore " + topic.technology().title : "Next";
             if (ImGui.smallButton(label) && interactive) return navigate(ui, objective.next());
         }

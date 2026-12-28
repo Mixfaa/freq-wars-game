@@ -17,6 +17,7 @@ import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiHoveredFlags;
 import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImInt;
 import imgui.type.ImString;
 import lombok.extern.slf4j.Slf4j;
 
@@ -38,6 +39,77 @@ final class ScriptEditor {
             // Compiling Behavior, PacketRoutingPredicate, and RoutingTargetSelector classes registers them automatically.
             logger.println("Script ready");
             """;
+    private static final String[] TEMPLATE_NAMES = {
+            "Starter", "Behavior", "PacketHandler", "RoutingPredicate", "TargetSelector"
+    };
+    private static final String[] TEMPLATE_SOURCES = {
+            STARTER,
+            """
+            import com.mixfa.freq_wars.api.core.Behavior;
+            import com.mixfa.freq_wars.api.model.NetworkPacket;
+            import com.mixfa.freq_wars.api.network.PacketReceivedResult;
+            import com.mixfa.freq_wars.api.network.StructureControl;
+
+            public class CustomBehavior implements Behavior {
+                private final StructureControl ctrl;
+
+                public CustomBehavior(StructureControl ctrl) {
+                    this.ctrl = ctrl;
+                }
+
+                @Override
+                public PacketReceivedResult onPacketReceived(StructureControl self, NetworkPacket packet,
+                                                             StructureControl source, long flags) {
+                    return PacketReceivedResult.SKIPPED;
+                }
+            }
+            """,
+            """
+            import com.mixfa.freq_wars.api.model.NetworkPacket;
+            import com.mixfa.freq_wars.api.network.PacketHandler;
+            import com.mixfa.freq_wars.api.network.PacketReceivedResult;
+            import com.mixfa.freq_wars.api.network.StructureControl;
+
+            public class CustomHandler implements PacketHandler {
+                public CustomHandler(StructureControl ctrl) {}
+
+                @Override
+                public PacketReceivedResult onPacketReceived(StructureControl self, NetworkPacket packet,
+                                                             StructureControl source, long flags) {
+                    return PacketReceivedResult.SKIPPED;
+                }
+            }
+            """,
+            """
+            import com.mixfa.freq_wars.api.enumeration.RoutingType;
+            import com.mixfa.freq_wars.api.model.NetworkPacket;
+            import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
+            import com.mixfa.freq_wars.api.network.StructureControl;
+
+            public class CustomPredicate implements PacketRoutingPredicate {
+                public CustomPredicate(StructureControl ctrl) {}
+
+                @Override
+                public RoutingType shouldRoute(StructureControl self, NetworkPacket packet, StructureControl source) {
+                    return RoutingType.ROUTE;
+                }
+            }
+            """,
+            """
+            import com.mixfa.freq_wars.api.model.NetworkPacket;
+            import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
+            import com.mixfa.freq_wars.api.network.StructureControl;
+
+            public class CustomTargetSelector implements RoutingTargetSelector {
+                public CustomTargetSelector(StructureControl ctrl) {}
+
+                @Override
+                public boolean test(StructureControl source, StructureControl candidate, NetworkPacket packet) {
+                    return candidate.isHealthy() && candidate.isEnabled();
+                }
+            }
+            """
+    };
     private static final int OUTPUT_LIMIT = 12_000;
     private static final long SAVE_DELAY = TimeUnit.MILLISECONDS.toNanos(650);
     private static final long SUGGEST_DELAY = TimeUnit.MILLISECONDS.toNanos(220);
@@ -49,6 +121,8 @@ final class ScriptEditor {
     private final CodeExecutionSystem engine;
     private final ScriptHover hover;
     private final ImString newName = new ImString(256);
+    private final ImString renameField = new ImString(256);
+    private final ImInt selectedTemplate = new ImInt(0);
     private final TextEditorCursorPosition cursor = new TextEditorCursorPosition();
 
     private TextEditor editor;
@@ -141,7 +215,8 @@ final class ScriptEditor {
                 return;
             }
 
-            ImGui.textDisabled("Ctrl+S Save   Ctrl+Space Complete   Tab or Enter to insert");
+            String portStatus = engine.serverPort() > 0 ? "   Bridge :" + engine.serverPort() : "   Bridge offline";
+            ImGui.textDisabled("Ctrl+S Save   Ctrl+Enter / F5 Compile   Ctrl+Space Complete   Tab/Enter Insert" + portStatus);
             float footerHeight = Math.min(140, ImGui.getContentRegionAvailY() * .25f);
             float editorHeight = Math.max(60, ImGui.getContentRegionAvailY() - footerHeight - 8);
             boolean handled = handleCompletionKeys();
@@ -191,9 +266,20 @@ final class ScriptEditor {
         ImGui.sameLine();
         ImGui.pushStyleColor(ImGuiCol.Button, 36, 100, 133, 255);
         ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 44, 128, 163, 255);
-        boolean compile = ImGui.button("Compile");
+        boolean compileShortcut = activeScript != null && completionMenu == null
+                && ((ImGui.getIO().getKeyCtrl() && (ImGui.isKeyPressed(ImGuiKey.Enter, false)
+                        || ImGui.isKeyPressed(ImGuiKey.KeypadEnter, false)))
+                    || ImGui.isKeyPressed(ImGuiKey.F5, false));
+        boolean compile = ImGui.button("Compile") || compileShortcut;
         ImGui.popStyleColor(2);
-        if (ImGui.isItemHovered()) ImGui.setTooltip("Run this script in the current game.");
+        if (ImGui.isItemHovered()) ImGui.setTooltip("Run this script in the current game (Ctrl+Enter or F5).");
+        ImGui.sameLine();
+        if (ImGui.button("Rename")) {
+            renameField.set(activeScript == null ? "" : activeScript.replaceFirst("(?i)\\.java$", ""));
+            ImGui.openPopup("Rename script");
+        }
+        ImGui.sameLine();
+        if (ImGui.button("Delete")) ImGui.openPopup("Delete script");
         ImGui.endDisabled();
         if (compile) compile();
         ImGui.sameLine();
@@ -203,10 +289,36 @@ final class ScriptEditor {
             ImGui.textDisabled(source.equals(savedSource) ? "Saved" : "Unsaved");
         }
 
-        ImGui.setNextItemWidth(Math.min(245, ImGui.getContentRegionAvailX() * .6f));
+        if (ImGui.beginPopupModal("Rename script", ImGuiWindowFlags.AlwaysAutoResize)) {
+            ImGui.inputTextWithHint("##renameScript", "New script name", renameField);
+            boolean confirm = ImGui.button("Rename")
+                    || ImGui.isKeyPressed(ImGuiKey.Enter, false) || ImGui.isKeyPressed(ImGuiKey.KeypadEnter, false);
+            ImGui.sameLine();
+            if (ImGui.button("Cancel") || EscapeKeyInput.consumePress()) ImGui.closeCurrentPopup();
+            if (confirm) {
+                renameActive();
+                ImGui.closeCurrentPopup();
+            }
+            ImGui.endPopup();
+        }
+        if (ImGui.beginPopupModal("Delete script", ImGuiWindowFlags.AlwaysAutoResize)) {
+            ImGui.textWrapped("Delete " + activeScript + "? This removes the file from disk.");
+            if (ImGui.button("Delete")) {
+                deleteActive();
+                ImGui.closeCurrentPopup();
+            }
+            ImGui.sameLine();
+            if (ImGui.button("Cancel") || EscapeKeyInput.consumePress()) ImGui.closeCurrentPopup();
+            ImGui.endPopup();
+        }
+
+        ImGui.setNextItemWidth(Math.min(200, ImGui.getContentRegionAvailX() * .42f));
         ImGui.inputTextWithHint("##newScript", "Script name (optional)", newName);
         boolean create = ImGui.isItemDeactivated()
                 && (ImGui.isKeyPressed(ImGuiKey.Enter, false) || ImGui.isKeyPressed(ImGuiKey.KeypadEnter, false));
+        ImGui.sameLine();
+        ImGui.setNextItemWidth(145);
+        ImGui.combo("##template", selectedTemplate, TEMPLATE_NAMES);
         ImGui.sameLine();
         if (ImGui.button("New") || create) create();
         return close;
@@ -223,9 +335,10 @@ final class ScriptEditor {
     private void create() {
         if (!save()) return;
         try {
-            var name = library.create(newName.get(), STARTER);
+            String template = TEMPLATE_SOURCES[Math.clamp(selectedTemplate.get(), 0, TEMPLATE_SOURCES.length - 1)];
+            var name = library.create(newName.get(), template);
             newName.clear();
-            openSource(name, STARTER);
+            openSource(name, template);
             refreshLibrary();
         } catch (FileAlreadyExistsException e) {
             storageError = "A script with that name already exists.";
@@ -233,6 +346,40 @@ final class ScriptEditor {
             storageError = e.getMessage();
         } catch (IOException e) {
             storageError = "Could not create script. " + e.getMessage();
+        }
+    }
+
+    private void renameActive() {
+        if (activeScript == null || !save()) return;
+        try {
+            activeScript = library.rename(activeScript, renameField.get());
+            storageError = null;
+            refreshLibrary();
+        } catch (FileAlreadyExistsException e) {
+            storageError = "A script with that name already exists.";
+        } catch (IllegalArgumentException e) {
+            storageError = e.getMessage();
+        } catch (IOException e) {
+            storageError = "Could not rename script: " + e.getMessage();
+        }
+    }
+
+    private void deleteActive() {
+        if (activeScript == null) return;
+        try {
+            library.delete(activeScript);
+            activeScript = null;
+            source = "";
+            savedSource = "";
+            storageError = null;
+            refreshLibrary();
+            if (!scripts.isEmpty()) load(scripts.getFirst());
+            else {
+                editor.setText("");
+                output = "Create a script to start writing Java.";
+            }
+        } catch (IOException e) {
+            storageError = "Could not delete script: " + e.getMessage();
         }
     }
 
@@ -288,6 +435,7 @@ final class ScriptEditor {
             return;
         }
         var transcript = new StringBuffer();
+        long startedAt = System.nanoTime();
         try {
             engine.runCode(source, line -> {
                 synchronized (transcript) {
@@ -296,7 +444,8 @@ final class ScriptEditor {
                         transcript.append(line, 0, Math.min(available, line.length())).append('\n');
                 }
             });
-            output = transcript.isEmpty() ? "Execution finished." : transcript.toString();
+            long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
+            output = transcript.isEmpty() ? "Execution finished in " + elapsedMs + " ms." : transcript.toString();
             if (transcript.length() >= OUTPUT_LIMIT) output += "\nOutput truncated.";
             var registrationMessages = autoRegister(engine.drainLoadedClasses());
             if (!registrationMessages.isEmpty())

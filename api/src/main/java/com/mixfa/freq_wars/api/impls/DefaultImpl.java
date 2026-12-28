@@ -12,17 +12,14 @@ import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.RoutedNetworkPacket;
-import com.mixfa.freq_wars.api.network.PacketHandler;
 import com.mixfa.freq_wars.api.network.PacketReceivedResult;
 import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData.*;
 import com.mixfa.freq_wars.api.utils.Utils;
-import lombok.RequiredArgsConstructor;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Function;
 
 import static com.mixfa.freq_wars.api.enumeration.StructureType.*;
@@ -57,9 +54,7 @@ public final class DefaultImpl {
         game.registerPacketRoutingPredicate("All packets", _ -> PacketRoutingPredicate.allPackets());
         game.registerPacketRoutingPredicate("Non-resource packets", _ -> PacketRoutingPredicate.nonResourcePackets());
         for (var type : ResourceType.values()) {
-            var label = type.name().toLowerCase(Locale.ROOT).replace('_', ' ');
-            label = Character.toUpperCase(label.charAt(0)) + label.substring(1);
-            game.registerPacketRoutingPredicate("By resource: " + label,
+            game.registerPacketRoutingPredicate("By resource: " + Utils.formatEnumName(type),
                 _ -> PacketRoutingPredicate.byResourceType(type));
         }
         game.registerPacketRoutingPredicate("By type: resource token", _ -> PacketRoutingPredicate.byType(ResourceToken.class));
@@ -72,9 +67,7 @@ public final class DefaultImpl {
         game.registerRoutingTargetSelector("Enabled targets", _ -> RoutingTargetSelector.enabled());
         game.registerRoutingTargetSelector("Cloud storage targets", _ -> RoutingTargetSelector.cloudStorage());
         for (var type : StructureType.values()) {
-            var label = type.name().toLowerCase(Locale.ROOT).replace('_', ' ');
-            label = Character.toUpperCase(label.charAt(0)) + label.substring(1);
-            game.registerRoutingTargetSelector("Targets: " + label,
+            game.registerRoutingTargetSelector("Targets: " + Utils.formatEnumName(type),
                 _ -> RoutingTargetSelector.byStructureType(type));
         }
 
@@ -196,7 +189,7 @@ public final class DefaultImpl {
 
         static int next(StructureControl ctrl, StructureControl source, ResourceToken token, long flags,
                         ConnectionSelectData outputs, int last, boolean demandOnly) {
-            var ports = ctrl.ports();
+            var ports = ctrl.ports().outputs();
             for (int i = 1; i <= ports.size(); i++) {
                 int index = (last + i) % ports.size();
                 var port = ports.get(index);
@@ -237,7 +230,7 @@ public final class DefaultImpl {
             if (super.route(ctrl, source, token, flags, outputs) == PROCESSED) return PROCESSED;
             // Only producers choose an unsolicited relay, so automatic relays cannot bounce stock in a cycle.
             if (source == ctrl) {
-                var relay = ctrl.ports().selectFirstOrNull(port -> eligible(port, source, outputs)
+                var relay = ctrl.ports().outputs().selectFirstOrNull(port -> eligible(port, source, outputs)
                     && (port.structureType() == DATABASE || port.structureType() == TRANSMITTER
                     || port.structureType() == OUTPOST));
                 if (relay != null) {
@@ -251,7 +244,7 @@ public final class DefaultImpl {
 
     private static PacketReceivedResult sendToCore(StructureControl ctrl, StructureControl source, ResourceToken token,
                                                    long flags, ConnectionSelectData outputs) {
-        var core = ctrl.ports().selectFirstOrNull(port -> port.isCloudStorage() && ResourceRouter.eligible(port, source, outputs));
+        var core = ctrl.ports().outputs().selectFirstOrNull(port -> port.isCloudStorage() && ResourceRouter.eligible(port, source, outputs));
         if (core == null) return SKIPPED;
         ctrl.queueSend(core, token, flags);
         return PROCESSED;
@@ -297,9 +290,9 @@ public final class DefaultImpl {
         PacketReceivedResult route(StructureControl ctrl, StructureControl source, ResourceToken token,
                                    long flags, ConnectionSelectData outputs) {
             int remaining = 0;
-            for (var port : ctrl.ports()) if (eligible(port, source, outputs)) remaining++;
+            for (var port : ctrl.ports().outputs()) if (eligible(port, source, outputs)) remaining++;
             if (remaining == 0) return SKIPPED;
-            for (var port : ctrl.ports()) {
+            for (var port : ctrl.ports().outputs()) {
                 if (!eligible(port, source, outputs)) continue;
                 long amount = Math.ceilDiv(token.amount(), remaining--);
                 if (amount == token.amount()) {
@@ -327,7 +320,7 @@ public final class DefaultImpl {
             if (shares == null) return SKIPPED;
             long total = token.amount();
             double cumulative = 0;
-            for (var port : ctrl.ports()) {
+            for (var port : ctrl.ports().outputs()) {
                 if (!eligible(port, source, outputs)) continue;
                 float share = shares.getOrDefault(port.id(), 0f);
                 if (!(share > 0 && share <= 1)) continue;
@@ -355,7 +348,7 @@ public final class DefaultImpl {
         public PacketReceivedResult onPacketReceived(StructureControl ctrl, NetworkPacket packet, StructureControl source, long flags) {
             if (!(packet instanceof RadarEvent) || !ctrl.isEnabled()) return SKIPPED;
             var selected = outputs(ctrl);
-            for (var port : ctrl.ports())
+            for (var port : ctrl.ports().outputs())
                 if (port.structureType() == JAMMER && ResourceRouter.eligible(port, source, selected))
                     ctrl.queueSend(port, packet, flags);
             return PROCESSED;
@@ -388,9 +381,13 @@ public final class DefaultImpl {
         }
     }
 
-    @RequiredArgsConstructor
     private static final class UseRouter implements Behavior {
         private final StructureControl ctrl;
+
+        public UseRouter(StructureControl ctrl) {
+            this.ctrl = ctrl;
+            ctrl.findFirstDataOfClassOrPut(NetworkStructData.RoutingData.class, node -> new RoutingData("Routing data", "routing-data-tag"));
+        }
 
         @Override
         public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
@@ -402,7 +399,9 @@ public final class DefaultImpl {
             var routingSettings = routingData.getRoutingSettings();
             var routingType = routingSettings.routingTypeFor(packet, structureControl);
             if (routingType == RoutingType.ROUTE) {
-                var selector = RoutingTargetSelector.any(routingSettings.targetSelectors());
+                var selector = routingSettings.targetsMustMatchFully() ?
+                    RoutingTargetSelector.all(routingSettings.targetSelectors()) :
+                    RoutingTargetSelector.any(routingSettings.targetSelectors());
 
                 List<RoutedNetworkPacket<NetworkPacket>> routedPackets = packet instanceof ResourceToken
                     ? router.routeFirst(
@@ -425,6 +424,8 @@ public final class DefaultImpl {
                     }
                     structureControl.queueSend(next, routedPacket, flags);
                 }
+
+                return PROCESSED;
             }
 
             return SKIPPED;

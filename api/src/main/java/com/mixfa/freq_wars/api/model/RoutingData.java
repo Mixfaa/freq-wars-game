@@ -35,7 +35,7 @@ public value record RoutingData(int[] route) {
         var nextId = findNext(currentStructureId);
         if (nextId.isEmpty()) return Optional.empty();
 
-        var port = ports.findById(nextId.getAsInt());
+        var port = ports.outputs().findById(nextId.getAsInt());
         return Optional.ofNullable(port);
     }
 }

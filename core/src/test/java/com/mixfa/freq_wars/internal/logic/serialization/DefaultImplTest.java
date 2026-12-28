@@ -65,8 +65,8 @@ class DefaultImplTest {
     private final TokenTable tokens = new TokenTable();
     private final StructureImplOptions options = new StructureImplOptions();
     private final GameEvents events = new GameEvents();
-    private final NetworkModel network = new NetworkModel(tokens, events);
     private final MapSystem map = new MapSystem();
+    private final NetworkModel network = new NetworkModel(tokens, events, null);
     private final NotificationDisplay notifications = new NotificationDisplay();
     private final StructureSystem inventory = new StructureSystem(map, tokens, events);
     private final CloudStorageSystem storage = new CloudStorageSystem(entities, inventory, network);

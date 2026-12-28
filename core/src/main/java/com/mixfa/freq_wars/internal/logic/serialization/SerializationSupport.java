@@ -40,12 +40,13 @@ public final class SerializationSupport {
         for (var entity : entities.values()) {
             var structure = StructureComponent.mapper.get(entity);
             if (structure == null) continue;
-            var ports = structure.structControl.ports().getPorts();
-            int index = ports.indexOf(coreReference);
-            if (index < 0) continue;
+            var ports = structure.structControl.ports();
+            var coreDirection = ports.directionOfEntity(coreReference);
+            if (coreDirection == null) continue;
             var core = storage.getCloudStorageEntity();
-            ports.set(index, core);
-            StructureComponent.mapper.get(core).structControl.ports().connect(structure.structControl);
+            ports.replaceEntity(coreReference, core);
+            StructureComponent.mapper.get(core).structControl.ports()
+                    .connect(structure.structControl, coreDirection.reverse());
         }
         entities.values().forEach(engine::addEntity);
     }

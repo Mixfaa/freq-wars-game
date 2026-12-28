@@ -14,7 +14,9 @@ import com.mixfa.freq_wars.internal.logic.navigation.NavigationGrid;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import imgui.ImGui;
+import imgui.flag.ImGuiMouseButton;
 import imgui.flag.ImGuiWindowFlags;
 
 import static com.mixfa.freq_wars.api.core.GameConstants.*;
@@ -90,9 +92,25 @@ final class TacticalMap implements Disposable {
         float w = camera.viewportWidth * camera.zoom * sx / 2, h = camera.viewportHeight * camera.zoom * sy / 2;
         draw.addRect(x - w, y - h, x + w, y + h, 0xddffffff);
         draw.popClipRect();
-        if (interactive && ImGui.isItemClicked())
-            ui.focus((int) ((ImGui.getMousePosX() - left) * WORLD_WIDTH / size),
-                    WORLD_HEIGHT - 1 - (int) ((ImGui.getMousePosY() - top) * WORLD_HEIGHT / size));
+        if (interactive && ImGui.isItemHovered()) {
+            int tileX = Math.clamp((int) ((ImGui.getMousePosX() - left) * WORLD_WIDTH / size), 0, WORLD_WIDTH - 1);
+            int tileY = Math.clamp(WORLD_HEIGHT - 1 - (int) ((ImGui.getMousePosY() - top) * WORLD_HEIGHT / size), 0, WORLD_HEIGHT - 1);
+            if (ImGui.isMouseClicked(ImGuiMouseButton.Left) || ImGui.isMouseDragging(ImGuiMouseButton.Left))
+                ui.focus(tileX, tileY);
+            var district = District.at(tileX, tileY);
+            var tile = sc.mapSystem().getWorldMap()[tileX][tileY];
+            ImGui.beginTooltip();
+            ImGui.textUnformatted("Tile (" + tileX + ", " + tileY + ")");
+            if (district != null) {
+                boolean online = OutpostComponent.online(sc.mapSystem().getEngine(), district);
+                ImGui.textUnformatted(district.title + " (" + (online ? "Online" : "Offline") + ")");
+            }
+            if (tile instanceof WorldMapTile.OreDeposit ore)
+                ImGui.textUnformatted("Deposit: " + ProductionTreeTable.label(ore.oreType));
+            else if (tile instanceof WorldMapTile.EnemySpawner)
+                ImGui.textColored(255, 110, 110, 255, "Enemy spawner");
+            ImGui.endTooltip();
+        }
         ImGui.textUnformatted("Hostiles   " + enemies);
         ImGui.end();
     }

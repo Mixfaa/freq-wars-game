@@ -72,6 +72,33 @@ record ScriptLibrary(Path directory) {
         }
     }
 
+    void delete(String name) throws IOException {
+        Path target = path(name);
+        if (!Files.isRegularFile(target, NOFOLLOW_LINKS)) throw new IOException("Script is missing: " + name);
+        Files.delete(target);
+    }
+
+    String rename(String oldName, String newName) throws IOException {
+        Path source = path(oldName);
+        if (!Files.isRegularFile(source, NOFOLLOW_LINKS)) throw new IOException("Script is missing: " + oldName);
+        String normalized = normalizeName(newName);
+        if (normalized.isEmpty()) throw new IllegalArgumentException("Enter a new script name.");
+        String targetName = normalized + ".java";
+        Path target = path(targetName);
+        if (target.equals(source)) return oldName;
+        if (Files.exists(target, NOFOLLOW_LINKS)) throw new FileAlreadyExistsException(targetName);
+        Files.move(source, target);
+        return targetName;
+    }
+
+    private static String normalizeName(String name) {
+        name = name.strip();
+        int extension = name.length() - ".java".length();
+        if (extension >= 0 && name.regionMatches(true, extension, ".java", 0, ".java".length()))
+            name = name.substring(0, extension).stripTrailing();
+        return name;
+    }
+
     private Path path(String name) {
         if (!FILE_NAME.matcher(name).matches())
             throw new IllegalArgumentException("Use up to 64 letters, digits, spaces, periods, hyphens or underscores. Start with a letter, digit, hyphen or underscore.");

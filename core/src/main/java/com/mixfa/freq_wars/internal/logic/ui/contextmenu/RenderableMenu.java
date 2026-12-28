@@ -6,4 +6,8 @@ public interface RenderableMenu {
      * @return true if menu is closed
      */
     boolean render();
+
+    /** Called when the menu closes or is replaced to release any native/UI resources. */
+    default void close() {
+    }
 }

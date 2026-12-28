@@ -39,12 +39,13 @@ class SimulationTest {
             storage.resourcesUnsafe().put(WIRE, 100L);
             storage.resourcesUnsafe().put(PLATE, 100L);
             engine.getSystem(ResearchSystem.class).grandfather(Technology.SOLAR);
-            simulation.game.deployPower(63, 64, SOLAR_ARRAY);
-            simulation.game.deployPower(62, 64, SOLAR_ARRAY);
+            simulation.game.deployPower(60, 64, SOLAR_ARRAY);
+            simulation.game.deployPower(58, 64, SOLAR_ARRAY);
             var map = engine.getSystem(MapSystem.class);
-            var relay = StructureComponent.mapper.get(map.findEntity(63, 64)).structControl;
-            var target = StructureComponent.mapper.get(map.findEntity(62, 64)).structControl;
-            var structures = simulation.game.allStructures();
+            var relay = StructureComponent.mapper.get(map.findEntity(60, 64)).structControl;
+            var target = StructureComponent.mapper.get(map.findEntity(58, 64)).structControl;
+            var structures = new ArrayList<com.mixfa.freq_wars.api.network.StructureControl>();
+            simulation.game.allStructures().forEach(structures::add);
             assertEquals(3, structures.size());
             assertTrue(structures.contains(core));
             assertTrue(structures.contains(relay));
@@ -74,9 +75,10 @@ class SimulationTest {
             NetworkModel.disconnectNodes(relay, target);
             assertTrue(router.routeFirst(core, packet, (_, node, _) -> node == target).isEmpty());
             NetworkModel.connectNodes(relay, target);
-            simulation.game.removeStructure(63, 64);
+            simulation.game.removeStructure(60, 64);
             assertEquals(3, structures.size());
-            var remaining = simulation.game.allStructures();
+            var remaining = new ArrayList<com.mixfa.freq_wars.api.network.StructureControl>();
+            simulation.game.allStructures().forEach(remaining::add);
             assertEquals(2, remaining.size());
             assertTrue(remaining.contains(core));
             assertTrue(remaining.contains(target));
@@ -114,7 +116,7 @@ class SimulationTest {
             var world = new ObjectiveWorld(engine);
             var guide = Objectives.FIRST_SOLAR;
             assertFalse(guide.evaluate(world).complete());
-            assertThrows(GameException.class, () -> simulation.game.deployPower(63, 64, SOLAR_ARRAY));
+            assertThrows(GameException.class, () -> simulation.game.deployPower(60, 64, SOLAR_ARRAY));
             assertTrue(events.isEmpty());
             var storage = engine.getSystem(CloudStorageSystem.class);
             storage.resourcesUnsafe().put(WIRE, 69L);
@@ -123,10 +125,10 @@ class SimulationTest {
             world.research.select(Technology.SOLAR);
             for (int i = 0; i < Technology.SOLAR.seconds * TICKS_PER_SECOND; i++) simulation.tick();
             assertEquals(new GameEvent.Researched(Technology.SOLAR), events.getFirst());
-            simulation.game.deployPower(63, 64, SOLAR_ARRAY);
+            simulation.game.deployPower(60, 64, SOLAR_ARRAY);
             var node = world.find(SOLAR_ARRAY, false);
             int id = Flags.extractId(node.flags);
-            assertEquals(new GameEvent.StructureBuilt(id, SOLAR_ARRAY, 63, 64), events.getLast());
+            assertEquals(new GameEvent.StructureBuilt(node, id, SOLAR_ARRAY, 60, 64), events.getLast());
             assertFalse(guide.evaluate(world).complete());
             assertTrue(guide.evaluate(world).hint().contains("Shift-click"));
             NetworkModel.connectNodes(StructureComponent.mapper.get(node).structControl,
@@ -137,12 +139,12 @@ class SimulationTest {
             node.add(new PowerComponent.Consumer(7, PowerComponent.Priority.INDUSTRIAL));
             simulation.tick();
             assertEquals(7, engine.getSystem(PowerSystem.class).demand);
-            simulation.game.removeStructure(63, 64);
+            simulation.game.removeStructure(60, 64);
             assertEquals(new GameEvent.StructureRemoved(id, SOLAR_ARRAY), events.getLast());
             builds.close();
             storage.resourcesUnsafe().put(WIRE, 24L);
             storage.resourcesUnsafe().put(PLATE, 12L);
-            simulation.game.deployPower(63, 64, SOLAR_ARRAY);
+            simulation.game.deployPower(60, 64, SOLAR_ARRAY);
             simulation.reset(42);
             assertEquals(3, events.size());
             assertEquals(0, engine.getSystem(ProductionStats.class).seconds());

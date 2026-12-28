@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.api.time.TickClock;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
+import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -20,16 +21,25 @@ import com.mixfa.freq_wars.internal.utils.Vector2i;
 
 import java.util.Random;
 
-public class EnemySystem extends LogicIteratingSystem {
+public class EnemySystem extends LogicIteratingSystem implements InitializableSystem {
     private static final int DECISION_INTERVAL = GameConstants.TICKS_PER_SECOND / 2;
     private final MapSystem mapSystem;
     private int decisionSlot;
 
-    private final Random random = new Random(System.currentTimeMillis());
+    private final Random random = new Random();
     private final TickClock spawnTimer = TickClock.ofSeconds(666);
     private final TickClock spawnTimer2 = TickClock.ofSeconds(10);
     private final EnemyFactory enemyFactory;
     private final LogicContextSystem logicContextSystem;
+
+    @Override
+    public void initialize(int seed) {
+        random.setSeed(seed);
+        spawnTimer.reset();
+        spawnTimer2.reset();
+        enemiesToSpawn = 0;
+        decisionSlot = 0;
+    }
 
     public EnemySystem(EntityFactory entities, MapSystem mapSystem,
                        LogicContextSystem logicContextSystem) {

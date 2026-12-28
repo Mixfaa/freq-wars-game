@@ -78,10 +78,9 @@ public final class StructureFactory {
     }
 
     public void deployOutpost(int x, int y) {
+        String error = StructureDefinition.OUTPOST.placementError(mapSystem, x, y);
+        if (error != null) throw new GameException(error);
         var district = District.at(x, y);
-        if (district == null) throw new GameException("Select a tile inside a marked district");
-        if (OutpostComponent.find(engine, district) != null)
-            throw new GameException("This district already has an outpost");
         deploy(x, y, 1, StructureDefinition.OUTPOST, NameComponent.named(district.title),
             entity -> entity.add(new OutpostComponent(district)), DefaultImpl::outpost);
     }
@@ -116,8 +115,9 @@ public final class StructureFactory {
     }
 
     public <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> creator) {
-        if (!(mapSystem.getStatus(x, y).mapTile() instanceof WorldMapTile.OreDeposit deposit))
-            throw new GameException("Cannot deploy miner on tile without ore");
+        String error = StructureDefinition.DRILL.placementError(mapSystem, x, y);
+        if (error != null) throw new GameException(error);
+        var deposit = (WorldMapTile.OreDeposit) mapSystem.getStatus(x, y).mapTile();
         return deploy(x, y, 1, StructureDefinition.DRILL, names.fakeExtractorName(),
             entity -> entity.add(new MinerComponent(deposit)), creator::create);
     }
@@ -159,8 +159,7 @@ public final class StructureFactory {
         var impl = creator.apply(inventory);
         entity.add(structureSystem.createComponent(entity, inventory, definition.structure, impl));
         int id = Flags.extractId(entity.flags);
-        if (ResourceProcessorComponent.mapper.has(entity))
-            inventory.data().add(new NetworkStructData.WorkloadData("Workload", id));
+        definition.attachControlData(inventory, id);
 
         engine.addEntity(entity);
         cloudStorageSystem.tryPayFor(definition.price);

@@ -11,15 +11,55 @@ import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
 import static com.mixfa.freq_wars.api.enumeration.Technology.*;
 
 public final class TechnologyMenu implements RenderableMenu {
-    private static final Technology[][] TIERS = {
-            {ELECTRONICS, SOLAR}, {LOGIC, STORAGE}, {AUTOMATION, QUANTUM}, {ASCENSION, FUSION}
-    };
+    private static final List<List<Technology>> TIERS = buildTiers();
+    private static final Map<Technology, int[]> POSITIONS = indexPositions(TIERS);
     private final ResearchSystem research;
     private final CloudStorageSystem storage;
     private Technology selected;
+
+    static List<List<Technology>> buildTiers() {
+        var depths = new EnumMap<Technology, Integer>(Technology.class);
+        int maxDepth = 0;
+        for (var tech : Technology.values()) {
+            maxDepth = Math.max(maxDepth, depthOf(tech, depths));
+        }
+        var tiers = new ArrayList<List<Technology>>(maxDepth + 1);
+        for (int i = 0; i <= maxDepth; i++) tiers.add(new ArrayList<>());
+        for (var tech : Technology.values()) {
+            tiers.get(depths.get(tech)).add(tech);
+        }
+        return tiers.stream().map(List::copyOf).toList();
+    }
+
+    private static int depthOf(Technology tech, Map<Technology, Integer> memo) {
+        var cached = memo.get(tech);
+        if (cached != null) return cached;
+        int depth = 0;
+        for (var parent : tech.prerequisites) {
+            depth = Math.max(depth, depthOf(parent, memo) + 1);
+        }
+        memo.put(tech, depth);
+        return depth;
+    }
+
+    private static Map<Technology, int[]> indexPositions(List<List<Technology>> tiers) {
+        var map = new EnumMap<Technology, int[]>(Technology.class);
+        for (int col = 0; col < tiers.size(); col++) {
+            var column = tiers.get(col);
+            for (int row = 0; row < column.size(); row++) {
+                map.put(column.get(row), new int[]{col, row});
+            }
+        }
+        return map;
+    }
 
     public TechnologyMenu(ResearchSystem research, CloudStorageSystem storage) {
         this(research, storage, research.active() == null ? ELECTRONICS : research.active());
@@ -44,25 +84,31 @@ public final class TechnologyMenu implements RenderableMenu {
         ImGui.sameLine();
         ImGui.textUnformatted(research.active() == null ? "Core lab idle"
                 : "Researching   " + research.active().title + "   /   15 kW");
-        ImGui.beginChild("Branches", 0, 187, false, ImGuiWindowFlags.HorizontalScrollbar);
+        int maxRows = TIERS.stream().mapToInt(List::size).max().orElse(1);
+        float branchHeight = Math.max(187, maxRows * 91 + 16);
+        ImGui.beginChild("Branches", 0, branchHeight, false, ImGuiWindowFlags.HorizontalScrollbar);
         float startX = ImGui.getCursorScreenPosX(), startY = ImGui.getCursorScreenPosY();
-        float width = Math.max(175, (ImGui.getContentRegionAvailX() - 108) / 4);
+        int columns = Math.max(1, TIERS.size());
+        float width = Math.max(175, (ImGui.getContentRegionAvailX() - 36f * (columns - 1)) / columns);
         var draw = ImGui.getWindowDrawList();
-        for (int col = 0; col < TIERS.length; col++) {
-            for (int row = 0; row < 2; row++) {
-                var tech = TIERS[col][row];
+        for (int col = 0; col < TIERS.size(); col++) {
+            var tier = TIERS.get(col);
+            for (int row = 0; row < tier.size(); row++) {
+                var tech = tier.get(row);
                 float x = startX + col * (width + 36), y = startY + 6 + row * 91;
                 for (var parent : tech.prerequisites) {
-                    int from = col - 1;
-                    while (TIERS[from][0] != parent && TIERS[from][1] != parent) from--;
-                    float px = startX + from * (width + 36) + width;
-                    float py = startY + 33 + (TIERS[from][0] == parent ? 0 : 91);
+                    var pos = POSITIONS.get(parent);
+                    if (pos == null) continue;
+                    int fromCol = pos[0], fromRow = pos[1];
+                    float px = startX + fromCol * (width + 36) + width;
+                    float py = startY + 33 + fromRow * 91;
                     int color = research.unlocked(parent) ? 0xff91dc66 : 0xff736357;
-                    if (from == col - 1) draw.addLine(px, py, x, y + 27, color, 2);
+                    if (fromCol == col - 1) draw.addLine(px, py, x, y + 27, color, 2);
                     else {
-                        draw.addLine(px, py, px + 12, startY + 78, color, 2);
-                        draw.addLine(px + 12, startY + 78, x - 12, startY + 78, color, 2);
-                        draw.addLine(x - 12, startY + 78, x, y + 27, color, 2);
+                        float laneY = startY + 78 + Math.min(fromRow, row) * 91;
+                        draw.addLine(px, py, px + 12, laneY, color, 2);
+                        draw.addLine(px + 12, laneY, x - 12, laneY, color, 2);
+                        draw.addLine(x - 12, laneY, x, y + 27, color, 2);
                     }
                 }
                 String state = research.unlocked(tech) ? "Complete" : !research.available(tech) ? "Locked"

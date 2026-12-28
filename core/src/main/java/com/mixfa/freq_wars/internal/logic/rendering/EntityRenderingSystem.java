@@ -93,9 +93,11 @@ public class EntityRenderingSystem implements Disposable {
             var a = PositionComponent.mapper.get(node);
             float x = a.x + (a.width - GameConstants.TILE_WIDTH) / 2;
             float y = a.y + (a.height - GameConstants.TILE_HEIGHT) / 2;
-            for (int i = 0; i < source.ports().size(); i++) {
-                var target = source.ports().get(i);
-                if (source.id() >= target.id()) continue;
+            var outputs = source.ports().outputs();
+            for (int i = 0; i < outputs.size(); i++) {
+                var target = outputs.get(i);
+                boolean bidirectional = target.ports().canSendTo(source);
+                if (bidirectional && source.id() >= target.id()) continue;
                 var b = PositionComponent.mapper.get(target.entity);
                 if (b == null) continue;
                 if (areNeighbors(a, b)) continue;
@@ -107,15 +109,67 @@ public class EntityRenderingSystem implements Disposable {
                         Math.max(y, endY) < camera.position.y - halfHeight) continue;
                 float dx = endX - x, dy = endY - y;
                 float length = (float) Math.sqrt(dx * dx + dy * dy);
+                if (length < 1e-3f) continue;
                 float angle = MathUtils.atan2Deg(dy, dx);
-                batch.setColor(.04f, .06f, .1f, 1);
-                batch.draw(pixel, x, y - 3, 0, 3, length, 6, 1, 1, angle);
-                batch.setColor(.32f, .85f, .84f, .85f);
-                batch.draw(pixel, x, y - 1, 0, 1, length, 2, 1, 1, angle);
+                float ux = dx / length, uy = dy / length;
+                if (bidirectional) {
+                    // Bidirectional: dual parallel cyan rails + opposing chevrons
+                    float nx = -uy * 1.5f, ny = ux * 1.5f;
+                    batch.setColor(.04f, .06f, .1f, 1);
+                    batch.draw(pixel, x, y - 4, 0, 4, length, 8, 1, 1, angle);
+                    batch.setColor(.32f, .85f, .84f, .85f);
+                    batch.draw(pixel, x + nx, y + ny - 0.75f, 0, 0.75f, length, 1.5f, 1, 1, angle);
+                    batch.draw(pixel, x - nx, y - ny - 0.75f, 0, 0.75f, length, 1.5f, 1, 1, angle);
+
+                    if (length >= 24f) {
+                        float spacing = 72f;
+                        int count = Math.max(1, (int) (length / spacing));
+                        for (int k = 1; k <= count; k++) {
+                            float t = k / (float) (count + 1);
+                            float cx = x + dx * t;
+                            float cy = y + dy * t;
+                            drawChevron(cx + ux * 5f, cy + uy * 5f, angle, 6.5f, 1.8f, .62f, .96f, .95f, .95f);
+                            drawChevron(cx - ux * 5f, cy - uy * 5f, angle + 180f, 6.5f, 1.8f, .62f, .96f, .95f, .95f);
+                        }
+                    }
+                } else {
+                    // One-way: single amber rail + animated directional chevrons flowing source -> target
+                    batch.setColor(.04f, .06f, .1f, 1);
+                    batch.draw(pixel, x, y - 3, 0, 3, length, 6, 1, 1, angle);
+                    batch.setColor(.95f, .68f, .24f, .90f);
+                    batch.draw(pixel, x, y - 1, 0, 1, length, 2, 1, 1, angle);
+
+                    if (length >= 16f) {
+                        float spacing = 44f;
+                        float margin = 12f;
+                        if (length <= spacing) {
+                            float midX = x + dx * 0.5f;
+                            float midY = y + dy * 0.5f;
+                            drawChevron(midX, midY, angle, 8f, 2f, 1f, .92f, .55f, 1f);
+                        } else {
+                            float offset = (animationTime * 24f) % spacing;
+                            for (float d = margin + offset; d < length - margin; d += spacing) {
+                                drawChevron(x + ux * d, y + uy * d, angle, 8f, 2f, 1f, .92f, .55f, 1f);
+                            }
+                        }
+                    }
+                }
             }
         }
-        drawActivePacketPulses();
+        drawActivePacketPulses(halfWidth, halfHeight);
         batch.setColor(1, 1, 1, 1);
+    }
+
+    private void drawChevron(float tipX, float tipY, float angle, float size, float thickness,
+                             float r, float g, float b, float a) {
+        float outlineThickness = thickness + 2f;
+        float outlineSize = size + 2f;
+        batch.setColor(.04f, .06f, .1f, 1f);
+        batch.draw(pixel, tipX, tipY - outlineThickness * 0.5f, 0, outlineThickness * 0.5f, outlineSize, outlineThickness, 1, 1, angle + 145f);
+        batch.draw(pixel, tipX, tipY - outlineThickness * 0.5f, 0, outlineThickness * 0.5f, outlineSize, outlineThickness, 1, 1, angle - 145f);
+        batch.setColor(r, g, b, a);
+        batch.draw(pixel, tipX, tipY - thickness * 0.5f, 0, thickness * 0.5f, size, thickness, 1, 1, angle + 145f);
+        batch.draw(pixel, tipX, tipY - thickness * 0.5f, 0, thickness * 0.5f, size, thickness, 1, 1, angle - 145f);
     }
 
     private void advancePacketPulses() {
@@ -134,19 +188,24 @@ public class EntityRenderingSystem implements Disposable {
         });
     }
 
-    private void drawActivePacketPulses() {
+    private void drawActivePacketPulses(float halfWidth, float halfHeight) {
+        float minX = camera.position.x - halfWidth;
+        float maxX = camera.position.x + halfWidth;
+        float minY = camera.position.y - halfHeight;
+        float maxY = camera.position.y + halfHeight;
         for (var pulse : packetPulses.values()) {
             var source = PositionComponent.mapper.get(pulse.source());
             var destination = PositionComponent.mapper.get(pulse.destination());
             if (source == null || destination == null || areNeighbors(source, destination)) continue;
 
             float progress = (animationTime - pulse.startedAt()) / PACKET_PULSE_SECONDS;
-            drawPacketPulse(source, destination, progress, pulse.resourceType());
+            drawPacketPulse(source, destination, progress, pulse.resourceType(), minX, maxX, minY, maxY);
         }
     }
 
     private void drawPacketPulse(PositionComponent source, PositionComponent destination, float progress,
-                                 Optional<ResourceType> resourceType) {
+                                 Optional<ResourceType> resourceType,
+                                 float minX, float maxX, float minY, float maxY) {
         if (progress < 0f || progress >= 1f) return;
 
         float fromX = source.x + (source.width - GameConstants.TILE_WIDTH) / 2;
@@ -155,6 +214,7 @@ public class EntityRenderingSystem implements Disposable {
         float toY = destination.y + (destination.height - GameConstants.TILE_HEIGHT) / 2;
         float x = MathUtils.lerp(fromX, toX, progress);
         float y = MathUtils.lerp(fromY, toY, progress);
+        if (x < minX || x > maxX || y < minY || y > maxY) return;
         float angle = MathUtils.atan2Deg(toY - fromY, toX - fromX);
         var color = resourceType.map(RESOURCE_PACKET_COLORS::get).orElse(OTHER_PACKET_COLOR);
         batch.setColor(color.r, color.g, color.b, .35f);
@@ -185,9 +245,12 @@ public class EntityRenderingSystem implements Disposable {
         colors.put(ResourceType.CAPACITOR, new Color(1f, .43f, .24f, 1f));
         colors.put(ResourceType.LOGIC_CHIP, new Color(.66f, .96f, .96f, 1f));
         colors.put(ResourceType.QUANTUM_CORE, new Color(.91f, .98f, .32f, 1f));
-        if (colors.size() != ResourceType.values().length
-                || new HashSet<>(colors.values()).size() != ResourceType.values().length)
-            throw new IllegalStateException("Every resource type must have a unique packet color");
+        for (var type : ResourceType.values()) {
+            colors.computeIfAbsent(type, t -> {
+                float hue = (t.ordinal() * 137.508f) % 360f;
+                return new Color().fromHsv(hue, 0.78f, 0.94f);
+            });
+        }
         return Map.copyOf(colors);
     }
 

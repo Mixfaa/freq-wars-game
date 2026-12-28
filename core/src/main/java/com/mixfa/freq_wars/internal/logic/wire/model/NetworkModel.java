@@ -7,6 +7,7 @@ import com.badlogic.ashley.core.Family;
 import com.badlogic.gdx.utils.DefaultPool;
 import com.badlogic.gdx.utils.Pool;
 import com.mixfa.freq_wars.api.GameException;
+import com.mixfa.freq_wars.api.control.PortDirection;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.NetworkPacket;
@@ -52,6 +53,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
 
 
     private void onStructureBuilt(GameEvent.StructureBuilt event) {
+        if (mapSystem == null) return;
         var builtStruct = event.entity();
         var structControl = StructureComponent.mapper.get(builtStruct).structControl;
         var structuresAround = mapSystem.findStructuresAround(event.x(), event.y(), 1, false, StructureComponent.mapper::has);
@@ -140,7 +142,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
 
         if (unwrappedPacket instanceof ResourceToken rt)
             tokens.requireOwned(rt);
-        if (!src.ports().contains(dst))
+        if (!src.ports().canSendTo(dst))
             throw new GameException("Destination port does not exist");
 
         HealthComponent.checkWorking(src.entity);
@@ -175,23 +177,44 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
         return nodesIterable;
     }
 
+    public static void connectOneWay(StructureControlImpl src, StructureControlImpl dst) {
+        if (src.entity == dst.entity) throw new GameException("Select two different entities");
+        if (src.ports().canSendTo(dst))
+            throw new GameException("Already connected");
+        if (!src.ports().canConnect(dst) || !dst.ports().canConnect(src))
+            throw new GameException("No free ports");
+        src.ports().connect(dst, PortDirection.OUT);
+        dst.ports().connect(src, PortDirection.IN);
+        src.networkModel().events.publish(new GameEvent.StructureConnected(src.id(), dst.id()));
+    }
+
     public static void connectNodes(StructureControlImpl node1, StructureControlImpl node2) {
         if (node1.entity == node2.entity) throw new GameException("Select two different entities");
-        if (!node1.ports().hasFreePorts() || !node2.ports().hasFreePorts())
-            throw new GameException("No free ports");
-        if (node1.ports().contains(node2) || node2.ports().contains(node1))
+        boolean has1to2 = node1.ports().canSendTo(node2);
+        boolean has2to1 = node2.ports().canSendTo(node1);
+        if (has1to2 && has2to1)
             throw new GameException("Already connected");
-        node1.ports().connect(node2);
-        node2.ports().connect(node1);
-        node1.networkModel().events.publish(new GameEvent.StructureConnected(node1.id(), node2.id()));
+        if (!node1.ports().canConnect(node2) || !node2.ports().canConnect(node1))
+            throw new GameException("No free ports");
+        if (!has1to2) {
+            node1.ports().connect(node2, PortDirection.OUT);
+            node2.ports().connect(node1, PortDirection.IN);
+            node1.networkModel().events.publish(new GameEvent.StructureConnected(node1.id(), node2.id()));
+        }
+        if (!has2to1) {
+            node2.ports().connect(node1, PortDirection.OUT);
+            node1.ports().connect(node2, PortDirection.IN);
+            node1.networkModel().events.publish(new GameEvent.StructureConnected(node2.id(), node1.id()));
+        }
     }
 
     private static void updateConnections(StructureControlImpl port) {
         var dataList = port.data(); // get  other node data and remove any mentions
 
-        var connectedPorts = new int[port.ports().size()];
+        var outputs = port.ports().outputs();
+        var connectedPorts = new int[outputs.size()];
         var i = 0;
-        for (var connection : port.ports())
+        for (var connection : outputs)
             connectedPorts[i++] = connection.id();
 
         for (NetworkStructData networkStructData : dataList)
@@ -199,14 +222,18 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
                 cd.updateConnections(connectedPorts);
     }
 
-    public static void disconnectNodes(StructureControlImpl node1, StructureControlImpl node2) {
-        if (!node1.ports().contains(node2) && !node2.ports().contains(node1)) return;
-        node1.ports().disconnect(node2);
-        node2.ports().disconnect(node1);
+    public static void disconnectOneWay(StructureControlImpl src, StructureControlImpl dst) {
+        if (!src.ports().canSendTo(dst)) return;
+        src.ports().disconnect(dst, PortDirection.OUT);
+        dst.ports().disconnect(src, PortDirection.IN);
 
-        updateConnections(node2);
-        updateConnections(node1);
-        node1.networkModel().events.publish(new GameEvent.StructureDisconnected(node1.id(), node2.id()));
+        updateConnections(src);
+        src.networkModel().events.publish(new GameEvent.StructureDisconnected(src.id(), dst.id()));
+    }
+
+    public static void disconnectNodes(StructureControlImpl node1, StructureControlImpl node2) {
+        disconnectOneWay(node1, node2);
+        disconnectOneWay(node2, node1);
     }
 
     @Override
@@ -226,7 +253,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
                 token.consume();
             }
         }
-        while (!structCtrl.ports().isEmpty())
-            disconnectNodes(structCtrl, structCtrl.ports().get(0));
+        while (!structCtrl.ports().all().isEmpty())
+            disconnectNodes(structCtrl, structCtrl.ports().all().get(0));
     }
 }
