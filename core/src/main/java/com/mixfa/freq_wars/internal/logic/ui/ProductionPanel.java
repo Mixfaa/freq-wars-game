@@ -18,10 +18,12 @@ import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
+import com.mixfa.freq_wars.internal.logic.visibility.NetworkEmission;
 import imgui.ImGui;
 import imgui.flag.ImGuiTableColumnFlags;
 import imgui.flag.ImGuiTableFlags;
 import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImBoolean;
 
 import java.util.Locale;
 
@@ -31,7 +33,8 @@ final class ProductionPanel {
         POWER("Power", "Grid generation / demand in kW. Red marks unpowered nodes."),
         WORKLOAD("CPU load", "CPU utilization over the last complete second."),
         LOGISTICS("Logistics", "Queued shipments per node. Orange marks pending transfers."),
-        LINKS("Links", "Wire count per node. Green shares the core grid. Orange is separate.");
+        LINKS("Links", "Wire count per node. Green shares the core grid. Orange is separate."),
+        EMISSION("Emission", "Active signal emission per node. Reaching the network limit triggers a wave.");
 
         final String label, legend;
         Overlay(String label, String legend) {
@@ -47,6 +50,7 @@ final class ProductionPanel {
     private final PowerSystem power;
     private final CloudStorageSystem storage;
     private final Vector3 screen = new Vector3();
+    private final ImBoolean windowOpen = new ImBoolean(true);
     private Overlay overlay = Overlay.OFF;
 
     ProductionPanel(SystemsContainer sc) {
@@ -123,6 +127,12 @@ final class ProductionPanel {
                     text = Integer.toString(structure.structControl.ports().all().size());
                     if (grid == null || grid != core) color = 0xff59baff;
                 }
+                case EMISSION -> {
+                    float emission = NetworkEmission.calculateEmission(node, workload);
+                    text = String.format(Locale.ROOT, "%.0f", emission);
+                    if (emission >= 25f) color = 0xff6262ff;
+                    else if (emission >= 10f) color = 0xff59baff;
+                }
                 default -> { continue; }
             }
             float width = ImGui.calcTextSizeX(text);
@@ -141,7 +151,8 @@ final class ProductionPanel {
     boolean render(UIRenderingSystem ui) {
         UiUtils.setNextWindowPosCenter();
         ImGui.setNextWindowSize(Math.min(760, Gdx.graphics.getWidth() - 24), Math.min(550, Gdx.graphics.getHeight() - 24));
-        ImGui.begin("Production statistics", ImGuiWindowFlags.NoCollapse);
+        windowOpen.set(true);
+        ImGui.begin("Production statistics", windowOpen, ImGuiWindowFlags.NoCollapse);
         boolean close = ImGui.button("Close");
         ImGui.sameLine();
         ImGui.textUnformatted("Last " + stats.seconds() + " s   /   " + power.generation + " kW generated   /   "
@@ -180,7 +191,7 @@ final class ProductionPanel {
             ImGui.endTabBar();
         }
         ImGui.end();
-        return close || EscapeKeyInput.consumePress();
+        return close || !windowOpen.get() || EscapeKeyInput.consumePress();
     }
 
     static void resources(ProductionStats stats, CloudStorageSystem storage) {

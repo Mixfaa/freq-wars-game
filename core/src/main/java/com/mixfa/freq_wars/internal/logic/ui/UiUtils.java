@@ -14,8 +14,10 @@ import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import imgui.ImGui;
 import imgui.ImVec4;
+import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiCond;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -23,15 +25,28 @@ public final class UiUtils {
     private UiUtils() {}
 
     public static void renderLog(Entity entity) {
-        var entries = LogComponent.mapper.get(entity).entries();
+        renderLog(entity, true);
+    }
+
+    public static void renderLog(Entity entity, boolean interactive) {
+        var log = LogComponent.mapper.get(entity);
+        var entries = log.entries();
+        ImGui.beginDisabled(entries.isEmpty() || !interactive);
+        if (ImGui.button("Clear log") && interactive) {
+            log.clear();
+            entries = List.of();
+        }
+        ImGui.endDisabled();
         if (entries.isEmpty()) ImGui.textDisabled("No activity yet");
         ImGui.pushTextWrapPos(0);
         var structure = StructureComponent.mapper.get(entity);
         boolean miner = structure != null && structure.type == StructureType.MINER;
         for (var event : entries) {
             ImGui.textUnformatted(switch (event) {
-                case GameEvent.Produced e -> (miner ? "Mined " : "Produced ") + e.amount() + " " + e.resource();
-                case GameEvent.Burned e -> "Burned " + e.amount() + " " + e.resource() + " (inventory full)";
+                case GameEvent.Produced e -> (miner ? "Mined " : "Produced ") + e.amount() + " " + ProductionTreeTable.label(e.resource());
+                case GameEvent.Burned e -> "Burned " + e.amount() + " " + ProductionTreeTable.label(e.resource()) + " (inventory full)";
+                case GameEvent.ExceptionOccurred e -> "Error: " + (e.ex().getMessage() == null || e.ex().getMessage().isBlank()
+                        ? e.ex().getClass().getSimpleName() : e.ex().getMessage());
                 default -> event.toString();
             });
         }
@@ -147,6 +162,30 @@ public final class UiUtils {
             case BAD -> NotificationColors.BAD_TYPE_COLOR;
             case INFO -> NotificationColors.INFO_TYPE_COLOR;
         };
+    }
+
+    public static boolean dangerButton(String label) {
+        return dangerButton(label, 0);
+    }
+
+    public static boolean dangerButton(String label, float width) {
+        ImGui.pushStyleColor(ImGuiCol.Text, 255, 255, 255, 255);
+        ImGui.pushStyleColor(ImGuiCol.Button, 138, 34, 38, 255);
+        ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 176, 44, 50, 255);
+        ImGui.pushStyleColor(ImGuiCol.ButtonActive, 204, 56, 62, 255);
+        boolean clicked = width > 0 ? ImGui.button(label, width, 0) : ImGui.button(label);
+        ImGui.popStyleColor(4);
+        return clicked;
+    }
+
+    public static boolean dangerSmallButton(String label) {
+        ImGui.pushStyleColor(ImGuiCol.Text, 255, 255, 255, 255);
+        ImGui.pushStyleColor(ImGuiCol.Button, 138, 34, 38, 255);
+        ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 176, 44, 50, 255);
+        ImGui.pushStyleColor(ImGuiCol.ButtonActive, 204, 56, 62, 255);
+        boolean clicked = ImGui.smallButton(label);
+        ImGui.popStyleColor(4);
+        return clicked;
     }
 
 }

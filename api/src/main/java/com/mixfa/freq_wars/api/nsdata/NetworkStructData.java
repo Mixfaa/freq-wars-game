@@ -4,6 +4,7 @@ import com.carrotsearch.hppc.IntHashSet;
 import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
+import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.api.utils.Utils;
 import com.mixfa.freq_wars.api.network.StructureControl;
@@ -15,6 +16,7 @@ import lombok.ToString;
 import org.apache.commons.lang3.function.TriFunction;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public interface NetworkStructData {
     String name();
@@ -33,7 +35,8 @@ public interface NetworkStructData {
         STRING((name, tag, _) -> new StringData(name, tag)),
         CONNECTIONS((name, tag, _) -> new ConnectionSelectData(name, tag)),
         BALANCING(BalancingData::new),
-        ROUTING((name, tag, _) -> new RoutingData(name, tag)),;
+        ROUTING((name, tag, _) -> new RoutingData(name, tag)),
+        CHANNEL((name, tag, _) -> new ChannelData(name, tag)),;
 
         // name, tag, structId
         public final TriFunction<String, String, Integer, NetworkStructData> creator;
@@ -153,6 +156,7 @@ public interface NetworkStructData {
     @ToString
     class ResourceData extends NetworkStructDataImpl implements NetworkStructData, Copyable<ResourceData> {
         private Set<ResourceType> resourceTypes;
+        private Map<ResourceType, Double> rates = new HashMap<>();
 
         public ResourceData(String name) {
             this(name, new HashSet<>());
@@ -172,11 +176,37 @@ public interface NetworkStructData {
             this.resourceTypes = new HashSet<>(resourceTypes);
         }
 
+        public Map<ResourceType, Double> rates() {
+            if (rates == null) rates = new HashMap<>();
+            return rates;
+        }
+
+        public double rateOf(ResourceType type) {
+            return rates == null ? 0.0 : rates.getOrDefault(type, 0.0);
+        }
+
+        public void setRate(ResourceType type, double rate) {
+            if (rate > 0.0) rates().put(type, rate);
+            else if (rates != null) rates.remove(type);
+        }
+
+        public static double rateOf(StructureControl ctrl, ResourceType type) {
+            double total = 0.0;
+            for (var datum : ctrl.data()) {
+                if (datum instanceof ResourceData rd) {
+                    total += rd.rateOf(type);
+                }
+            }
+            return total;
+        }
+
         @Override
         public void copyTo(ResourceData dst) {
             if (dst == this) return;
             dst.resourceTypes.clear();
             dst.resourceTypes.addAll(resourceTypes);
+            dst.rates().clear();
+            if (rates != null) dst.rates().putAll(rates);
             dst.setTag(tag());
         }
 
@@ -270,11 +300,8 @@ public interface NetworkStructData {
         }
 
         public BalancingData(BalancingData other) {
-            super(other.name(), other.tag());
-            other.table.forEach((type, shares) -> {
-                PortObjectMap<Float> target = this.table.get(type);
-                if (target != null) shares.copyTo(target);
-            });
+            this(other.name(), other.tag(), 0);
+            other.copyTo(this);
         }
 
         public BalancingData(String name, String tag, int structId) {
@@ -312,31 +339,66 @@ public interface NetworkStructData {
 
         public RoutingData(RoutingData other) {
             this(other.name(), other.tag());
-
-            var targetSelectors = this.routingSettings.targetSelectors();
-            var predicates =  this.routingSettings.predicates();
-
-            targetSelectors.clear();
-            predicates.clear();
-
-            targetSelectors.addAll(other.routingSettings.targetSelectors());
-            predicates.addAll(other.routingSettings.predicates());
+            other.copyTo(this);
         }
 
         @Override
         public void copyTo(RoutingData dst) {
             if (dst == this) return;
             dst.setTag(tag());
-
-            var otherPredicates = dst.routingSettings.predicates();
-            var targetSelectors = dst.routingSettings.targetSelectors();
-
-            otherPredicates.clear();
-            targetSelectors.clear();
-
-            otherPredicates.addAll(routingSettings.predicates());
-            targetSelectors.addAll(routingSettings.targetSelectors());
+            routingSettings.copyTo(dst.routingSettings);
         }
 
+    }
+
+    /** Pub-Sub channel membership and priority tier. */
+    @Getter
+    @ToString
+    class ChannelData extends NetworkStructDataImpl implements NetworkStructData, Copyable<ChannelData> {
+        private final Set<String> publishChannels = new LinkedHashSet<>();
+        private final Set<String> subscribeChannels = new LinkedHashSet<>();
+        @Setter
+        private int priority = 0;
+
+        public ChannelData(String name) {
+            super(name);
+        }
+
+        public ChannelData(String name, String tag) {
+            super(name, tag);
+        }
+
+        public ChannelData(ChannelData other) {
+            this(other.name(), other.tag());
+            other.copyTo(this);
+        }
+
+        public static String normalizeChannel(String channel) {
+            if (channel == null) return "";
+            String trimmed = channel.trim();
+            while (trimmed.startsWith("#")) trimmed = trimmed.substring(1).trim();
+            return trimmed;
+        }
+
+        public boolean addPublishChannel(String channel) {
+            String normalized = normalizeChannel(channel);
+            return !normalized.isEmpty() && publishChannels.add(normalized);
+        }
+
+        public boolean addSubscribeChannel(String channel) {
+            String normalized = normalizeChannel(channel);
+            return !normalized.isEmpty() && subscribeChannels.add(normalized);
+        }
+
+        @Override
+        public void copyTo(ChannelData dst) {
+            if (dst == this) return;
+            dst.setTag(tag());
+            dst.priority = priority;
+            dst.publishChannels.clear();
+            dst.publishChannels.addAll(publishChannels);
+            dst.subscribeChannels.clear();
+            dst.subscribeChannels.addAll(subscribeChannels);
+        }
     }
 }

@@ -16,13 +16,26 @@ public class JShellNameClassResolver extends DefaultClassResolver {
 
     private static final String PREFIX = "JSHELL.";
     private static final String BUILTIN = "com.mixfa.freq_wars.api.impls.DefaultImpl$";
+    private static final String ROUTING = "com.mixfa.freq_wars.api.impls.routing.";
     // Old saves store the exact nested class name and field layout.
-    private static final Map<String, String> renamed = Map.of(
-            BUILTIN + "CircularRouterImpl", BUILTIN + "RoundRobinRouter",
-            BUILTIN + "EvenPartsRouter", BUILTIN + "EqualSplitRouter",
-            BUILTIN + "NopStructrue", BUILTIN + "LocalStorage",
-            BUILTIN + "NopRouter", BUILTIN + "LocalStorage",
-            BUILTIN + "SimpleJammer", BUILTIN + "NearestTargetJammer"
+    private static final Map<String, String> renamed = Map.ofEntries(
+            Map.entry(BUILTIN + "CircularRouterImpl", ROUTING + "SimpleRouters$RoundRobinRouter"),
+            Map.entry(BUILTIN + "RoundRobinRouter", ROUTING + "SimpleRouters$RoundRobinRouter"),
+            Map.entry(BUILTIN + "EvenPartsRouter", ROUTING + "SimpleRouters$EqualSplitRouter"),
+            Map.entry(BUILTIN + "EqualSplitRouter", ROUTING + "SimpleRouters$EqualSplitRouter"),
+            Map.entry(BUILTIN + "ShareRouter", ROUTING + "SimpleRouters$ShareRouter"),
+            Map.entry(BUILTIN + "CloudStorageRouter", ROUTING + "SimpleRouters$CloudStorageRouter"),
+            Map.entry(BUILTIN + "OnDemandRouter", ROUTING + "DemandRouters$OnDemandRouter"),
+            Map.entry(BUILTIN + "SupplyRouter", ROUTING + "DemandRouters$SupplyRouter"),
+            Map.entry(BUILTIN + "MultiHopDemandRouter", ROUTING + "DemandRouters$MultiHopDemandRouter"),
+            Map.entry(BUILTIN + "UseRouter", ROUTING + "UseRouter"),
+            Map.entry(BUILTIN + "NopStructrue", ROUTING + "CombatBehaviors$LocalStorage"),
+            Map.entry(BUILTIN + "NopRouter", ROUTING + "CombatBehaviors$LocalStorage"),
+            Map.entry(BUILTIN + "LocalStorage", ROUTING + "CombatBehaviors$LocalStorage"),
+            Map.entry(BUILTIN + "Service", ROUTING + "CombatBehaviors$Service"),
+            Map.entry(BUILTIN + "RadarBroadcaster", ROUTING + "CombatBehaviors$RadarBroadcaster"),
+            Map.entry(BUILTIN + "SimpleJammer", ROUTING + "CombatBehaviors$NearestTargetJammer"),
+            Map.entry(BUILTIN + "NearestTargetJammer", ROUTING + "CombatBehaviors$NearestTargetJammer")
     );
 
     private final ClassLoader jshellClassLoader;

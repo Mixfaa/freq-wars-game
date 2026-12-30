@@ -15,6 +15,7 @@ import com.mixfa.freq_wars.internal.logic.ui.ResourceIcons;
 import com.mixfa.freq_wars.internal.logic.map.District;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import imgui.ImGui;
+import imgui.type.ImBoolean;
 import imgui.type.ImString;
 
 import java.util.ArrayDeque;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
 public class ProductionTreeTable implements RenderableMenu {
     private static final ResourceConversion[] recipes = ResourceConversion.values();
     private final ImString search = new ImString(100);
+    private final ImBoolean windowOpen = new ImBoolean(true);
     private final ArrayDeque<Enum<?>> history = new ArrayDeque<>();
     private Enum<?> selected;
     private int requestedDepth;
@@ -74,7 +76,8 @@ public class ProductionTreeTable implements RenderableMenu {
 
     boolean renderWindow() {
         boolean close = false;
-        if (ImGui.begin("Production tree  /  Resources and recipes", imgui.flag.ImGuiWindowFlags.NoCollapse)) {
+        windowOpen.set(true);
+        if (ImGui.begin("Production tree  /  Resources and recipes", windowOpen, imgui.flag.ImGuiWindowFlags.NoCollapse)) {
             ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() * .65f);
             boolean filtered = ImGui.inputTextWithHint("##search", "Search resources, recipes or modules", search);
             ImGui.sameLine();
@@ -117,7 +120,7 @@ public class ProductionTreeTable implements RenderableMenu {
             ImGui.endChild();
         }
         ImGui.end();
-        return close;
+        return close || !windowOpen.get();
     }
 
     private void resourcePage(ResourceType resource) {

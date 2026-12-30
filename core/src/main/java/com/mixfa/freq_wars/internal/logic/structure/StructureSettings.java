@@ -85,6 +85,11 @@ public class StructureSettings {
                 d.copyTo(dst);
                 yield dst;
             }
+            case NetworkStructData.ChannelData d -> {
+                var dst = new NetworkStructData.ChannelData(d.name(), d.tag());
+                d.copyTo(dst);
+                yield dst;
+            }
             case NetworkStructData.WorkloadData d -> new NetworkStructData.WorkloadData(d.name(), structId);
             default -> item;
         };

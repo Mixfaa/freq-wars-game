@@ -25,6 +25,7 @@ public final class InventoryMenu implements RenderableMenu {
     private final int x, y;
     private final ImInt amount = new ImInt(1);
     private final ImBoolean all = new ImBoolean(false);
+    private final ImBoolean windowOpen = new ImBoolean(true);
     private String error;
 
     public InventoryMenu(SystemsContainer sc, int x, int y) {
@@ -42,20 +43,21 @@ public final class InventoryMenu implements RenderableMenu {
         long space = structure == null ? 0 : structure.structControl.freeInventorySpace();
 
         UiUtils.setNextWindowPosCenter();
-        ImGui.setNextWindowSize(Math.min(690, Gdx.graphics.getWidth() - 24), Math.min(490, Gdx.graphics.getHeight() - 24));
-        ImGui.begin("Player inventory", ImGuiWindowFlags.NoCollapse);
+        ImGui.setNextWindowSize(Math.min(760, Gdx.graphics.getWidth() - 24), Math.min(490, Gdx.graphics.getHeight() - 24));
+        windowOpen.set(true);
+        ImGui.begin("Player inventory", windowOpen, ImGuiWindowFlags.NoCollapse);
         boolean close = ImGui.button("Close [Esc]") || EscapeKeyInput.consumePress();
         ImGui.sameLine();
         if (structure == null) {
             ImGui.textWrapped("Select a structure on the map and press I to transfer resources.");
         } else {
+            long used = structure.inventoryLimit - space;
             ImGui.textWrapped(StructureIcons.name(structure.structControl) + "  (" + x + ", " + y + ")    "
                     + space + " free / " + structure.inventoryLimit);
             if (!nearby)
                 ImGui.textColored(255, 165, 90, 255, "Move closer than five tiles to transfer.");
             else if (space == 0)
-                ImGui.textDisabled("Structure full. Take resources to free space.");
-            ImGui.beginDisabled(!nearby);
+                ImGui.textDisabled("Structure full. Take or delete resources to free space.");
             ImGui.beginDisabled(all.get());
             ImGui.setNextItemWidth(150);
             if (ImGui.inputInt("Amount", amount)) amount.set(Math.max(1, amount.get()));
@@ -63,15 +65,32 @@ public final class InventoryMenu implements RenderableMenu {
             ImGui.sameLine();
             ImGui.checkbox("All that fits", all);
             ImGui.sameLine();
+            ImGui.beginDisabled(!nearby);
             if (ImGui.button("Deposit all")) depositAll(entity, structure);
             ImGui.sameLine();
             if (ImGui.button("Take all")) takeAll(entity, structure);
             ImGui.endDisabled();
+            ImGui.sameLine();
+            ImGui.beginDisabled(used <= 0);
+            if (UiUtils.dangerButton("Clear storage")) ImGui.openPopup("Confirm clear storage");
+            ImGui.endDisabled();
+
+            if (ImGui.beginPopupModal("Confirm clear storage", ImGuiWindowFlags.AlwaysAutoResize)) {
+                ImGui.textWrapped("Delete all resources from " + StructureIcons.name(structure.structControl) + "?");
+                if (UiUtils.dangerButton("Delete all")) {
+                    sc.structureSystem().clearResources(entity);
+                    error = null;
+                    ImGui.closeCurrentPopup();
+                }
+                ImGui.sameLine();
+                if (ImGui.button("Cancel") || EscapeKeyInput.consumePress()) ImGui.closeCurrentPopup();
+                ImGui.endPopup();
+            }
         }
         ImGui.textWrapped("Carried resources are lost on reload. Deposit them before saving.");
-        stockTable(entity, structure, nearby, space);
+        stockTable(entity, structure, nearby, space, true);
         ImGui.end();
-        return close;
+        return close || !windowOpen.get();
     }
 
     public void renderHover(Entity entity, float left, float top, float width, float height) {
@@ -96,11 +115,11 @@ public final class InventoryMenu implements RenderableMenu {
         }
         ImGui.sameLine();
         if (ImGui.radioButton("All that fits", all.get())) all.set(true);
-        stockTable(entity, structure, true, space);
+        stockTable(entity, structure, true, space, false);
         ImGui.end();
     }
 
-    private void stockTable(Entity entity, StructureComponent structure, boolean nearby, long space) {
+    private void stockTable(Entity entity, StructureComponent structure, boolean nearby, long space, boolean allowDelete) {
         if (error != null) ImGui.textColored(255, 145, 90, 255, error);
 
         boolean empty = true;
@@ -109,7 +128,7 @@ public final class InventoryMenu implements RenderableMenu {
             ImGui.tableSetupColumn("Carried", ImGuiTableColumnFlags.WidthFixed, 88);
             if (structure != null) {
                 ImGui.tableSetupColumn("Structure", ImGuiTableColumnFlags.WidthFixed, 88);
-                ImGui.tableSetupColumn("Transfer", ImGuiTableColumnFlags.WidthFixed, 136);
+                ImGui.tableSetupColumn(allowDelete ? "Actions" : "Transfer", ImGuiTableColumnFlags.WidthFixed, allowDelete ? 204 : 136);
             }
             ImGui.tableSetupScrollFreeze(0, 1);
             ImGui.tableHeadersRow();
@@ -132,6 +151,10 @@ public final class InventoryMenu implements RenderableMenu {
                 ImGui.sameLine();
                 transfer(entity, type, Math.min(space, carried), false);
                 ImGui.endDisabled();
+                if (allowDelete) {
+                    ImGui.sameLine();
+                    deleteButton(entity, type, stored);
+                }
                 ImGui.popID();
             }
             if (empty) {
@@ -183,6 +206,19 @@ public final class InventoryMenu implements RenderableMenu {
             } catch (GameException e) {
                 error = e.getMessage();
             }
+        }
+        ImGui.endDisabled();
+    }
+
+    private void deleteButton(Entity entity, ResourceType type, long stored) {
+        long quantity = all.get() ? stored : Math.min(amount.get(), stored);
+        ImGui.beginDisabled(quantity <= 0);
+        if (UiUtils.dangerButton("Del", 62)) {
+            sc.structureSystem().deleteResources(type, quantity, entity);
+            error = null;
+        }
+        if (ImGui.isItemHovered() && quantity > 0) {
+            ImGui.setTooltip("Delete " + quantity + " " + ProductionTreeTable.label(type) + " from structure");
         }
         ImGui.endDisabled();
     }

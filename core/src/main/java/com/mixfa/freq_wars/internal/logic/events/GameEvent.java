@@ -17,10 +17,19 @@ public sealed interface GameEvent {
     value record PacketTransferred(Entity source, Entity destination, Optional<ResourceType> resourceType) implements GameEvent {}
     value record Produced(int id, ResourceType resource, long amount) implements GameEvent {}
     value record Spent(int id, ResourceType resource, long amount) implements GameEvent {}
-    value record Burned(ResourceType resource, long amount) implements GameEvent {}
+    value record Burned(ResourceType resource, long amount, Optional<Entity> entity) implements GameEvent {
+        public Burned(ResourceType resource, long amount, Entity entity) {
+            this(resource, amount, Optional.ofNullable(entity));
+        }
+
+        public Burned(ResourceType resource, long amount) {
+            this(resource, amount, Optional.empty());
+        }
+    }
     value record Researched(Technology topic) implements GameEvent {}
     value record ProjectAdvanced(Phase phase) implements GameEvent {}
     value record UploadInterrupted(String reason) implements GameEvent {}
+    value record EmissionWaveTriggered(int waveNumber, float emission, float nextLimit) implements GameEvent {}
     value record AttackRequest(long tick) implements GameEvent {}
     value record WeaponUsed(Entity attacker, Weapon weapon) implements GameEvent {}
     value record WeaponHit(float x, float y, float damage, boolean disabled) implements GameEvent {}

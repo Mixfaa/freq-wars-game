@@ -9,6 +9,7 @@ import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.internal.PauseState;
 import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
+import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
 import com.mixfa.freq_wars.internal.logic.industry.PowerSystem;
 import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
 import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
@@ -23,6 +24,7 @@ import com.mixfa.freq_wars.internal.logic.ui.contextmenu.TechnologyMenu;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
+import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiWindowFlags;
 
 public class UIRenderingSystem {
@@ -38,6 +40,7 @@ public class UIRenderingSystem {
     private final CloudStorageSystem storage;
     private final ResearchSystem research;
     private final PowerSystem power;
+    private final EnemySystem enemies;
     private final OpeningGuide guide;
     private final ProductionPanel production;
     private final ScriptEditor scriptEditor;
@@ -60,6 +63,7 @@ public class UIRenderingSystem {
         storage = engine.getSystem(CloudStorageSystem.class);
         power = engine.getSystem(PowerSystem.class);
         research = engine.getSystem(ResearchSystem.class);
+        enemies = engine.getSystem(EnemySystem.class);
         var project = engine.getSystem(AscensionSystem.class);
         guide = new OpeningGuide(sc, Objectives.PROGRESSION);
         production = new ProductionPanel(sc);
@@ -69,8 +73,9 @@ public class UIRenderingSystem {
         ascension = new AscensionWindow(sc, storage, research, project);
         palette = new CommandPaletteMenu(sc, pause, storage, research, production, ascension, this);
         buildBar = new BuildBar(sc, storage);
-        inspector = new SelectionInspector(sc, storage, power, research, project, palette);
+        inspector = new SelectionInspector(sc, storage, power, research, project, enemies, palette);
         sc.notificationDisplay().setFocusHandler(this::focus);
+        sc.errorDisplay().setFocusHandler(this::focus);
         camera.zoom = .75f;
         focus(GameConstants.WORLD_WIDTH / 2, GameConstants.WORLD_HEIGHT / 2);
     }
@@ -93,6 +98,7 @@ public class UIRenderingSystem {
 
     public void dispose() {
         sc.notificationDisplay().setFocusHandler(null);
+        sc.errorDisplay().setFocusHandler(null);
         scriptEditor.dispose();
         tacticalMap.dispose();
     }
@@ -134,12 +140,34 @@ public class UIRenderingSystem {
                 else NetworkModel.connectOneWay(a, b);
             }
         } catch (GameException e) {
-            sc.notificationDisplay().add("Wiring", e.getMessage(), NotificationType.BAD);
+            sc.notificationDisplay().addForEntity(from, "Wiring",
+                StructureIcons.textName(from) + " -> " + StructureIcons.textName(to) + "\n" + e.getMessage(),
+                NotificationType.BAD);
         }
     }
 
     public boolean cameraLocked() {
         return pause.menuOpen() || isControlProcessingPaused();
+    }
+
+    public boolean canOpenContextMenu() {
+        return !pause.menuOpen()
+            && !scriptEditor.isOpen()
+            && !sc.uiServicesContainer().settingsWindowManager().hasOpenWindows()
+            && !sc.errorDisplay().isVisible()
+            && palette.activeMenu() == null;
+    }
+
+    public boolean openContextMenuAt(int screenX, int screenY) {
+        if (!canOpenContextMenu()) return false;
+        var coordinates = camera.unproject(tempCoordinatesVector.set(screenX, screenY, 0));
+        int x = (int) Math.floor(coordinates.x / GameConstants.TILE_WIDTH);
+        int y = (int) Math.floor(coordinates.y / GameConstants.TILE_HEIGHT);
+        if (!Utils.isInWorldBounds(x, y)) return false;
+        selectionX = x;
+        selectionY = y;
+        palette.open(selectionX, selectionY, false);
+        return true;
     }
 
     public boolean isControlProcessingPaused() {
@@ -184,7 +212,11 @@ public class UIRenderingSystem {
         try {
             if (!pause.menuOpen() && !scriptEditor.isOpen()) palette.update(selectionX, selectionY, maxX, maxY);
         } catch (GameException e) {
-            sc.errorDisplay().displayError(e);
+            var selected = sc.mapSystem().findEntity(selectionX, selectionY);
+            if (selected != null && StructureComponent.mapper.has(selected))
+                sc.errorDisplay().displayError(e, selected);
+            else
+                sc.errorDisplay().displayError(e);
         }
 
         boolean worldInteractive = interactive && !palette.isOpened() && !ImGui.getIO().getWantCaptureKeyboard();
@@ -340,6 +372,24 @@ public class UIRenderingSystem {
         ImGui.separator();
         var guideMenu = guide.render(this, interactive && !palette.isOpened());
         if (guideMenu != null) palette.showMenu(guideMenu);
+        if (enemies != null) {
+            float current = enemies.currentEmission();
+            float limit = enemies.emissionLimit();
+            float ratio = Math.clamp(current / limit, 0f, 1f);
+            int r = ratio >= 0.85f || enemies.waveActive() ? 235 : ratio >= 0.6f ? 245 : 75;
+            int g = ratio >= 0.85f || enemies.waveActive() ? 80 : ratio >= 0.6f ? 175 : 195;
+            int b = ratio >= 0.85f || enemies.waveActive() ? 80 : ratio >= 0.6f ? 65 : 175;
+            ImGui.pushStyleColor(ImGuiCol.PlotHistogram, r, g, b, 255);
+            String label = "Emission   " + Math.round(current) + " / " + Math.round(limit)
+                + (enemies.waveActive() ? "   [WAVE " + enemies.waveNumber() + "]" : "");
+            ImGui.progressBar(ratio, -1, 18, label);
+            ImGui.popStyleColor();
+            if (ImGui.isItemHovered()) {
+                ImGui.setTooltip("Active network emission triggers an enemy wave at the limit,\n"
+                    + "then raises the limit by +" + Math.round(enemies.emissionLimitStep())
+                    + ". Waves triggered: " + enemies.waveNumber());
+            }
+        }
         if (power.offline > 0)
             ImGui.textColored(255, 155, 90, 255, "Unpowered across base   " + power.offline);
 

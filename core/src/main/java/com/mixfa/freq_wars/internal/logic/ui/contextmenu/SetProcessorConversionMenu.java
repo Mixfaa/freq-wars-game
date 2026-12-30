@@ -1,25 +1,22 @@
 package com.mixfa.freq_wars.internal.logic.ui.contextmenu;
 
-import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
-import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
-
-import com.mixfa.freq_wars.api.enumeration.Technology;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
 import com.mixfa.freq_wars.api.GameException;
-import com.mixfa.freq_wars.api.enumeration.ResourceConversion;
-import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
+import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
+import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
 import imgui.ImGui;
+import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
-
+import imgui.type.ImBoolean;
 
 public class SetProcessorConversionMenu implements RenderableMenu {
     private final Entity entity;
-    private int selectedConversion = 0;
-    private static final ResourceConversion[] conversions = ResourceConversion.values();
+    private final ResourceProcessorComponent directProcessor;
+    private final ConversionPicker picker;
+    private final ImBoolean windowOpen = new ImBoolean(true);
 
     public SetProcessorConversionMenu(int x, int y, SystemsContainer sc) {
         var ent = sc.mapSystem().findEntity(x, y, ResourceProcessorComponent.mapper::has);
@@ -27,59 +24,89 @@ public class SetProcessorConversionMenu implements RenderableMenu {
             throw new GameException("Processor not found");
 
         this.entity = ent;
-        var current = ResourceProcessorComponent.mapper.get(ent).resourceConversion();
-        if (current != null) selectedConversion = current.ordinal();
+        this.directProcessor = null;
+        this.picker = new ConversionPicker(ResourceProcessorComponent.mapper.get(ent).resourceConversion());
+    }
+
+    SetProcessorConversionMenu(ResourceProcessorComponent processor) {
+        this.entity = null;
+        this.directProcessor = processor;
+        this.picker = new ConversionPicker(processor.resourceConversion());
+    }
+
+    ConversionPicker picker() {
+        return picker;
+    }
+
+    private ResourceProcessorComponent processor() {
+        return entity != null ? ResourceProcessorComponent.mapper.get(entity) : directProcessor;
     }
 
     @Override
     public boolean render() {
-        selectedConversion = UiUtils.handleContextMenuKeys(selectedConversion, conversions.length);
-        if (selectedConversion == -1)
-            return true;
-
-        UiUtils.setNextWindowPosCenter();
-        ImGui.setNextWindowSize(600, 0);
-        ImGui.begin("Set Processor Conversion", ImGuiWindowFlags.NoDecoration);
-
-        var processor = ResourceProcessorComponent.mapper.get(entity);
-        var module = processor.processingModule;
-        ImGui.beginChild("Recipes", 0, Math.min(300, Gdx.graphics.getHeight() * .35f));
-        for (int i = 0; i < conversions.length; i++) {
-            var supports = conversions[i].requiredModule() == module
-                    && processor.research.unlocked(Technology.required(conversions[i]));
-            ImGui.textColored(supports ? 0xFF00FF00 : 0xFF0000FF, supports ? "[+]" : "[-]");
-            ImGui.sameLine();
-            if (ImGui.selectable(conversions[i].name(), selectedConversion == i)) selectedConversion = i;
-            if (selectedConversion == i && (ImGui.isWindowAppearing()
-                    || Gdx.input.isKeyJustPressed(Input.Keys.UP) || Gdx.input.isKeyJustPressed(Input.Keys.DOWN)))
-                ImGui.setScrollHereY();
+        float screenWidth = Gdx.graphics != null ? Gdx.graphics.getWidth() : ImGui.getIO().getDisplaySizeX();
+        float screenHeight = Gdx.graphics != null ? Gdx.graphics.getHeight() : ImGui.getIO().getDisplaySizeY();
+        if (Gdx.graphics != null) {
+            UiUtils.setNextWindowPosCenter();
+        } else {
+            ImGui.setNextWindowPos(screenWidth / 2f, screenHeight / 2f, ImGuiCond.Appearing, 0.5f, 0.5f);
         }
+        ImGui.setNextWindowSize(
+                Math.min(1040, screenWidth - 24),
+                Math.min(640, screenHeight - 24),
+                ImGuiCond.Appearing
+        );
+        return renderWindow() || (Gdx.input != null && EscapeKeyInput.consumePress());
+    }
 
-        ImGui.endChild();
-        var conversion = conversions[selectedConversion];
-        var required = Technology.required(conversion);
-        boolean unlocked = processor.research.unlocked(required);
-        if (!unlocked) ImGui.textColored(255, 155, 90, 255, "Research " + required.title + " first");
-        ImGui.text("Requires " + conversion.requiredModule());
-        ImGui.textWrapped(conversion.description());
+    boolean renderWindow() {
+        var processor = processor();
+        if (processor == null) return true;
 
-        ImGui.separatorText("Base cycle  /  " + conversion.tickDuration() / (float) GameConstants.TICKS_PER_SECOND + " s");
-        ImGui.textWrapped("Needs   " + ProductionTreeTable.amounts(conversion.input()));
-        ImGui.textWrapped("Makes   " + ProductionTreeTable.amounts(conversion.output()));
-        ImGui.separator();
-        ImGui.beginDisabled(!unlocked);
-        boolean confirm = (ImGui.button("Set conversion") || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) && unlocked;
-        ImGui.endDisabled();
+        boolean close = false;
+        ConversionPicker.Action action = ConversionPicker.Action.NONE;
+
+        windowOpen.set(true);
+        if (ImGui.begin("Set processor conversion", windowOpen, ImGuiWindowFlags.NoCollapse)) {
+            if (ImGui.button("Close [Esc]")) close = true;
+            ImGui.sameLine();
+            var current = processor.resourceConversion();
+            String header = ProductionTreeTable.label(processor.processingModule)
+                    + "   |   " + ProductionTreeTable.label(processor.level())
+                    + " (" + ConversionPicker.formatNumber(processor.level().ioMultiplier) + "x)"
+                    + "   |   Active: " + (current == null ? "None" : ProductionTreeTable.label(current));
+            ImGui.textUnformatted(header);
+            ImGui.separator();
+
+            float tableHeight = Math.max(180f, ImGui.getContentRegionAvailY() - 122f);
+            action = picker.render(processor, tableHeight, true, true);
+        }
         ImGui.end();
 
-        if (confirm) {
-            if (selectedConversion >= 0 && selectedConversion < conversions.length)
-                ResourceProcessorComponent.mapper.get(entity)
-                        .resourceProcessingUnit.setConversion(conversions[selectedConversion]);
-
+        if (action.clearRecipe()) {
+            processor.resourceProcessingUnit.setConversion(null);
+            return true;
+        }
+        if (action.conversion() != null) {
+            var recipe = action.conversion();
+            if (action.installModuleIfNeeded() && recipe.requiredModule() != processor.processingModule) {
+                try {
+                    if (processor.installer == null) {
+                        processor.resourceProcessingUnit.setConversion(recipe);
+                    } else {
+                        processor.installer.accept(recipe.requiredModule());
+                        processor.resourceProcessingUnit.setConversion(recipe);
+                    }
+                    return true;
+                } catch (GameException e) {
+                    picker.setInlineError(e.getMessage() == null ? "Cannot install module" : e.getMessage());
+                    return false;
+                }
+            }
+            processor.resourceProcessingUnit.setConversion(recipe);
             return true;
         }
 
-        return EscapeKeyInput.consumePress();
+        return close || !windowOpen.get();
     }
 }

@@ -25,6 +25,16 @@ public interface StructureControl {
         return Long.MAX_VALUE;
     }
 
+    /** Amount of {@code type} currently queued in transit to this structure. */
+    default long incomingAmount(ResourceType type) {
+        return 0;
+    }
+
+    /** Total amount of all resources currently queued in transit to this structure. */
+    default long totalIncomingAmount() {
+        return 0;
+    }
+
     ResourceToken obtainToken(ResourceType type, long amount);
 
     void putToken(ResourceToken token);

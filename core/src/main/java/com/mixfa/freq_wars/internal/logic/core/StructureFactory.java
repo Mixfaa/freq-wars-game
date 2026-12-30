@@ -110,8 +110,8 @@ public final class StructureFactory {
                 throw new GameException("Cannot deploy miner on non-empty tile or tile without ore");
             tiles.add(mapSystem.getWorldMap()[coord.x()][coord.y()]);
         }
-        return deploy(x, y, side, StructureDefinition.BIG, names.fakeExtractorName(),
-            entity -> entity.add(new MinerComponent(tiles)), creator::create);
+        return deploy(x, y, side, StructureDefinition.BIG, StructureDefinition.bigMinerPrice(side),
+            names.fakeExtractorName(), entity -> entity.add(new MinerComponent(tiles)), creator::create);
     }
 
     public <T extends Structure> T deployMiner(int x, int y, StructureCreators.SimpleStructure<T> creator) {
@@ -146,8 +146,14 @@ public final class StructureFactory {
     private <T extends Structure> T deploy(int x, int y, int side, StructureDefinition definition,
                                            NameComponent name, Consumer<Entity> placement,
                                            Function<StructureControlImpl, T> creator) {
+        return deploy(x, y, side, definition, definition.price, name, placement, creator);
+    }
+
+    private <T extends Structure> T deploy(int x, int y, int side, StructureDefinition definition,
+                                           StructurePrice price, NameComponent name, Consumer<Entity> placement,
+                                           Function<StructureControlImpl, T> creator) {
         if (definition.research != null) engine.getSystem(ResearchSystem.class).require(definition.research);
-        checkBeforeDeployment(x, y, definition.price);
+        checkBeforeDeployment(x, y, price);
         var entity = createStructure();
         entity.add(PositionComponent.tile(x, y, side, side, PositionType.STATIC));
         entity.add(side == 1 ? HealthComponent.forStructure() : HealthComponent.forMiner());
@@ -162,7 +168,7 @@ public final class StructureFactory {
         definition.attachControlData(inventory, id);
 
         engine.addEntity(entity);
-        cloudStorageSystem.tryPayFor(definition.price);
+        cloudStorageSystem.tryPayFor(price);
         structureSystem.events.publish(new GameEvent.StructureBuilt(entity, id, definition.structure, x, y));
         return impl;
     }

@@ -7,7 +7,11 @@ import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.ui.NotificationDisplay;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
+import com.mixfa.freq_wars.internal.logic.events.LogComponent;
+import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
+import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
 import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.serialization.serializer.JShellNameClassResolver;
 import com.mixfa.freq_wars.internal.logic.map.MapSystem;
@@ -92,5 +96,67 @@ class SerializationSystemTest {
         assertEquals(1, engine.getEntities().size());
         assertEquals(80, HealthComponent.mapper.get(engine.getEntities().first()).health);
         assertEquals(123L, inventory.get(resource));
+    }
+
+    @Test
+    void emissionWaveStateSurvivesSaveAndRecover(@TempDir Path dir) {
+        var engine = new Engine();
+        var inventory = new HashMap<ResourceType, Long>();
+        var entities = new EntityFactory();
+        var map = new MapSystem();
+        var storage = new CloudStorageSystem(entities, null, null) {
+            @Override public Map<ResourceType, Long> resourcesUnsafe() { return inventory; }
+        };
+        var context = new LogicContextSystem();
+        var enemies = new EnemySystem(entities, map, context);
+        engine.addSystem(map);
+        engine.addSystem(context);
+        engine.addSystem(enemies);
+        var system = new SerializationSystem(entities, new TokenTable(), new NotificationDisplay(),
+                new Kryo(new com.esotericsoftware.kryo.util.MapReferenceResolver()), map, storage);
+        engine.addSystem(system);
+
+        enemies.restore(new EnemySystem.WaveState(170f, 3, 2));
+        var file = dir.resolve("waves").toString();
+        assertTrue(system.saveGameTo(file));
+
+        enemies.initialize(99);
+        assertEquals(EnemySystem.INITIAL_EMISSION_LIMIT, enemies.emissionLimit());
+        assertEquals(0, enemies.waveNumber());
+        assertEquals(0, enemies.pendingBursts());
+
+        assertTrue(system.recover(file));
+        assertEquals(170f, enemies.emissionLimit());
+        assertEquals(3, enemies.waveNumber());
+        assertEquals(2, enemies.pendingBursts());
+    }
+
+    @Test
+    void burnedLogEventsSurviveSaveAndRecover(@TempDir Path dir) {
+        var engine = new Engine();
+        var inventory = new HashMap<ResourceType, Long>();
+        var entities = new EntityFactory();
+        var map = new MapSystem();
+        var storage = new CloudStorageSystem(entities, null, null) {
+            @Override public Map<ResourceType, Long> resourcesUnsafe() { return inventory; }
+        };
+        engine.addSystem(map);
+        var system = new SerializationSystem(entities, new TokenTable(), new NotificationDisplay(),
+                new Kryo(new com.esotericsoftware.kryo.util.MapReferenceResolver()), map, storage);
+        engine.addSystem(system);
+
+        var entity = entities.createPlayerEntity(Flags.SERIALIZABLE);
+        LogComponent.mapper.get(entity).add(new GameEvent.Burned(ResourceType.EXECUTABLE_CODE, 42, entity));
+        engine.addEntity(entity);
+
+        var file = dir.resolve("burned").toString();
+        assertTrue(system.saveGameTo(file));
+        assertTrue(system.recover(file));
+        assertEquals(1, engine.getEntities().size());
+        var entries = LogComponent.mapper.get(engine.getEntities().first()).entries();
+        assertEquals(1, entries.size());
+        var restored = assertInstanceOf(GameEvent.Burned.class, entries.getFirst());
+        assertEquals(ResourceType.EXECUTABLE_CODE, restored.resource());
+        assertEquals(42L, restored.amount());
     }
 }

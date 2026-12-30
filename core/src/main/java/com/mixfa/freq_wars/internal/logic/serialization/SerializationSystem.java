@@ -1,5 +1,6 @@
 package com.mixfa.freq_wars.internal.logic.serialization;
 
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.LogComponent;
 import com.mixfa.freq_wars.api.enumeration.Technology;
 import com.mixfa.freq_wars.internal.logic.industry.PowerSystem;
@@ -8,6 +9,7 @@ import com.badlogic.ashley.core.*;
 import com.mixfa.freq_wars.internal.logic.project.AscensionSystem;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.esotericsoftware.kryo.Kryo;
+import com.esotericsoftware.kryo.Serializer;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.serializers.DefaultSerializers.EnumSerializer;
 import com.esotericsoftware.kryo.io.Output;
@@ -23,6 +25,7 @@ import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
+import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
 import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
@@ -58,6 +61,7 @@ public class SerializationSystem extends EntitySystem {
     private static final int SETTINGS_REFERENCE_FORMAT = -5;
     // Directed ports format stores PortDirection alongside each serialized port.
     private static final int DIRECTED_PORTS_FORMAT = -6;
+    private static final int EMISSION_WAVES = -7;
     private enum LegacyStock { REMOVED }
     // A positive ID sequence followed the seed in saves before consumables.
     private static final int CONSUMABLE_FORMAT = -2;
@@ -135,6 +139,20 @@ public class SerializationSystem extends EntitySystem {
         kryo.addDefaultSerializer(StructureComponent.class, new StructureComponentSerializer());
         kryo.addDefaultSerializer(StructureControlImpl.class, structureControlSerializer);
         kryo.addDefaultSerializer(ResourceConsumerComponent.class, new ResourceConsumerCompSerializer(pending));
+        kryo.addDefaultSerializer(GameEvent.Burned.class, new Serializer<GameEvent.Burned>() {
+            @Override
+            public void write(Kryo kryo, Output output, GameEvent.Burned object) {
+                kryo.writeObject(output, object.amount());
+                kryo.writeObjectOrNull(output, object.resource(), ResourceType.class);
+            }
+
+            @Override
+            public GameEvent.Burned read(Kryo kryo, Input input, Class<? extends GameEvent.Burned> type) {
+                long amount = kryo.readObject(input, long.class);
+                var resource = kryo.readObjectOrNull(input, ResourceType.class);
+                return new GameEvent.Burned(resource, amount);
+            }
+        });
     }
 
     @Override
@@ -170,6 +188,14 @@ public class SerializationSystem extends EntitySystem {
                         var progress = project.progress();
                         output.writeString(progress.phase().name());
                         output.writeInt(progress.ticks());
+                    }
+                    var enemies = getEngine().getSystem(EnemySystem.class);
+                    if (enemies != null) {
+                        output.writeInt(EMISSION_WAVES);
+                        var waveState = enemies.waveState();
+                        output.writeFloat(waveState.emissionLimit());
+                        output.writeInt(waveState.waveNumber());
+                        output.writeInt(waveState.pendingBursts());
                     }
                     output.writeInt(SHARED_COMPONENTS);
                     int coreId = 0;
@@ -251,6 +277,13 @@ public class SerializationSystem extends EntitySystem {
                 progress = new AscensionSystem.Progress(AscensionSystem.Phase.valueOf(input.readString()), input.readInt());
                 count = input.readInt();
             }
+            var enemies = getEngine().getSystem(EnemySystem.class);
+            EnemySystem.WaveState waveState = null;
+            if (count == EMISSION_WAVES) {
+                if (enemies == null) throw new IllegalArgumentException("Missing enemy system");
+                waveState = new EnemySystem.WaveState(input.readFloat(), input.readInt(), input.readInt());
+                count = input.readInt();
+            }
             int coreId = 0;
             if (count == SHARED_COMPONENTS) {
                 coreId = input.readInt();
@@ -279,6 +312,7 @@ public class SerializationSystem extends EntitySystem {
                 getEngine().getSystem(PowerSystem.class).restore(daylight);
             }
             if (progress != null) project.restore(progress);
+            if (waveState != null) enemies.restore(waveState);
             pending.addEntitiesToEngine(cloudStorageSystem);
             var lab = getEngine().getSystem(ResearchSystem.class);
             if (research == null && lab != null) {

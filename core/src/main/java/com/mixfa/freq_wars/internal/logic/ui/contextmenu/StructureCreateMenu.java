@@ -68,7 +68,7 @@ public class StructureCreateMenu implements RenderableMenu {
             try {
                 availableImpls.get(implIndex).action().run();
             } catch (Exception e) {
-                sc.errorDisplay().displayError(e);
+                sc.errorDisplay().displayError(e, definition.label, x, y);
                 e.printStackTrace();
             }
         }

@@ -12,10 +12,12 @@ import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImBoolean;
 
 public final class PowerMenu implements RenderableMenu {
     private final SystemsContainer sc;
     private final int x, y;
+    private final ImBoolean windowOpen = new ImBoolean(true);
     private TechnologyMenu topic;
 
     public PowerMenu(SystemsContainer sc, int x, int y) {
@@ -36,7 +38,8 @@ public final class PowerMenu implements RenderableMenu {
         var power = engine.getSystem(PowerSystem.class);
         var storage = engine.getSystem(CloudStorageSystem.class);
         var research = engine.getSystem(ResearchSystem.class);
-        ImGui.begin("Electricity", ImGuiWindowFlags.NoCollapse);
+        windowOpen.set(true);
+        ImGui.begin("Electricity", windowOpen, ImGuiWindowFlags.NoCollapse);
         boolean close = ImGui.button("Close");
         ImGui.sameLine();
         ImGui.textUnformatted(power.gridCount + " grids    " + power.generation + " kW generated    "
@@ -69,6 +72,6 @@ public final class PowerMenu implements RenderableMenu {
         }
         ImGui.end();
         if (build != null) sc.game().deployPower(x, y, build);
-        return close || build != null || EscapeKeyInput.consumePress();
+        return close || !windowOpen.get() || build != null || EscapeKeyInput.consumePress();
     }
 }

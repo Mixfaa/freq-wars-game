@@ -13,12 +13,14 @@ import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImBoolean;
 
 final class AscensionWindow {
     private final SystemsContainer sc;
     private final CloudStorageSystem storage;
     private final ResearchSystem research;
     private final AscensionSystem project;
+    private final ImBoolean windowOpen = new ImBoolean(true);
 
     AscensionWindow(SystemsContainer sc, CloudStorageSystem storage, ResearchSystem research, AscensionSystem project) {
         this.sc = sc;
@@ -32,7 +34,8 @@ final class AscensionWindow {
         ImGui.setNextWindowSize(Math.min(540, Gdx.graphics.getWidth() - 24),
             Math.min(570, Gdx.graphics.getHeight() - 24));
         boolean close = EscapeKeyInput.consumePress();
-        ImGui.begin("Project Ascension", ImGuiWindowFlags.NoCollapse);
+        windowOpen.set(true);
+        ImGui.begin("Project Ascension", windowOpen, ImGuiWindowFlags.NoCollapse);
         var phase = project.phase();
         ImGui.separatorText("REGIONAL NETWORK    " + project.online() + " / 4");
         ImGui.textWrapped("Select a district to center the map. Build an outpost for 250 scrap and link it directly to the core to double local mining. Wire drills to the outpost to send supplies home.");
@@ -91,6 +94,6 @@ final class AscensionWindow {
         }
         if (ImGui.button("Close")) close = true;
         ImGui.end();
-        return close;
+        return close || !windowOpen.get();
     }
 }

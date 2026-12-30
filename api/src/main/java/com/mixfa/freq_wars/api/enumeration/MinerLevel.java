@@ -6,8 +6,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum MinerLevel {
     LEVEL_1(10),
-    LEVEL_2(50),
-    LEVEL_3(100);
+    LEVEL_2(18),
+    LEVEL_3(30);
 
     public final int extractionRate;
 

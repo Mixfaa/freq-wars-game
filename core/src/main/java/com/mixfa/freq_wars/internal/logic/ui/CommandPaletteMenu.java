@@ -19,6 +19,7 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.*;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import imgui.ImGui;
+import imgui.flag.ImGuiMouseButton;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
 
@@ -27,8 +28,8 @@ import java.util.List;
 import java.util.Locale;
 
 final class CommandPaletteMenu {
-    private record Option(String category, String caption, String keywords, StructureDefinition build,
-                          Runnable action) {
+    record Option(String category, String caption, String keywords, StructureDefinition build,
+                  Runnable action) {
     }
 
     private final SystemsContainer sc;
@@ -40,6 +41,8 @@ final class CommandPaletteMenu {
     private final UIRenderingSystem ui;
 
     private boolean opened = false;
+    private boolean focusSearch = false;
+    private boolean openedThisFrame = false;
     private int selectedIndex = 0;
     private RenderableMenu renderableMenu = null;
     private final List<Option> options = new ArrayList<>();
@@ -86,7 +89,7 @@ final class CommandPaletteMenu {
         }
         String reason = item.buildError(sc.mapSystem(), storage, x, y);
         if (reason != null) {
-            sc.notificationDisplay().add("Construction", reason, NotificationType.BAD);
+            sc.notificationDisplay().addForTile(item.label, x, y, "Construction", reason, NotificationType.BAD);
             return;
         }
         if (item == StructureDefinition.OUTPOST) sc.game().deployOutpost(x, y);
@@ -118,6 +121,8 @@ final class CommandPaletteMenu {
 
     void open(int x, int y, boolean buildsOnly) {
         opened = true;
+        focusSearch = true;
+        openedThisFrame = true;
         selectedIndex = 0;
         optionText.clear();
         options.clear();
@@ -173,6 +178,17 @@ final class CommandPaletteMenu {
             StructureComponent.mapper.get(storage.getCloudStorageEntity()).structControl);
     }
 
+    void openOptions(List<Option> entries) {
+        opened = true;
+        focusSearch = true;
+        openedThisFrame = true;
+        selectedIndex = 0;
+        optionText.clear();
+        options.clear();
+        options.addAll(entries);
+        matches = options;
+    }
+
     void update(int selectionX, int selectionY, float selectionWindowX, float selectionWindowY) {
         if (!isOpened() && !ImGui.getIO().getWantCaptureKeyboard()) {
             if (Gdx.input.isKeyJustPressed(Input.Keys.B)) open(selectionX, selectionY, true);
@@ -194,13 +210,23 @@ final class CommandPaletteMenu {
             return;
         }
 
-        float width = Math.min(460, Gdx.graphics.getWidth());
-        float height = Math.min(590, Gdx.graphics.getHeight());
-        ImGui.setNextWindowPos(Math.max(0, Math.min(selectionWindowX + 5, Gdx.graphics.getWidth() - width)),
-            Math.max(0, Math.min(selectionWindowY, Gdx.graphics.getHeight() - height)));
+        renderMenu(selectionX, selectionY, selectionWindowX, selectionWindowY,
+            Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+    }
+
+    void renderMenu(int selectionX, int selectionY, float selectionWindowX, float selectionWindowY,
+                    float screenWidth, float screenHeight) {
+        if (!opened) return;
+        float width = Math.min(460, screenWidth);
+        float height = Math.min(590, screenHeight);
+        ImGui.setNextWindowPos(Math.max(0, Math.min(selectionWindowX + 5, screenWidth - width)),
+            Math.max(0, Math.min(selectionWindowY, screenHeight - height)));
         ImGui.setNextWindowSizeConstraints(width, 0, width, height);
         ImGui.begin("###contextMenu", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration);
-        ImGui.setKeyboardFocusHere();
+        if (focusSearch) {
+            ImGui.setKeyboardFocusHere();
+            focusSearch = false;
+        }
         ImGui.setNextItemWidth(-1);
         boolean changed = ImGui.inputTextWithHint("##search", "Search actions or buildings", optionText);
         if (changed) {
@@ -209,7 +235,7 @@ final class CommandPaletteMenu {
             selectedIndex = 0;
         }
         int previous = selectedIndex;
-        if (!matches.isEmpty())
+        if (!matches.isEmpty() && Gdx.input != null)
             selectedIndex = UiUtils.handleContextMenuKeys(selectedIndex, matches.size());
         float rowHeight = ImGui.getTextLineHeightWithSpacing();
         int groups = 0;
@@ -234,17 +260,30 @@ final class CommandPaletteMenu {
                 else if (item.buildError(sc.mapSystem(), storage, selectionX, selectionY) != null)
                     suffix = "   [Unavailable]";
             }
-            if (ImGui.selectable(option.caption + suffix, selected)) action = option.action;
+            ImGui.pushID(i);
+            if (ImGui.selectable(option.caption + suffix, selected)) {
+                selectedIndex = i;
+                action = option.action;
+            }
             if (item != null && ImGui.isItemHovered()) details(item, selectionX, selectionY);
+            ImGui.popID();
             if (selected && (changed || previous != i || ImGui.isWindowAppearing())) ImGui.setScrollHereY();
         }
         ImGui.endChild();
+        float winX = ImGui.getWindowPosX();
+        float winY = ImGui.getWindowPosY();
+        boolean menuHovered = ImGui.isMouseHoveringRect(
+            winX, winY, winX + ImGui.getWindowWidth(), winY + ImGui.getWindowHeight(), false);
         ImGui.end();
-        if (action == null && !matches.isEmpty() && Gdx.input.isKeyJustPressed(Input.Keys.ENTER))
+        boolean justOpened = openedThisFrame;
+        openedThisFrame = false;
+        if (action == null && !matches.isEmpty() && Gdx.input != null && Gdx.input.isKeyJustPressed(Input.Keys.ENTER))
             action = matches.get(selectedIndex).action;
         if (action != null) {
             opened = false;
             action.run();
+        } else if (!justOpened && !menuHovered && ImGui.isMouseClicked(ImGuiMouseButton.Left)) {
+            opened = false;
         }
     }
 

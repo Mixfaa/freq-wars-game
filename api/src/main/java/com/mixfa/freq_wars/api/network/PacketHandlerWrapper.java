@@ -15,4 +15,9 @@ public final class PacketHandlerWrapper<T extends PacketHandler> implements Pack
     public PacketReceivedResult onPacketReceived(StructureControl structureControl, NetworkPacket packet, StructureControl source, long flags) {
         return packetHandler.onPacketReceived(structureControl, packet, source, flags);
     }
+
+    @Override
+    public void onTick(StructureControl structureControl) {
+        packetHandler.onTick(structureControl);
+    }
 }

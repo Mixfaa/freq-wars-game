@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.mixfa.freq_wars.api.core.Behavior;
 import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
 import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.RoutingObserver;
 import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.internal.logic.code_execution.CodeExecutionSystem;
 import imgui.ImGui;
@@ -485,6 +486,11 @@ final class ScriptEditor {
                     systems.game().registerRoutingTargetSelector(type.getSimpleName(),
                             type.asSubclass(RoutingTargetSelector.class));
                     registrations.add("routing target selector");
+                }
+                if (RoutingObserver.class.isAssignableFrom(type)) {
+                    systems.game().registerRoutingObserver(type.getSimpleName(),
+                            type.asSubclass(RoutingObserver.class));
+                    registrations.add("routing observer");
                 }
                 if (!registrations.isEmpty())
                     messages.add("Auto-registered " + type.getSimpleName() + " as " + String.join(", ", registrations) + ".");

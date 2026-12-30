@@ -51,7 +51,7 @@ dependencies {
 def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
 
 tasks.withType(JavaExec).configureEach {
-  jvmArgs += ["--enable-native-access=ALL-UNNAMED", "--enable-preview"]
+  jvmArgs += ["--enable-native-access=ALL-UNNAMED", "--enable-preview",    "-Djdk.reflect.allowNonSerializableConstruction=true"]
 }
 
 run {

@@ -9,6 +9,7 @@ import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.enumeration.Technology;
 import com.mixfa.freq_wars.internal.logic.controlunit.ControlUnitComponent;
 import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
+import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
 import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.industry.PowerSystem;
@@ -28,9 +29,12 @@ import com.mixfa.freq_wars.internal.logic.ui.contextmenu.InventoryMenu;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.PowerMenu;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.SetProcessorConversionMenu;
+import com.mixfa.freq_wars.internal.logic.visibility.NetworkEmission;
 import imgui.ImGui;
 import imgui.flag.ImGuiChildFlags;
+import imgui.flag.ImGuiWindowFlags;
 
+import java.util.Locale;
 import java.util.Map;
 
 final class SelectionInspector {
@@ -39,17 +43,20 @@ final class SelectionInspector {
     private final PowerSystem power;
     private final ResearchSystem research;
     private final AscensionSystem project;
+    private final EnemySystem enemies;
     private final CommandPaletteMenu palette;
     private final ObjectLongHashMap<ResourceType> minerDepositTable = new ObjectLongHashMap<>();
     private final NetworkEditManipulationMenu.ConfigureButton configureButton = new NetworkEditManipulationMenu.ConfigureButton();
 
     SelectionInspector(SystemsContainer sc, CloudStorageSystem storage, PowerSystem power,
-                       ResearchSystem research, AscensionSystem project, CommandPaletteMenu palette) {
+                       ResearchSystem research, AscensionSystem project, EnemySystem enemies,
+                       CommandPaletteMenu palette) {
         this.sc = sc;
         this.storage = storage;
         this.power = power;
         this.research = research;
         this.project = project;
+        this.enemies = enemies;
         this.palette = palette;
     }
 
@@ -91,12 +98,12 @@ final class SelectionInspector {
                 endPanelTab();
             }
             if (beginPanelTab("Stock")) {
-                stockPanel(structure, selectionX, selectionY, interactive);
+                stockPanel(entity, structure, selectionX, selectionY, interactive);
                 endPanelTab();
             }
         }
         if (entity != null && beginPanelTab("Log")) {
-            UiUtils.renderLog(entity);
+            UiUtils.renderLog(entity, interactive);
             endPanelTab();
         }
         if (beginPanelTab("Sector")) {
@@ -124,12 +131,26 @@ final class SelectionInspector {
         ImGui.endTabItem();
     }
 
-    private void stockPanel(StructureComponent structure, int selectionX, int selectionY, boolean interactive) {
+    private void stockPanel(Entity entity, StructureComponent structure, int selectionX, int selectionY, boolean interactive) {
         long used = structure.inventoryLimit - structure.structControl.freeInventorySpace();
         ImGui.progressBar((float) used / structure.inventoryLimit, -1, 18,
             "Used   " + used + " / " + structure.inventoryLimit);
         if (ImGui.button("Transfer resources [I]") && interactive)
             palette.showMenu(new InventoryMenu(sc, selectionX, selectionY));
+        ImGui.sameLine();
+        ImGui.beginDisabled(used <= 0 || !interactive);
+        if (UiUtils.dangerButton("Clear")) ImGui.openPopup("ConfirmClearStock");
+        ImGui.endDisabled();
+        if (ImGui.beginPopupModal("ConfirmClearStock", ImGuiWindowFlags.AlwaysAutoResize)) {
+            ImGui.textWrapped("Delete all resources from " + StructureIcons.name(structure.structControl) + "?");
+            if (UiUtils.dangerButton("Delete all")) {
+                sc.structureSystem().clearResources(entity);
+                ImGui.closeCurrentPopup();
+            }
+            ImGui.sameLine();
+            if (ImGui.button("Cancel") || EscapeKeyInput.consumePress()) ImGui.closeCurrentPopup();
+            ImGui.endPopup();
+        }
         if (used == 0) ImGui.textDisabled("No resources stored");
         for (var type : ResourceType.VALUES) {
             long amount = structure.resources.getOrDefault(type, 0L);
@@ -185,6 +206,9 @@ final class SelectionInspector {
         ImGui.textUnformatted("Connections    " + ports.all().size()
             + " (" + ports.outputs().size() + " out / " + ports.inputs().size() + " in)");
         ImGui.textUnformatted("Backpressure   " + sc.networkModel().backpressure(entity));
+        float nodeEmission = NetworkEmission.calculateEmission(entity, sc.game().getWorkloadProvider());
+        ImGui.textUnformatted(String.format(Locale.ROOT, "Emission       %.1f / %.0f",
+            nodeEmission, structure.type.baseEmission));
         var settings = configureButton.render(sc, entity, "Configure node",
             interactive && !palette.isOpened(), palette.activeMenu());
         if (settings != null) palette.showMenu(settings);
@@ -259,6 +283,18 @@ final class SelectionInspector {
             : project.phase().title);
         ImGui.separatorText("Network");
         ImGui.textUnformatted("Total backpressure   " + sc.networkModel().totalBackpressure());
+        if (enemies != null) {
+            ImGui.separatorText("Emission");
+            float current = enemies.currentEmission();
+            float limit = enemies.emissionLimit();
+            ImGui.progressBar(Math.clamp(current / limit, 0f, 1f), -1, 18,
+                Math.round(current) + " / " + Math.round(limit));
+            ImGui.textUnformatted("Waves triggered   " + enemies.waveNumber()
+                + "   (+" + Math.round(enemies.emissionLimitStep()) + " per wave)");
+            if (enemies.waveActive())
+                ImGui.textColored(255, 130, 90, 255, "Wave " + enemies.waveNumber()
+                    + " active (" + enemies.pendingBursts() + " bursts left)");
+        }
     }
 
     private void sector(WorldMapTile tile, int selectX, int selectY, boolean interactive) {
@@ -271,7 +307,7 @@ final class SelectionInspector {
                     try {
                         palette.linkOutpost(outpost);
                     } catch (GameException e) {
-                        sc.errorDisplay().displayError(e);
+                        sc.errorDisplay().displayError(e, outpost);
                     }
                 }
             } else if (outpost != null)
@@ -281,7 +317,7 @@ final class SelectionInspector {
                 try {
                     sc.game().deployOutpost(selectX, selectY);
                 } catch (GameException e) {
-                    sc.errorDisplay().displayError(e);
+                    sc.errorDisplay().displayError(e, StructureDefinition.OUTPOST.label, selectX, selectY);
                 }
             }
         }

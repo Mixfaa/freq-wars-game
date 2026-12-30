@@ -1,48 +1,88 @@
 package com.mixfa.freq_wars.internal.logic.enemy;
 
+import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
 import com.badlogic.ashley.core.Family;
+import com.badlogic.ashley.utils.ImmutableArray;
 import com.mixfa.freq_wars.api.core.GameConstants;
+import com.mixfa.freq_wars.api.core.WorkloadProvider;
 import com.mixfa.freq_wars.api.enumeration.EnemyType;
 import com.mixfa.freq_wars.api.time.TickClock;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
+import com.mixfa.freq_wars.internal.logic.core.impl.WorkloadProviderImpl;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
+import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.moving.component.MovableComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
-import com.mixfa.freq_wars.internal.logic.map.MapSystem;
+import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
+import com.mixfa.freq_wars.internal.logic.visibility.NetworkEmission;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import com.mixfa.freq_wars.internal.utils.Vector2i;
 
 import java.util.Random;
 
 public class EnemySystem extends LogicIteratingSystem implements InitializableSystem {
-    private static final int DECISION_INTERVAL = GameConstants.TICKS_PER_SECOND / 2;
-    private final MapSystem mapSystem;
-    private int decisionSlot;
+    public static final float INITIAL_EMISSION_LIMIT = 150f;
+    public static final float EMISSION_LIMIT_STEP = 75f;
+    public static final int WAVE_BURSTS = 4;
 
-    private final Random random = new Random();
-    private final TickClock spawnTimer = TickClock.ofSeconds(666);
-    private final TickClock spawnTimer2 = TickClock.ofSeconds(10);
+    private static final int DECISION_INTERVAL = GameConstants.TICKS_PER_SECOND / 2;
+    private static final Family STRUCTURES = Family.all(StructureComponent.class).get();
+    private static final EnemyType[] ENEMY_TYPES = EnemyType.values();
+
+    public record WaveState(float emissionLimit, int waveNumber, int pendingBursts) {
+        public WaveState {
+            if (!Float.isFinite(emissionLimit) || emissionLimit <= 0f || waveNumber < 0 || pendingBursts < 0)
+                throw new IllegalArgumentException("Invalid enemy wave state");
+        }
+    }
+
+    private final MapSystem mapSystem;
     private final EnemyFactory enemyFactory;
     private final LogicContextSystem logicContextSystem;
+    private final WorkloadProvider workloadProvider;
+    private final GameEvents events;
+    private final float initialEmissionLimit;
+    private final float emissionLimitStep;
 
-    @Override
-    public void initialize(int seed) {
-        random.setSeed(seed);
-        spawnTimer.reset();
-        spawnTimer2.reset();
-        enemiesToSpawn = 0;
-        decisionSlot = 0;
-    }
+    private int decisionSlot;
+    private final Random random = new Random();
+    private final TickClock emissionCheckTimer = TickClock.ofSeconds(1);
+    private final TickClock burstTimer = TickClock.ofSeconds(10);
+    private ImmutableArray<Entity> structures;
+
+    private float currentEmission = 0f;
+    private float emissionLimit;
+    private int waveNumber = 0;
+    private int enemiesToSpawn = 0;
 
     public EnemySystem(EntityFactory entities, MapSystem mapSystem,
                        LogicContextSystem logicContextSystem) {
+        this(entities, mapSystem, logicContextSystem, null, null, INITIAL_EMISSION_LIMIT, EMISSION_LIMIT_STEP);
+    }
+
+    public EnemySystem(EntityFactory entities, MapSystem mapSystem,
+                       LogicContextSystem logicContextSystem,
+                       WorkloadProvider workloadProvider, GameEvents events) {
+        this(entities, mapSystem, logicContextSystem, workloadProvider, events, INITIAL_EMISSION_LIMIT, EMISSION_LIMIT_STEP);
+    }
+
+    public EnemySystem(EntityFactory entities, MapSystem mapSystem,
+                       LogicContextSystem logicContextSystem,
+                       WorkloadProvider workloadProvider, GameEvents events,
+                       float initialEmissionLimit, float emissionLimitStep) {
+        if (!Float.isFinite(initialEmissionLimit) || initialEmissionLimit <= 0f)
+            throw new IllegalArgumentException("Initial emission limit must be positive");
+        if (!Float.isFinite(emissionLimitStep) || emissionLimitStep <= 0f)
+            throw new IllegalArgumentException("Emission limit step must be positive");
         var family = Family.all(
                 EnemyComponent.class,
                 PositionComponent.class,
@@ -50,9 +90,61 @@ public class EnemySystem extends LogicIteratingSystem implements InitializableSy
                 DamageComponent.class,
                 HealthComponent.class).get();
         super(family);
-        enemyFactory = new PrototypingEnemyFactory(entities);
+        this.enemyFactory = new PrototypingEnemyFactory(entities);
         this.mapSystem = mapSystem;
         this.logicContextSystem = logicContextSystem;
+        this.workloadProvider = workloadProvider;
+        this.events = events;
+        this.initialEmissionLimit = initialEmissionLimit;
+        this.emissionLimitStep = emissionLimitStep;
+        this.emissionLimit = initialEmissionLimit;
+    }
+
+    @Override
+    public void addedToEngine(Engine engine) {
+        super.addedToEngine(engine);
+        structures = engine.getEntitiesFor(STRUCTURES);
+    }
+
+    @Override
+    public void removedFromEngine(Engine engine) {
+        structures = null;
+        super.removedFromEngine(engine);
+    }
+
+    @Override
+    public void initialize(int seed) {
+        random.setSeed(seed);
+        emissionCheckTimer.reset();
+        burstTimer.reset();
+        currentEmission = 0f;
+        emissionLimit = initialEmissionLimit;
+        waveNumber = 0;
+        enemiesToSpawn = 0;
+        decisionSlot = 0;
+    }
+
+    public float currentEmission() { return currentEmission; }
+    public float emissionLimit() { return emissionLimit; }
+    public float emissionLimitStep() { return emissionLimitStep; }
+    public int waveNumber() { return waveNumber; }
+    public int pendingBursts() { return enemiesToSpawn; }
+    public boolean waveActive() { return enemiesToSpawn > 0; }
+    public WaveState waveState() { return new WaveState(emissionLimit, waveNumber, enemiesToSpawn); }
+
+    public void restore(WaveState state) {
+        emissionLimit = state.emissionLimit();
+        waveNumber = state.waveNumber();
+        enemiesToSpawn = state.pendingBursts();
+        emissionCheckTimer.reset();
+        burstTimer.reset();
+        currentEmission = NetworkEmission.calculateTotalEmission(structures, resolveWorkloadProvider());
+    }
+
+    private WorkloadProvider resolveWorkloadProvider() {
+        if (workloadProvider != null) return workloadProvider;
+        var engine = getEngine();
+        return engine == null ? null : engine.getSystem(WorkloadProviderImpl.class);
     }
 
     private void createEnemy(EnemyType enemyType, int x, int y) {
@@ -61,17 +153,35 @@ public class EnemySystem extends LogicIteratingSystem implements InitializableSy
         getEngine().addEntity(ent);
     }
 
-    private static final EnemyType[] ENEMY_TYPES = EnemyType.values();
-    private int enemiesToSpawn = 0;
-
     @Override
     public void processLogic(float delta) {
         decisionSlot = (decisionSlot + 1) % DECISION_INTERVAL;
-        if (spawnTimer.update())
-            enemiesToSpawn = 4;
 
-        if (enemiesToSpawn <= 0 || !spawnTimer2.update())
+        boolean wasSpawning = enemiesToSpawn > 0;
+        boolean triggered = false;
+        if (emissionCheckTimer.update()) {
+            currentEmission = NetworkEmission.calculateTotalEmission(structures, resolveWorkloadProvider());
+            while (currentEmission >= emissionLimit) {
+                emissionLimit += emissionLimitStep;
+                waveNumber++;
+                enemiesToSpawn += WAVE_BURSTS;
+                triggered = true;
+            }
+            if (triggered && events != null) {
+                events.publish(new GameEvent.EmissionWaveTriggered(waveNumber, currentEmission, emissionLimit));
+            }
+        }
+
+        if (enemiesToSpawn <= 0) return;
+
+        if (triggered && !wasSpawning) {
+            burstTimer.reset();
+            --enemiesToSpawn;
+            spawnWave();
             return;
+        }
+
+        if (!burstTimer.update()) return;
 
         --enemiesToSpawn;
         spawnWave();

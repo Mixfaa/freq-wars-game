@@ -23,7 +23,7 @@ public final class CopypasteBuffer {
 
     public void renderCopy(Copyable<?> object) {
         ImGui.pushID(object.hashCode());
-        if (ImGui.button("Copy object!")) {
+        if (ImGui.button("Copy")) {
             storage.put(object.toString(), object);
             notifications
                     .add("Object copied!", String.format("Object: %s copied to buffer", object), INFO);

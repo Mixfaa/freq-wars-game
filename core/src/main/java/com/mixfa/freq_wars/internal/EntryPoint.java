@@ -6,13 +6,13 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.mixfa.freq_wars.internal.logic.player.MovementKeys;
 import com.mixfa.freq_wars.internal.logic.ui.EscapeKeyInput;
+import com.mixfa.freq_wars.internal.settings.GameSettings;
 import com.mixfa.freq_wars.internal.ui.GameScreen;
 import com.mixfa.freq_wars.internal.ui.MainGameScreen;
 import com.mixfa.freq_wars.internal.ui.PlayGameScreen;
 import imgui.ImFont;
 import imgui.ImFontConfig;
 import imgui.ImGui;
-import com.mixfa.freq_wars.internal.logic.ui.CyberTheme;
 import imgui.extension.imnodes.ImNodes;
 import imgui.extension.implot.ImPlot;
 import imgui.gl3.ImGuiImplGl3;
@@ -34,6 +34,7 @@ public class EntryPoint extends ApplicationAdapter {
     private long windowHandle;
 
     private GameEngineWrapper gameEngineWrapper;
+    private GameSettings gameSettings;
     private EntryPoint instance;
 
     @Override
@@ -49,7 +50,8 @@ public class EntryPoint extends ApplicationAdapter {
         imGuiGl3.init("#version 150");
 
         updateFonts();
-        CyberTheme.apply();
+        gameSettings = GameSettings.load();
+        gameSettings.apply();
 
         gameEngineWrapper = new GameEngineWrapper(new MovementKeys(windowHandle));
         gameEngineWrapper.createSystems();
@@ -133,13 +135,13 @@ public class EntryPoint extends ApplicationAdapter {
     public void startNewGame() {
         currentScreen.dispose();
 
-        currentScreen = new PlayGameScreen(gameEngineWrapper);
+        currentScreen = new PlayGameScreen(gameEngineWrapper, gameSettings);
         gameEngineWrapper.createNewGame();
     }
 
     public void onGameLoaded() {
         gameEngineWrapper.resetClock();
         currentScreen.dispose();
-        currentScreen = new PlayGameScreen(gameEngineWrapper);
+        currentScreen = new PlayGameScreen(gameEngineWrapper, gameSettings);
     }
 }

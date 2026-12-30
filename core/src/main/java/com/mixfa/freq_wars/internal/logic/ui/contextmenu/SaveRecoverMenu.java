@@ -9,6 +9,7 @@ import com.mixfa.freq_wars.internal.logic.serialization.SerializationSystem;
 import imgui.ImGui;
 import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImBoolean;
 import imgui.type.ImInt;
 import imgui.type.ImString;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ public class SaveRecoverMenu implements RenderableMenu {
 
     private final Runnable onSaveRecover;
     private final ImInt selectedSave = new ImInt(0);
+    private final ImBoolean windowOpen = new ImBoolean(true);
     private String[] saveFiles = new String[0];
 
     public SaveRecoverMenu(boolean save, SerializationSystem serializationSystem) {
@@ -70,7 +72,8 @@ public class SaveRecoverMenu implements RenderableMenu {
         if (closeMenu) return true;
         UiUtils.setNextWindowPosCenter();
 
-        ImGui.begin("Save game", ImGuiWindowFlags.AlwaysAutoResize);
+        windowOpen.set(true);
+        ImGui.begin("Save game", windowOpen, ImGuiWindowFlags.AlwaysAutoResize);
         try {
             ImGui.inputTextWithHint("Savefile name", "e.g. foundry-1", saveFile);
             boolean submitKey = ImGui.isItemDeactivated()
@@ -84,7 +87,7 @@ public class SaveRecoverMenu implements RenderableMenu {
 
             if (saveFiles.length > 0) {
                 ImGui.separatorText("Existing saves");
-                ImGui.beginChild("ExistingSaves", 260, Math.min(120, saveFiles.length * 24 + 8));
+                ImGui.beginChild("ExistingSaves", 260.f, Math.min(120, saveFiles.length * 24 + 8));
                 for (String existing : saveFiles) {
                     if (ImGui.selectable(existing, existing.equals(name))) saveFile.set(existing);
                 }
@@ -106,7 +109,7 @@ public class SaveRecoverMenu implements RenderableMenu {
             ImGui.end();
         }
 
-        return closeMenu;
+        return closeMenu || !windowOpen.get();
     }
 
     private boolean renderLoadMenu() {
@@ -114,7 +117,8 @@ public class SaveRecoverMenu implements RenderableMenu {
         if (closeMenu) return true;
         UiUtils.setNextWindowPosCenter();
 
-        ImGui.begin("Load game", ImGuiWindowFlags.AlwaysAutoResize);
+        windowOpen.set(true);
+        ImGui.begin("Load game", windowOpen, ImGuiWindowFlags.AlwaysAutoResize);
         try {
             if (saveFiles.length == 0) {
                 ImGui.textDisabled("No save files found.");
@@ -161,7 +165,7 @@ public class SaveRecoverMenu implements RenderableMenu {
             ImGui.end();
         }
 
-        return closeMenu;
+        return closeMenu || !windowOpen.get();
     }
 
     @Override

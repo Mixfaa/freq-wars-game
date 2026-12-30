@@ -6,13 +6,20 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector3;
 import com.mixfa.freq_wars.api.core.GameConstants;
+import com.mixfa.freq_wars.api.enumeration.MinerLevel;
+import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
 import com.mixfa.freq_wars.internal.logic.core.StructureImplOptions.Option;
 import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
+import com.mixfa.freq_wars.internal.logic.mining.component.MinerComponent;
+import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.IntConsumer;
 
 public class BigMinerDeployMenu implements RenderableMenu {
@@ -74,20 +81,46 @@ public class BigMinerDeployMenu implements RenderableMenu {
                 float maxX = tempWorldMaxVector.x;
                 float maxY = screenHeight - tempWorldMinVector.y;
 
+                int side = sideOptions[option];
                 int deposits = 0;
                 boolean free = true;
-                for (int i = x; i < x + sideOptions[option]; i++)
-                    for (int j = y; j < y + sideOptions[option]; j++) {
+                float efficiency = MinerComponent.areaEfficiency(side);
+                var previewPerCycle = new EnumMap<ResourceType, Double>(ResourceType.class);
+                for (int i = x; i < x + side; i++)
+                    for (int j = y; j < y + side; j++) {
                         if (!sc.mapSystem().canDeployOnTile(i, j)) free = false;
-                        else if (sc.mapSystem().getWorldMap()[i][j] instanceof WorldMapTile.OreDeposit)
+                        else if (sc.mapSystem().getWorldMap()[i][j] instanceof WorldMapTile.OreDeposit ore) {
                             deposits++;
+                            previewPerCycle.merge(
+                                ore.oreType,
+                                (double) MinerLevel.LEVEL_1.extractionRate * ore.amountSpeedMultiplier * efficiency,
+                                Double::sum
+                            );
+                        }
                     }
-                ImGui.textUnformatted(free ? "Ore tiles   " + deposits : "Footprint blocked");
-                int col = !free ? 0xff5050ff : deposits == 0 ? 0xff42bdff : 0xff99ee60;
+                var price = StructureDefinition.bigMinerPrice(side);
+                var storage = sc.mapSystem().getEngine().getSystem(CloudStorageSystem.class);
+                boolean affordable = storage == null || storage.hasEnoughResources(price);
+                ImGui.separator();
+                ImGui.textUnformatted(free
+                    ? "Ore tiles: " + deposits + "   (" + Math.round(efficiency * 100) + "% per tile)"
+                    : "Footprint blocked");
+                if (free && !previewPerCycle.isEmpty()) {
+                    for (var entry : previewPerCycle.entrySet()) {
+                        long per2Sec = Math.max(1L, Math.round(entry.getValue()));
+                        ImGui.textColored(120, 235, 165, 255,
+                            String.format(Locale.ROOT, "Output: %s  %.1f/s", ProductionTreeTable.label(entry.getKey()), per2Sec / 2.0));
+                    }
+                }
+                ImGui.textUnformatted("Cost: " + ProductionTreeTable.amounts(price.getCosts())
+                    + "   |   " + StructureDefinition.minerPowerKw(side) + " kW");
+                if (!affordable) ImGui.textColored(255, 145, 90, 255, "Insufficient core stock");
+
+                int col = !free || !affordable ? 0xff5050ff : deposits == 0 ? 0xff42bdff : 0xff99ee60;
                 ImGui.getBackgroundDrawList().addRect(minX, minY, maxX, maxY, col, 0.0f, 0, 3.0f);
 
 
-                if (confirm && free) {
+                if (confirm && free && affordable) {
                     ++step;
                 }
 

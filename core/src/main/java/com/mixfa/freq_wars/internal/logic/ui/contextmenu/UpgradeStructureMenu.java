@@ -9,6 +9,7 @@ import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import com.mixfa.freq_wars.internal.logic.ui.UiUtils;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImBoolean;
 
 import java.util.List;
 
@@ -20,6 +21,7 @@ public class UpgradeStructureMenu implements RenderableMenu {
     private final int x;
     private final int y;
     private final Game game;
+    private final ImBoolean windowOpen = new ImBoolean(true);
 
     public UpgradeStructureMenu(Game game, int x, int y) {
         this.game = game;
@@ -59,7 +61,8 @@ public class UpgradeStructureMenu implements RenderableMenu {
         if (selectedIndex == -1) return true;
 
         UiUtils.setNextWindowPosCenter();
-        ImGui.begin("Select upgrade", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse);
+        windowOpen.set(true);
+        ImGui.begin("Select upgrade", windowOpen, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse);
 
         for (int i = 0; i < options.size(); i++) {
             var option = options.get(i);
@@ -74,7 +77,7 @@ public class UpgradeStructureMenu implements RenderableMenu {
         boolean cancel = ImGui.button("Cancel");
         ImGui.end();
 
-        if (cancel) return true;
+        if (cancel || !windowOpen.get()) return true;
         if (confirm) {
             game.upgradeStructure(x, y, selected.price());
             return true;

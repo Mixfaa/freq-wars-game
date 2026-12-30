@@ -2,11 +2,17 @@ package com.mixfa.freq_wars.internal.logic.enemy;
 
 import com.badlogic.ashley.core.Engine;
 import com.badlogic.ashley.core.Entity;
+import com.badlogic.ashley.core.Family;
+import com.mixfa.freq_wars.api.core.GameConstants;
+import com.mixfa.freq_wars.api.core.WorkloadProvider;
 import com.mixfa.freq_wars.api.enumeration.EnemyType;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.damage.component.DamageComponent;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
+import com.mixfa.freq_wars.internal.logic.events.GameEvent;
+import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.logic.LogicContextSystem;
 import com.mixfa.freq_wars.internal.logic.moving.MovingSystem;
@@ -19,7 +25,10 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -93,5 +102,129 @@ class EnemySystemTest {
         engine.removeEntity(original);
         engine.update(1f / 60);
         assertEquals(EnemyComponent.State.SEARCHING, ai.state);
+    }
+
+    @Test
+    void wavesTriggerByEmissionThresholdAndEscalateInsteadOfTimer() {
+        var waveEngine = new Engine();
+        var waveEntities = new EntityFactory();
+        var waveMap = new MapSystem();
+        var terrain = new WorldMapTile[20][20];
+        for (var column : terrain) Arrays.fill(column, WorldMapTile.empty());
+        terrain[1][1] = WorldMapTile.enemySpawner();
+        waveMap.getWorldMapComponent().init(terrain, 1);
+
+        var loads = new HashMap<Integer, Float>();
+        WorkloadProvider workload = new WorkloadProvider() {
+            @Override public float loadOf(int structId) { return loads.getOrDefault(structId, 0f); }
+            @Override public void historyOf(int structId, float[] history) { Arrays.fill(history, loadOf(structId)); }
+        };
+        var events = new GameEvents();
+        var triggered = new ArrayList<GameEvent.EmissionWaveTriggered>();
+        events.subscribe(GameEvent.EmissionWaveTriggered.class, triggered::add);
+
+        var context = new LogicContextSystem();
+        var enemySystem = new EnemySystem(waveEntities, waveMap, context, workload, events, 50f, 40f);
+        waveEngine.addSystem(context);
+        waveEngine.addSystem(enemySystem);
+        var enemies = waveEngine.getEntitiesFor(Family.all(EnemyComponent.class).get());
+
+        // Add a Fusion Reactor (base emission 40) running at 100% load: below 50 limit.
+        var reactor1 = waveEntities.createPlayerEntity(0)
+                .add(PositionComponent.tile(10, 10, PositionType.STATIC))
+                .add(new StructureComponent(StructureType.FUSION_REACTOR, null, null))
+                .add(HealthComponent.forStructure());
+        waveEngine.addEntity(reactor1);
+        loads.put(Flags.extractId(reactor1.flags), 1f);
+
+        // Even after 700 simulated seconds (past the old 666s timer), no wave spawns while below limit.
+        for (int i = 0; i < 700 * GameConstants.TICKS_PER_SECOND; i++) waveEngine.update(1f / 60);
+        assertEquals(0, enemies.size());
+        assertEquals(0, enemySystem.waveNumber());
+        assertEquals(50f, enemySystem.emissionLimit());
+        assertEquals(40f, enemySystem.currentEmission(), 0.01f);
+        assertTrue(triggered.isEmpty());
+
+        // Add a Processor (base emission 10) -> total 50 hits limit X=50 -> limit becomes X+a=90.
+        var cpu = waveEntities.createPlayerEntity(0)
+                .add(PositionComponent.tile(11, 10, PositionType.STATIC))
+                .add(new StructureComponent(StructureType.PROCESSOR, null, null))
+                .add(HealthComponent.forStructure());
+        waveEngine.addEntity(cpu);
+        loads.put(Flags.extractId(cpu.flags), 1f);
+
+        for (int i = 0; i < GameConstants.TICKS_PER_SECOND; i++) waveEngine.update(1f / 60);
+        assertEquals(1, enemySystem.waveNumber());
+        assertEquals(90f, enemySystem.emissionLimit());
+        assertEquals(1, triggered.size());
+        assertEquals(new GameEvent.EmissionWaveTriggered(1, 50f, 90f), triggered.getFirst());
+        assertEquals(1, enemies.size()); // first burst spawns immediately
+
+        // Remaining 3 bursts spawn over the next 30 seconds (every 10 seconds).
+        for (int i = 0; i < 30 * GameConstants.TICKS_PER_SECOND; i++) waveEngine.update(1f / 60);
+        assertEquals(EnemySystem.WAVE_BURSTS, enemies.size());
+        assertFalse(enemySystem.waveActive());
+
+        // Fluctuating below 90 does not re-trigger wave 1.
+        loads.put(Flags.extractId(cpu.flags), 0f);
+        for (int i = 0; i < GameConstants.TICKS_PER_SECOND; i++) waveEngine.update(1f / 60);
+        loads.put(Flags.extractId(cpu.flags), 1f);
+        for (int i = 0; i < GameConstants.TICKS_PER_SECOND; i++) waveEngine.update(1f / 60);
+        assertEquals(1, enemySystem.waveNumber());
+        assertEquals(EnemySystem.WAVE_BURSTS, enemies.size());
+
+        // Add another Fusion Reactor (+40 -> total 90) -> hits new limit 90 -> limit becomes 130.
+        var reactor2 = waveEntities.createPlayerEntity(0)
+                .add(PositionComponent.tile(12, 10, PositionType.STATIC))
+                .add(new StructureComponent(StructureType.FUSION_REACTOR, null, null))
+                .add(HealthComponent.forStructure());
+        waveEngine.addEntity(reactor2);
+        loads.put(Flags.extractId(reactor2.flags), 1f);
+
+        for (int i = 0; i < GameConstants.TICKS_PER_SECOND; i++) waveEngine.update(1f / 60);
+        assertEquals(2, enemySystem.waveNumber());
+        assertEquals(130f, enemySystem.emissionLimit());
+        assertEquals(2, triggered.size());
+        assertEquals(new GameEvent.EmissionWaveTriggered(2, 90f, 130f), triggered.get(1));
+        assertEquals(EnemySystem.WAVE_BURSTS + 1, enemies.size());
+
+        // Resetting restores initial threshold and wave counter.
+        enemySystem.initialize(7);
+        assertEquals(50f, enemySystem.emissionLimit());
+        assertEquals(0, enemySystem.waveNumber());
+        assertFalse(enemySystem.waveActive());
+    }
+
+    @Test
+    void crossingMultipleEmissionThresholdsQueuesAllCrossedWaves() {
+        var waveEngine = new Engine();
+        var waveEntities = new EntityFactory();
+        var waveMap = new MapSystem();
+        var terrain = new WorldMapTile[20][20];
+        for (var column : terrain) Arrays.fill(column, WorldMapTile.empty());
+        terrain[1][1] = WorldMapTile.enemySpawner();
+        waveMap.getWorldMapComponent().init(terrain, 1);
+
+        WorkloadProvider fullLoad = new WorkloadProvider() {
+            @Override public float loadOf(int structId) { return 1f; }
+            @Override public void historyOf(int structId, float[] history) { Arrays.fill(history, 1f); }
+        };
+        var context = new LogicContextSystem();
+        var enemySystem = new EnemySystem(waveEntities, waveMap, context, fullLoad, null, 50f, 40f);
+        waveEngine.addSystem(context);
+        waveEngine.addSystem(enemySystem);
+
+        // 4 Fusion Reactors = 160 emission -> crosses 50, 90, 130 -> next limit 170, 3 waves queued.
+        for (int i = 0; i < 4; i++) {
+            waveEngine.addEntity(waveEntities.createPlayerEntity(0)
+                    .add(PositionComponent.tile(10 + i, 10, PositionType.STATIC))
+                    .add(new StructureComponent(StructureType.FUSION_REACTOR, null, null))
+                    .add(HealthComponent.forStructure()));
+        }
+
+        for (int i = 0; i < GameConstants.TICKS_PER_SECOND; i++) waveEngine.update(1f / 60);
+        assertEquals(3, enemySystem.waveNumber());
+        assertEquals(170f, enemySystem.emissionLimit());
+        assertEquals(3 * EnemySystem.WAVE_BURSTS - 1, enemySystem.pendingBursts());
     }
 }

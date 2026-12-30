@@ -7,6 +7,7 @@ import com.mixfa.freq_wars.internal.logic.map.District;
 import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.map.component.OutpostComponent;
+import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
 import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
@@ -50,7 +51,7 @@ public enum StructureDefinition {
             },
             (control, id) -> control.data().add(new NetworkStructData.WorkloadData("Workload", id)),
             new Consumer(12, INDUSTRIAL)),
-    BIG(DRILL, "Big miner", '\uE021', "Mines a 2x2 or 3x3 area."),
+    BIG(DRILL, "Big miner", '\uE021', "Mines a 2x2 (16 kW) or 3x3 (24 kW) area.", StructurePrice.BIG_MINER_2X2),
     SOLAR(Category.ENERGY, "Solar array", StructureType.SOLAR_ARRAY, "processor", '\uE01E',
             "Generates power during daylight.", new Generator(90, true)),
     BATTERY(Category.ENERGY, "Battery bank", StructureType.BATTERY, "database", '\uE01F',
@@ -139,26 +140,32 @@ public enum StructureDefinition {
         void attach(StructureControlImpl control, int id);
     }
 
-    StructureDefinition(StructureDefinition base, String label, char icon, String description) {
-        this(base.category, label, base.structure, base.sprite, icon, description,
+    StructureDefinition(StructureDefinition base, String label, char icon, String description, StructurePrice customPrice) {
+        this(base.category, label, base.structure, base.sprite, icon, description, customPrice,
                 (_, _, _) -> null, (_, _) -> {}, (_, _) -> {}, base.capabilities);
     }
 
     StructureDefinition(Category category, String label, StructureType type, String sprite,
                         char icon, String description, PowerComponent... capabilities) {
-        this(category, label, type, sprite, icon, description,
+        this(category, label, type, sprite, icon, description, null,
                 (_, _, _) -> null, (_, _) -> {}, (_, _) -> {}, capabilities);
     }
 
     StructureDefinition(Category category, String label, StructureType type, String sprite,
                         char icon, String description, Assembler assembler, PowerComponent... capabilities) {
-        this(category, label, type, sprite, icon, description,
+        this(category, label, type, sprite, icon, description, null,
                 (_, _, _) -> null, assembler, (_, _) -> {}, capabilities);
     }
 
     StructureDefinition(Category category, String label, StructureType type, String sprite,
                         char icon, String description, PlacementRule placementRule, Assembler assembler,
                         ControlHook controlHook, PowerComponent... capabilities) {
+        this(category, label, type, sprite, icon, description, null, placementRule, assembler, controlHook, capabilities);
+    }
+
+    StructureDefinition(Category category, String label, StructureType type, String sprite,
+                        char icon, String description, StructurePrice customPrice, PlacementRule placementRule,
+                        Assembler assembler, ControlHook controlHook, PowerComponent... capabilities) {
         this.placementRule = placementRule;
         this.assembler = assembler;
         this.controlHook = controlHook;
@@ -168,17 +175,31 @@ public enum StructureDefinition {
         this.sprite = sprite;
         this.icon = String.valueOf(icon);
         this.capabilities = capabilities;
-        this.price = switch (type) {
+        this.price = customPrice != null ? customPrice : switch (type) {
             case CLOUD_STORAGE -> null;
             case DATABASE -> StructurePrice.STRUCTURE;
             default -> StructurePrice.valueOf(type.name());
         };
         research = Technology.required(type);
-        for (var component : capabilities) {
-            if (component instanceof Generator g) description += " Output " + g.kilowatts() + " kW.";
-            if (component instanceof Consumer c) description += " Uses " + c.kilowatts() + " kW.";
+        if (customPrice == null) {
+            for (var component : capabilities) {
+                if (component instanceof Generator g) description += " Output " + g.kilowatts() + " kW.";
+                if (component instanceof Consumer c) description += " Uses " + c.kilowatts() + " kW.";
+            }
         }
         this.description = description;
+    }
+
+    public static int minerPowerKw(int side) {
+        return switch (side) {
+            case 2 -> 16;
+            case 3 -> 24;
+            default -> 8;
+        };
+    }
+
+    public static StructurePrice bigMinerPrice(int side) {
+        return side == 3 ? StructurePrice.BIG_MINER_3X3 : StructurePrice.BIG_MINER_2X2;
     }
 
     public int ratedGeneration() {
@@ -214,6 +235,12 @@ public enum StructureDefinition {
     }
 
     public void attachCapabilities(Entity entity) {
+        if (this == DRILL) {
+            var pos = PositionComponent.mapper.get(entity);
+            int side = pos == null ? 1 : Math.max(1, Math.round(pos.width / GameConstants.TILE_WIDTH));
+            entity.add(new Consumer(minerPowerKw(side), INDUSTRIAL));
+            return;
+        }
         for (var capability : capabilities) entity.add(capability);
         if (this == BATTERY && entity.getComponent(BatteryComponent.class) == null)
             entity.add(new BatteryComponent());

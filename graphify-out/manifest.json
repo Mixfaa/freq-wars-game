@@ -124,10 +124,10 @@
     "semantic_hash": "db2155a57dabca993d45aebcadbc3841"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/core/Game.java": {
-    "mtime": 1798396575.118,
-    "seen": 1798459699.0374327,
-    "ast_hash": "94d888ed658932ce3c65d42ad6bec020",
-    "semantic_hash": "94d888ed658932ce3c65d42ad6bec020"
+    "mtime": 1798588490.8644645,
+    "seen": 1798588901.1986032,
+    "ast_hash": "b28723a0109507116440a9162749c2f5",
+    "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/core/GameConstants.java": {
     "mtime": 1797791930.554735,
@@ -166,10 +166,10 @@
     "semantic_hash": "2c658cd5092ed33b5e1cac7499c39b32"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/enumeration/MinerLevel.java": {
-    "mtime": 1797791930.5547895,
-    "seen": 1798119937.9592555,
-    "ast_hash": "dffe06d57fc42afce89526d100abf15d",
-    "semantic_hash": "dffe06d57fc42afce89526d100abf15d"
+    "mtime": 1798581952.8845403,
+    "seen": 1798582019.0885916,
+    "ast_hash": "a37b5a5e4d6dfdc0e474cc5667b12ffc",
+    "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/enumeration/NotificationType.java": {
     "mtime": 1797791930.5547895,
@@ -202,10 +202,10 @@
     "semantic_hash": "e82e6d88955d94c7365c26c9c422df02"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/enumeration/StructurePrice.java": {
-    "mtime": 1797871715.1958182,
-    "seen": 1798119937.9593465,
-    "ast_hash": "79e433f5ee0f4a4ec7798c75dea40e72",
-    "semantic_hash": "79e433f5ee0f4a4ec7798c75dea40e72"
+    "mtime": 1798581952.8975406,
+    "seen": 1798582019.0885978,
+    "ast_hash": "0f2d3c83f2d67273a5b97f44761d5cb0",
+    "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/enumeration/StructureType.java": {
     "mtime": 1798315833.224,
@@ -220,9 +220,9 @@
     "semantic_hash": "fa9ec459428ca6257f67879ddc71a98c"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/impls/DefaultImpl.java": {
-    "mtime": 1798478256.427118,
-    "seen": 1798478494.0643787,
-    "ast_hash": "e842ff52219f32055702ceab383dbf18",
+    "mtime": 1798588606.8964758,
+    "seen": 1798588901.1986153,
+    "ast_hash": "ff65c3c22ef7ebe296a741e4de6a1f5f",
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/logic/BiFunctionToConsumer.java": {
@@ -262,9 +262,9 @@
     "semantic_hash": "b80055f49aa213d97b172ea22d70246c"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/logic/Terminators.java": {
-    "mtime": 1798478281.7317019,
-    "seen": 1798478494.0643833,
-    "ast_hash": "acfa8c47d9e1410a169d431ac1fc7ad1",
+    "mtime": 1798491354.8990765,
+    "seen": 1798491483.0833306,
+    "ast_hash": "74ab2e734ffe707c259537967d644bba",
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/model/Consumable.java": {
@@ -292,16 +292,16 @@
     "semantic_hash": "5e1b6b2af12baf7c4cfa337b7cc35054"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/network/PacketHandler.java": {
-    "mtime": 1797791930.5550115,
-    "seen": 1798119937.9596467,
-    "ast_hash": "87ebe85e0fb206b5a5ff9a63ea2950ea",
-    "semantic_hash": "87ebe85e0fb206b5a5ff9a63ea2950ea"
+    "mtime": 1798493419.2946854,
+    "seen": 1798493621.4963562,
+    "ast_hash": "6f184e42b0d39d8695beaf52c4f171bd",
+    "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/network/PacketHandlerWrapper.java": {
-    "mtime": 1797791930.5550115,
-    "seen": 1798119937.9596615,
-    "ast_hash": "ed9f016d7c7bd635b40286dc90cfe9fb",
-    "semantic_hash": "ed9f016d7c7bd635b40286dc90cfe9fb"
+    "mtime": 1798493419.3126857,
+    "seen": 1798493621.4963572,
+    "ast_hash": "81051f008ee2b63f94997dd0e9abaec1",
+    "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/network/PacketReceivedResult.java": {
     "mtime": 1797791930.5550115,
@@ -310,10 +310,10 @@
     "semantic_hash": "d91d2887b2bd22a5dc29a635d878b5e1"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/network/StructureControl.java": {
-    "mtime": 1798141362.067,
-    "seen": 1798251040.4925468,
-    "ast_hash": "5be4718c8ba0c6161d53100ad6e951da",
-    "semantic_hash": "5be4718c8ba0c6161d53100ad6e951da"
+    "mtime": 1798526408.1258545,
+    "seen": 1798526435.116004,
+    "ast_hash": "4d8804d83170de1e684155156c8d1d27",
+    "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/nsdata/ConnectionsDependent.java": {
     "mtime": 1797791930.5550115,
@@ -328,10 +328,10 @@
     "semantic_hash": "e6541182bd2538a6198eefb72a8972aa"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/nsdata/NetworkStructData.java": {
-    "mtime": 1798405738.591,
-    "seen": 1798459699.0386324,
-    "ast_hash": "efc3f913527de5b7f5a9c2c6f69ffe94",
-    "semantic_hash": "efc3f913527de5b7f5a9c2c6f69ffe94"
+    "mtime": 1798588684.4781518,
+    "seen": 1798588901.1986423,
+    "ast_hash": "c42fc39d7a901e013ac741886e18acd2",
+    "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/nsdata/PortObjectMap.java": {
     "mtime": 1797791930.5550618,
@@ -428,10 +428,10 @@
     "semantic_hash": "317a9d0b3af848239fdbc23310866a3b"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/EntryPoint.java": {
-    "mtime": 1798317511.4264588,
-    "seen": 1798459699.039009,
-    "ast_hash": "404dfd1984a7cdb946810d2b40f494e3",
-    "semantic_hash": "404dfd1984a7cdb946810d2b40f494e3"
+    "mtime": 1798582798.5377831,
+    "seen": 1798582908.2586474,
+    "ast_hash": "cdf1dd459d8bb7becf95e4b15c0b950c",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/GameEngineWrapper.java": {
     "mtime": 1798399897.45,
@@ -476,10 +476,10 @@
     "semantic_hash": "73b1945e8f9fe1ba5217453755f56503"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/control/CameraControl.java": {
-    "mtime": 1798461536.8298876,
-    "seen": 1798465895.8954923,
-    "ast_hash": "00f6cb88d5bdd7cb8078aee50465b19e",
-    "semantic_hash": "00f6cb88d5bdd7cb8078aee50465b19e"
+    "mtime": 1798484656.7627523,
+    "seen": 1798484808.680923,
+    "ast_hash": "793d1ef433fa8e51b0e2d2999862d5cc",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/controlunit/ControlUnitComponent.java": {
     "mtime": 1797871461.4157927,
@@ -518,34 +518,34 @@
     "semantic_hash": "7e21b101add33510bbb46400ae8f219e"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/QolSystem.java": {
-    "mtime": 1797812544.3494954,
-    "seen": 1798119937.9601748,
-    "ast_hash": "566d85c6b51b11fc491f7a629b654bb4",
-    "semantic_hash": "566d85c6b51b11fc491f7a629b654bb4"
+    "mtime": 1798526408.1668549,
+    "seen": 1798526435.116029,
+    "ast_hash": "47fd342938038a6d1370acb47f6d5e64",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/Simulation.java": {
-    "mtime": 1798399897.44,
-    "seen": 1798459699.0394742,
-    "ast_hash": "c1fc80469f76834a2572490c65164efb",
-    "semantic_hash": "c1fc80469f76834a2572490c65164efb"
+    "mtime": 1798483743.270264,
+    "seen": 1798483905.1383805,
+    "ast_hash": "2b72d356738d5cc482732d75d052460b",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/StructureDefinition.java": {
-    "mtime": 1798460583.0503232,
-    "seen": 1798465895.895661,
-    "ast_hash": "69d828b1416c8bab29e111b978adee89",
-    "semantic_hash": "69d828b1416c8bab29e111b978adee89"
+    "mtime": 1798581952.9295409,
+    "seen": 1798582019.088658,
+    "ast_hash": "4d7d788bbd9d12f02dfd8e71a07e6a4e",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/StructureFactory.java": {
-    "mtime": 1798460583.0533233,
-    "seen": 1798465895.8956618,
-    "ast_hash": "a0aea21cf5130c4e5e16e08cfe44053d",
-    "semantic_hash": "a0aea21cf5130c4e5e16e08cfe44053d"
+    "mtime": 1798581952.943541,
+    "seen": 1798582019.088659,
+    "ast_hash": "a180c7d65ee321341944512f6becb2e8",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/StructureImplOptions.java": {
-    "mtime": 1798229057.1329403,
-    "seen": 1798251040.4934487,
-    "ast_hash": "7c69989d6f6a7e401ec5a8583dec0dd8",
-    "semantic_hash": "7c69989d6f6a7e401ec5a8583dec0dd8"
+    "mtime": 1798528107.472877,
+    "seen": 1798528157.4329903,
+    "ast_hash": "e9c444320620c8431bd49f541a1a06e5",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/TokenTable.java": {
     "mtime": 1798133329.803,
@@ -572,10 +572,10 @@
     "semantic_hash": "453fa6296207c7fed65fa565551779da"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/impl/GameImpl.java": {
-    "mtime": 1798399897.564,
-    "seen": 1798459699.039691,
-    "ast_hash": "463469495c0c41d9fdb7d875720fcfab",
-    "semantic_hash": "463469495c0c41d9fdb7d875720fcfab"
+    "mtime": 1798588490.8684647,
+    "seen": 1798588901.198671,
+    "ast_hash": "5c40848f7c6e1bc0a529422e1b40bc2f",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/core/impl/PortsImpl.java": {
     "mtime": 1798478256.421118,
@@ -644,10 +644,10 @@
     "semantic_hash": "6a67912e7ec02f77ef9409971902471e"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/enemy/EnemySystem.java": {
-    "mtime": 1798461536.8238873,
-    "seen": 1798465895.8959477,
-    "ast_hash": "dbda715f7402e357a2c404718ed9fc6e",
-    "semantic_hash": "dbda715f7402e357a2c404718ed9fc6e"
+    "mtime": 1798484291.536,
+    "seen": 1798484808.6809423,
+    "ast_hash": "19d932dc9d441129d3a49dea639d0744",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/enemy/PrototypingEnemyFactory.java": {
     "mtime": 1797967713.6503186,
@@ -662,10 +662,10 @@
     "semantic_hash": "c82ac10cd7e5504833a839b521b6bbc8"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/events/GameEvent.java": {
-    "mtime": 1798409493.3583317,
-    "seen": 1798459699.0401094,
-    "ast_hash": "f867540f078cb2a3141c1903255b1d5b",
-    "semantic_hash": "f867540f078cb2a3141c1903255b1d5b"
+    "mtime": 1798491274.8262057,
+    "seen": 1798491483.0833828,
+    "ast_hash": "80cc12e076543b02a8a265c7b60391de",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/events/GameEvents.java": {
     "mtime": 1797967762.0022607,
@@ -674,16 +674,16 @@
     "semantic_hash": "04adc97eaceb247e724482468c7b671e"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/events/LogComponent.java": {
-    "mtime": 1797984085.1682563,
-    "seen": 1798119937.9606566,
-    "ast_hash": "6a116dece013ecc6644036d02614d6d1",
-    "semantic_hash": "6a116dece013ecc6644036d02614d6d1"
+    "mtime": 1798487726.8697507,
+    "seen": 1798487733.2339098,
+    "ast_hash": "b6b1ece94a6c98bdfcb9141b82eefc8c",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/events/NotificationSink.java": {
-    "mtime": 1797967762.0025864,
-    "seen": 1798119937.9606726,
-    "ast_hash": "ca5abe0a0de7fb8f6b1372d8eb92fe71",
-    "semantic_hash": "ca5abe0a0de7fb8f6b1372d8eb92fe71"
+    "mtime": 1798491331.7578247,
+    "seen": 1798491483.0833848,
+    "ast_hash": "0b9aef81cee1e379388eb86b5f43a970",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/group/NameGenerator.java": {
     "mtime": 1797870459.4232817,
@@ -722,10 +722,10 @@
     "semantic_hash": "4b27f785478b9b4b4d132c40a7393c73"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/industry/PowerComponent.java": {
-    "mtime": 1797967647.967315,
-    "seen": 1798119937.9607873,
-    "ast_hash": "260b52aa03f86e0d6de15dcec6cb036d",
-    "semantic_hash": "260b52aa03f86e0d6de15dcec6cb036d"
+    "mtime": 1798487532.803,
+    "seen": 1798487733.2339158,
+    "ast_hash": "a9c55dccbc02973351e2ccec75fedbab",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/industry/PowerSystem.java": {
     "mtime": 1798478308.047655,
@@ -776,10 +776,10 @@
     "semantic_hash": "acc375390f29b8d23d528ff224375024"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/mining/component/MinerComponent.java": {
-    "mtime": 1798399897.541,
-    "seen": 1798459699.0407758,
-    "ast_hash": "aa174c033bf569609870f77a4f46390d",
-    "semantic_hash": "aa174c033bf569609870f77a4f46390d"
+    "mtime": 1798581952.9155407,
+    "seen": 1798582019.0886898,
+    "ast_hash": "7f56df04462c93e98d019751f88118c5",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/moving/MovingSystem.java": {
     "mtime": 1798399897.461,
@@ -944,10 +944,10 @@
     "semantic_hash": "09e8ee20ff5afb5afcbffe4c94a6a85f"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/resource/component/ResourceProcessorComponent.java": {
-    "mtime": 1797871461.420596,
-    "seen": 1798119937.961434,
-    "ast_hash": "28d7779d9bfe140436eafa9f6e084ff8",
-    "semantic_hash": "28d7779d9bfe140436eafa9f6e084ff8"
+    "mtime": 1798526408.1538548,
+    "seen": 1798526435.116083,
+    "ast_hash": "720f65fe7ec78402fa0b9878c6fc6577",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/serialization/SaveFiles.java": {
     "mtime": 1797793250.225213,
@@ -962,9 +962,9 @@
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/serialization/SerializationSystem.java": {
-    "mtime": 1798478308.0861175,
-    "seen": 1798478494.0644755,
-    "ast_hash": "a57b1e89d6275ecf4988d53ef92ad9a7",
+    "mtime": 1798491274.8992066,
+    "seen": 1798491483.0834224,
+    "ast_hash": "e91a5fd222bcd4c72a56c6cc539cf560",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/serialization/serializer/EntitySerializer.java": {
@@ -974,10 +974,10 @@
     "semantic_hash": "fc39f20e1df5d307118d3e3e2b354402"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/serialization/serializer/JShellNameClassResolver.java": {
-    "mtime": 1797812355.5624282,
-    "seen": 1798119937.9615314,
-    "ast_hash": "6763cb624e775730df25a1883b2a7d6a",
-    "semantic_hash": "6763cb624e775730df25a1883b2a7d6a"
+    "mtime": 1798588606.9034758,
+    "seen": 1798588901.1987216,
+    "ast_hash": "f4653d03790b5320d66c3f1b794dd5ed",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/serialization/serializer/ResourceConsumerCompSerializer.java": {
     "mtime": 1798399897.491,
@@ -992,9 +992,9 @@
     "semantic_hash": "858021ed1afba9ee73087c9e682cc138"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/serialization/serializer/StructureControlSerializer.java": {
-    "mtime": 1798478308.0691173,
-    "seen": 1798478494.0644789,
-    "ast_hash": "28ed5c73d8e47a7707646cf84689ecca",
+    "mtime": 1798488415.8511984,
+    "seen": 1798488531.3201175,
+    "ast_hash": "2dd3480a3b01576e977083f60cef6107",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/serialization/serializer/TextureSerializer.java": {
@@ -1034,10 +1034,10 @@
     "semantic_hash": "538f209f4820e1c219f06781420c3da7"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/structure/component/StructureComponent.java": {
-    "mtime": 1798399897.54,
-    "seen": 1798459699.0419567,
-    "ast_hash": "f78bb0d999b6afa9991f0909681f75cc",
-    "semantic_hash": "f78bb0d999b6afa9991f0909681f75cc"
+    "mtime": 1798588399.8646715,
+    "seen": 1798588901.1987305,
+    "ast_hash": "59e880173066ef05e40c92d03a8734bd",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/Construction.java": {
     "mtime": 1797976645.0928812,
@@ -1046,40 +1046,40 @@
     "semantic_hash": "f91e7dd468e18d178f45a506ade0b0a1"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/CopypasteBuffer.java": {
-    "mtime": 1797967857.2253766,
-    "seen": 1798119937.9618402,
-    "ast_hash": "3f5b7db47ae81d630de67fe07c2e4e4c",
-    "semantic_hash": "3f5b7db47ae81d630de67fe07c2e4e4c"
+    "mtime": 1798580623.0743577,
+    "seen": 1798580624.6069183,
+    "ast_hash": "8de4528aa4fbdd3cb2934b84415377bb",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/CyberTheme.java": {
-    "mtime": 1798328541.2771327,
-    "seen": 1798459699.0420332,
-    "ast_hash": "af1ae446c6af7be3d58142be0849ba31",
-    "semantic_hash": "af1ae446c6af7be3d58142be0849ba31"
+    "mtime": 1798582751.434176,
+    "seen": 1798582908.2587287,
+    "ast_hash": "dcff2e5889b18f3b165f1d198b66d1f1",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/ErrorDisplay.java": {
-    "mtime": 1798461793.0481431,
-    "seen": 1798465895.8971741,
-    "ast_hash": "369d236c874ccffdd973d7f88d76cf83",
-    "semantic_hash": "369d236c874ccffdd973d7f88d76cf83"
+    "mtime": 1798580242.7846575,
+    "seen": 1798580425.537797,
+    "ast_hash": "7fa39bcb9a6dceaac4d727550019d564",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/NetworkDataEditMenuRenderer.java": {
-    "mtime": 1798478349.2267628,
-    "seen": 1798478494.0644915,
-    "ast_hash": "7e7ad39f6fd9bb8495ac6043c9673f9f",
+    "mtime": 1798588855.27728,
+    "seen": 1798588901.1987371,
+    "ast_hash": "eb74aff96b6a61fa419cb7af86126175",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/NetworkEditManipulationMenu.java": {
-    "mtime": 1798460704.663325,
-    "seen": 1798465895.8971908,
-    "ast_hash": "e807d11734348005b5d090f8b90c7b3e",
-    "semantic_hash": "e807d11734348005b5d090f8b90c7b3e"
+    "mtime": 1798584855.1895628,
+    "seen": 1798584864.9311266,
+    "ast_hash": "c23d82dd4ed972bf86e120553e599ec0",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/NotificationDisplay.java": {
-    "mtime": 1798461793.0591433,
-    "seen": 1798465895.8971918,
-    "ast_hash": "2ccca6f50692f2d9f018474d05e3574e",
-    "semantic_hash": "2ccca6f50692f2d9f018474d05e3574e"
+    "mtime": 1798491331.8378255,
+    "seen": 1798491483.0834398,
+    "ast_hash": "3c9ed38296333dcf1c50fa0f863a3b4d",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/OpeningGuide.java": {
     "mtime": 1798460745.0479858,
@@ -1088,9 +1088,9 @@
     "semantic_hash": "ea70890c2f8a875b5d9041be5a760fb9"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/ProductionPanel.java": {
-    "mtime": 1798478349.246763,
-    "seen": 1798478494.0644948,
-    "ast_hash": "28500a0d39981b6b384d7df20b1078ff",
+    "mtime": 1798580242.7366571,
+    "seen": 1798580425.537802,
+    "ast_hash": "12d9c8e3051227e676e375afb6deba4c",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/ResourceIcons.java": {
@@ -1100,10 +1100,10 @@
     "semantic_hash": "e8b21c3e21a89fb1600de194e68a28dc"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/StructureIcons.java": {
-    "mtime": 1798399897.483,
-    "seen": 1798459699.0422635,
-    "ast_hash": "42868705dab294d3b76f39816da61dcb",
-    "semantic_hash": "42868705dab294d3b76f39816da61dcb"
+    "mtime": 1798491448.924102,
+    "seen": 1798491483.083446,
+    "ast_hash": "910ce8a5b6bc6ffd3d1c0521875b0280",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/SystemsContainer.java": {
     "mtime": 1798399897.445,
@@ -1124,52 +1124,52 @@
     "semantic_hash": "04fffec6c3aff52cb2fad0a5db185e5b"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/UIRenderingSystem.java": {
-    "mtime": 1798479150.308279,
-    "seen": 1798479158.381011,
-    "ast_hash": "10fa304a4cb94e7eeb458cc459ab95e8",
+    "mtime": 1798491354.6320734,
+    "seen": 1798491483.0834486,
+    "ast_hash": "ce0b067da0722a920970980781400d28",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/UiUtils.java": {
-    "mtime": 1798317574.092797,
-    "seen": 1798459699.0423715,
-    "ast_hash": "fc1091ed8879ce280e3c4c23a813edb9",
-    "semantic_hash": "fc1091ed8879ce280e3c4c23a813edb9"
+    "mtime": 1798584855.1685624,
+    "seen": 1798584864.9311385,
+    "ast_hash": "cef248048499421770aa383000662adc",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/BigMinerDeployMenu.java": {
-    "mtime": 1798399897.467,
-    "seen": 1798459699.042387,
-    "ast_hash": "7cedf45a21d04553d7c5f158380ba70c",
-    "semantic_hash": "7cedf45a21d04553d7c5f158380ba70c"
+    "mtime": 1798581993.8309243,
+    "seen": 1798582019.0887384,
+    "ast_hash": "c4412d5a0e47ff33f93fb25550709757",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/InstallProcessorModule.java": {
-    "mtime": 1797967857.2430718,
-    "seen": 1798119937.9620898,
-    "ast_hash": "5297cb52d63d4590c3b811c2ec6ac323",
-    "semantic_hash": "5297cb52d63d4590c3b811c2ec6ac323"
+    "mtime": 1798580224.1194758,
+    "seen": 1798580425.5378118,
+    "ast_hash": "eb8ea66f710e4a02cf78be1df8aeac11",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/InventoryMenu.java": {
-    "mtime": 1798461581.2876387,
-    "seen": 1798465895.8973565,
-    "ast_hash": "9fd5cccb4fd8b2af1ed0c7855eb76e07",
-    "semantic_hash": "9fd5cccb4fd8b2af1ed0c7855eb76e07"
+    "mtime": 1798584855.1795626,
+    "seen": 1798584864.9311411,
+    "ast_hash": "95aafff605b3dab650a02415e45ad438",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/NetworkEditMenu.java": {
-    "mtime": 1798478349.2177625,
-    "seen": 1798478494.064505,
-    "ast_hash": "0f1f0de3685ad632f53cf14a32a069d2",
+    "mtime": 1798580242.7586572,
+    "seen": 1798580425.5378132,
+    "ast_hash": "3c435d4409415bd19d9dccb1c26ff083",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/PowerMenu.java": {
-    "mtime": 1798399897.446,
-    "seen": 1798459699.0424678,
-    "ast_hash": "98cbf9c2436493060e7542ec02c45a15",
-    "semantic_hash": "98cbf9c2436493060e7542ec02c45a15"
+    "mtime": 1798580224.111476,
+    "seen": 1798580425.5378137,
+    "ast_hash": "c977fef90e0ec3b437a0853152a02b59",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/ProductionTreeTable.java": {
-    "mtime": 1798460505.886031,
-    "seen": 1798465895.8973744,
-    "ast_hash": "b8511eef2454d97a0e77ef052416997c",
-    "semantic_hash": "b8511eef2454d97a0e77ef052416997c"
+    "mtime": 1798580224.0774755,
+    "seen": 1798580425.5378146,
+    "ast_hash": "b1f26f5f88e9f7aa130588cdece4c70c",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/RenderableMenu.java": {
     "mtime": 1798461536.801887,
@@ -1178,34 +1178,34 @@
     "semantic_hash": "869822f70196f3f17475a1bfd629c86d"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/SaveRecoverMenu.java": {
-    "mtime": 1798461581.2796385,
-    "seen": 1798465895.8973758,
-    "ast_hash": "82cc99d0a1e669fb1de91fef493547f9",
-    "semantic_hash": "82cc99d0a1e669fb1de91fef493547f9"
+    "mtime": 1798580326.6464734,
+    "seen": 1798580425.5378158,
+    "ast_hash": "613a8d0aac86d0116564959836f3693a",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/SetProcessorConversionMenu.java": {
-    "mtime": 1798317573.9697943,
-    "seen": 1798459699.0425603,
-    "ast_hash": "aa641a953581ad065ec4cb384ab97e52",
-    "semantic_hash": "aa641a953581ad065ec4cb384ab97e52"
+    "mtime": 1798580224.0684755,
+    "seen": 1798580425.5378163,
+    "ast_hash": "0dee6c31f14076b4dc4edb2bc163ffc9",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/StructureCreateMenu.java": {
-    "mtime": 1798317573.9837947,
-    "seen": 1798459699.0425787,
-    "ast_hash": "e37f0ce94f67451520020f4d203ff18f",
-    "semantic_hash": "e37f0ce94f67451520020f4d203ff18f"
+    "mtime": 1798491354.8200755,
+    "seen": 1798491483.0834565,
+    "ast_hash": "8ea4f159eab03995ea320dc105286228",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/TechnologyMenu.java": {
-    "mtime": 1798461581.2676382,
-    "seen": 1798465895.897409,
-    "ast_hash": "fbb27634db8a4de3a7b5998cef4ef26d",
-    "semantic_hash": "fbb27634db8a4de3a7b5998cef4ef26d"
+    "mtime": 1798580224.0924757,
+    "seen": 1798580425.537818,
+    "ast_hash": "841bed6d971e20a430429a4681ceee46",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/UpgradeStructureMenu.java": {
-    "mtime": 1798461775.4608707,
-    "seen": 1798465895.8974097,
-    "ast_hash": "89c03a5c736f7f73047dfc34c00e3c3b",
-    "semantic_hash": "89c03a5c736f7f73047dfc34c00e3c3b"
+    "mtime": 1798580224.132476,
+    "seen": 1798580425.5378184,
+    "ast_hash": "133478f9421b7f239d97b4d2045229a7",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/upgrade/StructureUpdateSystem.java": {
     "mtime": 1798461775.4548707,
@@ -1220,10 +1220,10 @@
     "semantic_hash": "9719a36fa19635d8787e0b73582a2821"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/visibility/NetworkEmission.java": {
-    "mtime": 1797873047.61,
-    "seen": 1798119937.9623003,
-    "ast_hash": "c2b1823afa436b45edd3510a00c100b6",
-    "semantic_hash": "c2b1823afa436b45edd3510a00c100b6"
+    "mtime": 1798483743.2442636,
+    "seen": 1798483905.138505,
+    "ast_hash": "5e49e819135484caaba8d5cd1cad33c4",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/weapon/Weapon.java": {
     "mtime": 1798046800.1960425,
@@ -1256,16 +1256,16 @@
     "semantic_hash": "12efa3f56b9d77abb70b7b84a47423bf"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/wire/model/NetworkModel.java": {
-    "mtime": 1798478281.741702,
-    "seen": 1798478494.0645194,
-    "ast_hash": "30d9587e4257ae0cdf63ae1d01f111d3",
+    "mtime": 1798588490.8584645,
+    "seen": 1798588901.1987684,
+    "ast_hash": "840a01e689fd2d7b45a230c6b8c32dbc",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/wire/model/TransferRequest.java": {
-    "mtime": 1798399897.544,
-    "seen": 1798459699.0431485,
-    "ast_hash": "a97081dc51c8b717010ef9aa2f7bdcc1",
-    "semantic_hash": "a97081dc51c8b717010ef9aa2f7bdcc1"
+    "mtime": 1798493611.7637277,
+    "seen": 1798493621.4964864,
+    "ast_hash": "85c1554fb4c8067cc3aa1b2b8de3c40b",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/ui/GameScreen.java": {
     "mtime": 1797791930.5578706,
@@ -1274,22 +1274,22 @@
     "semantic_hash": "a10e08320b2727e1471414b8aa7c87d7"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/ui/MainGameScreen.java": {
-    "mtime": 1797811465.9921396,
-    "seen": 1798119937.9624605,
-    "ast_hash": "7030568800a1555a2958007082a16e6c",
-    "semantic_hash": "7030568800a1555a2958007082a16e6c"
+    "mtime": 1798583040.7735376,
+    "seen": 1798583050.0933216,
+    "ast_hash": "48da9a30cf5c214952756bec2319abb8",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/ui/PauseGameScreen.java": {
-    "mtime": 1798461775.475871,
-    "seen": 1798465895.8976498,
-    "ast_hash": "b42d1c3914e1a0fa28cef6dc4c01afa3",
-    "semantic_hash": "b42d1c3914e1a0fa28cef6dc4c01afa3"
+    "mtime": 1798583040.7795377,
+    "seen": 1798583050.0933225,
+    "ast_hash": "0efa27a557f35663d7647370e6d72714",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/ui/PlayGameScreen.java": {
-    "mtime": 1798317511.4614596,
-    "seen": 1798459699.0432525,
-    "ast_hash": "9a80dd27a8f6cc0701a48ae96e8f2038",
-    "semantic_hash": "9a80dd27a8f6cc0701a48ae96e8f2038"
+    "mtime": 1798582798.5797837,
+    "seen": 1798582908.2587671,
+    "ast_hash": "cc95b002884f251542ddbe70175b0807",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/utils/FastNoiseLite.java": {
     "mtime": 1797791930.557894,
@@ -1389,10 +1389,10 @@
     "semantic_hash": "f3ff0c00a2e8c9d490a6f1b2d8baf6a4"
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/enemy/EnemySystemTest.java": {
-    "mtime": 1798399897.547,
-    "seen": 1798459699.0437214,
-    "ast_hash": "7bb6d5aa58cff81d08a91eba5b1d438c",
-    "semantic_hash": "7bb6d5aa58cff81d08a91eba5b1d438c"
+    "mtime": 1798484063.3041735,
+    "seen": 1798484085.4510152,
+    "ast_hash": "1ce7d53065c08edf265f675c468b1e21",
+    "semantic_hash": ""
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/enemy/NavigationBenchmark.java": {
     "mtime": 1798399897.468,
@@ -1449,10 +1449,10 @@
     "semantic_hash": "8a102c0bbdcc375bbe4d79b0a9236372"
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/serialization/DefaultImplTest.java": {
-    "mtime": 1798460464.8843434,
-    "seen": 1798465895.8980627,
-    "ast_hash": "11dc77cc778d9bb503ad54261b9b4b9c",
-    "semantic_hash": "11dc77cc778d9bb503ad54261b9b4b9c"
+    "mtime": 1798493620.0868156,
+    "seen": 1798493621.4965086,
+    "ast_hash": "656be7e15c7879f9c14be33f7c452b49",
+    "semantic_hash": ""
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/serialization/NetworkLinkTest.java": {
     "mtime": 1798478368.9240615,
@@ -1467,10 +1467,10 @@
     "semantic_hash": "751777da6015fb8d180fae2d4a2bf30f"
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/serialization/SerializationSystemTest.java": {
-    "mtime": 1798399897.492,
-    "seen": 1798459699.0440388,
-    "ast_hash": "4f9d6581ea984f97927cc3c53dd154ae",
-    "semantic_hash": "4f9d6581ea984f97927cc3c53dd154ae"
+    "mtime": 1798491387.4594305,
+    "seen": 1798491483.0834923,
+    "ast_hash": "718e0e1b999c120c91c449fe18b3fa0c",
+    "semantic_hash": ""
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/spatial/SpatialBenchmark.java": {
     "mtime": 1797985109.434121,
@@ -1485,10 +1485,10 @@
     "semantic_hash": "7965853bcec4871f5b5f4e7b1c6591c1"
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/ui/ConfigureButtonTest.java": {
-    "mtime": 1797984085.1704023,
-    "seen": 1798119937.963032,
-    "ast_hash": "3c7b15c57e18d7f339ada678a1e8e727",
-    "semantic_hash": "3c7b15c57e18d7f339ada678a1e8e727"
+    "mtime": 1798487767.2301877,
+    "seen": 1798487776.6534116,
+    "ast_hash": "20cdf807e2e5948adb650ddf9aecff9c",
+    "semantic_hash": ""
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/ui/ConstructionTest.java": {
     "mtime": 1798134739.1536102,
@@ -1497,10 +1497,10 @@
     "semantic_hash": "8bb2a5256a0ff7d6ee9289f50d72916b"
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/ui/ContextMenuTest.java": {
-    "mtime": 1797871975.1300755,
-    "seen": 1798119937.9630632,
-    "ast_hash": "8424c52446c4d09022326c754e8ad828",
-    "semantic_hash": "8424c52446c4d09022326c754e8ad828"
+    "mtime": 1798484717.4984705,
+    "seen": 1798484808.681058,
+    "ast_hash": "68f79e04183ac03ec4770619c697155e",
+    "semantic_hash": ""
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/ui/ProductionPanelTest.java": {
     "mtime": 1798399897.499,
@@ -1527,10 +1527,10 @@
     "semantic_hash": "a43be8432bac3ffd05b3769aa42fe996"
   },
   "lwjgl3/build.gradle": {
-    "mtime": 1798236946.653407,
-    "seen": 1798251040.498363,
-    "ast_hash": "625d18572cc106bd199e8ab3889c5e9d",
-    "semantic_hash": "625d18572cc106bd199e8ab3889c5e9d"
+    "mtime": 1798488266.873,
+    "seen": 1798488531.3201919,
+    "ast_hash": "a1f6641150429f3110d6632ae8ea4a4a",
+    "semantic_hash": ""
   },
   "lwjgl3/nativeimage.gradle": {
     "mtime": 1797791930.558527,
@@ -1891,21 +1891,21 @@
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/network/NetworkRouter.java": {
-    "mtime": 1798141362.072,
-    "seen": 1798251040.4924052,
-    "ast_hash": "6f246b3a1cba4828c082df0151f8ca32",
-    "semantic_hash": "6f246b3a1cba4828c082df0151f8ca32"
+    "mtime": 1798588684.4421515,
+    "seen": 1798588901.1986349,
+    "ast_hash": "efd378a815cc1fb02fd57140f8665bc7",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/wire/NetworkRouterImpl.java": {
-    "mtime": 1798478308.0331166,
-    "seen": 1798478494.0645173,
-    "ast_hash": "be7510f23474bd28921e5482b2df34a4",
+    "mtime": 1798588684.4511516,
+    "seen": 1798588901.1987655,
+    "ast_hash": "5e8440f04c65cf112eb8f3ef3cec35c1",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/utils/NetworkNodeGraph.java": {
-    "mtime": 1798478281.7487023,
-    "seen": 1798478494.0645242,
-    "ast_hash": "9519d16de869dcbc6ca4453b1246b7c9",
+    "mtime": 1798588490.8494644,
+    "seen": 1798588901.1987755,
+    "ast_hash": "19c8e706b6df9f96eb5df77df7927474",
     "semantic_hash": ""
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/network/NetworkGraphTest.java": {
@@ -1927,21 +1927,21 @@
     "semantic_hash": "4b4e5082f3a997f060bf23f9f1681d17"
   },
   "api/src/main/java/com/mixfa/freq_wars/api/model/PacketRoutingPredicate.java": {
-    "mtime": 1798315022.726,
-    "seen": 1798459699.0381765,
-    "ast_hash": "d37e4908a2345418ad80b5107b35d24e",
-    "semantic_hash": "d37e4908a2345418ad80b5107b35d24e"
+    "mtime": 1798588865.3258812,
+    "seen": 1798588901.1986272,
+    "ast_hash": "9948d23faa5bdb2fccf8024e1453c7a0",
+    "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/network/RoutingTargetSelector.java": {
-    "mtime": 1798315636.275,
-    "seen": 1798459699.0385451,
-    "ast_hash": "f6f10f475af244201cd86ae227491858",
-    "semantic_hash": "f6f10f475af244201cd86ae227491858"
+    "mtime": 1798588855.238779,
+    "seen": 1798588901.1986399,
+    "ast_hash": "9f08348cb28f9940ddce1ec68f56b29f",
+    "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/nsdata/RoutingSettings.java": {
-    "mtime": 1798467017.092,
-    "seen": 1798478494.0643983,
-    "ast_hash": "4997cb7a6424dccf8ff8f0b6e0f19675",
+    "mtime": 1798588684.4851518,
+    "seen": 1798588901.1986442,
+    "ast_hash": "a4f72e3e4b6f706fb9f5bf40756f7649",
     "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/enumeration/RoutingType.java": {
@@ -1951,10 +1951,10 @@
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/ScriptEditor.java": {
-    "mtime": 1798460774.3944657,
-    "seen": 1798465895.8972251,
-    "ast_hash": "190a7850a392ef03c633920b07f95c34",
-    "semantic_hash": "190a7850a392ef03c633920b07f95c34"
+    "mtime": 1798528107.4878774,
+    "seen": 1798528157.4330623,
+    "ast_hash": "30f295f63d2175de38513db4833e0f30",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/ScriptLibrary.java": {
     "mtime": 1798460745.051986,
@@ -2125,22 +2125,22 @@
     "semantic_hash": "42c59890aecf04bf28a5d160c0023584"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/structure/StructureControlImpl.java": {
-    "mtime": 1798478281.735702,
-    "seen": 1798478494.0644841,
-    "ast_hash": "896d94c543767c1b9869aa46d5be45fb",
+    "mtime": 1798526408.1358547,
+    "seen": 1798526435.1160934,
+    "ast_hash": "68f11d7264a5526879cec563f7dcee00",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/structure/StructureSettings.java": {
-    "mtime": 1798460704.6483247,
-    "seen": 1798465895.8970919,
-    "ast_hash": "0df61434278cedc26ca4790a1488c478",
-    "semantic_hash": "0df61434278cedc26ca4790a1488c478"
+    "mtime": 1798496999.4028327,
+    "seen": 1798497296.6961215,
+    "ast_hash": "d0b85432a276e7617dab8162d7163333",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/structure/StructureSystem.java": {
-    "mtime": 1798399897.496,
-    "seen": 1798459699.041941,
-    "ast_hash": "50a1669df430bf5df071e022d68083b0",
-    "semantic_hash": "50a1669df430bf5df071e022d68083b0"
+    "mtime": 1798584817.6051233,
+    "seen": 1798584864.9311185,
+    "ast_hash": "03e1284bf32e4209019e287a4b458c74",
+    "semantic_hash": ""
   },
   "package.json": {
     "mtime": 1798394052.4111753,
@@ -2149,22 +2149,22 @@
     "semantic_hash": "8a80554c91d9fca8acb82f023de02f11"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/AscensionWindow.java": {
-    "mtime": 1798460583.0713236,
-    "seen": 1798465895.8971248,
-    "ast_hash": "b891bcaaade8981ec490950ee4bc7472",
-    "semantic_hash": "b891bcaaade8981ec490950ee4bc7472"
+    "mtime": 1798580242.747657,
+    "seen": 1798580425.5377927,
+    "ast_hash": "6fed3382aceeedd32704313815814d5d",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/BuildBar.java": {
-    "mtime": 1798466123.0857742,
-    "seen": 1798466137.7669296,
-    "ast_hash": "af2ed18dc7aa456d58187b07b2705af9",
+    "mtime": 1798484656.7747524,
+    "seen": 1798484808.6809957,
+    "ast_hash": "eac493ddc7ec69cf29cd53e4722a3316",
     "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/CommandPaletteMenu.java": {
-    "mtime": 1798461793.042143,
-    "seen": 1798465895.8971262,
-    "ast_hash": "7a6e07d208cd80a3e7170b2359e5dfc1",
-    "semantic_hash": "7a6e07d208cd80a3e7170b2359e5dfc1"
+    "mtime": 1798491354.7820752,
+    "seen": 1798491483.0834348,
+    "ast_hash": "bf7bbdc042d7a31e28f469592eb3e44b",
+    "semantic_hash": ""
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/OptionSubmenus.java": {
     "mtime": 1798460704.655325,
@@ -2173,16 +2173,16 @@
     "semantic_hash": "0e4f6706b167860b55a8be5e8ee015db"
   },
   "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/SelectionInspector.java": {
-    "mtime": 1798478349.2367628,
-    "seen": 1798478494.0644982,
-    "ast_hash": "b3543485139a6131c3fd33dbb7bca667",
+    "mtime": 1798584855.1975627,
+    "seen": 1798584864.9311333,
+    "ast_hash": "eac131b725ab0deadedfceb11778bdf6",
     "semantic_hash": ""
   },
   "core/src/test/java/com/mixfa/freq_wars/internal/logic/ui/ImprovementsTest.java": {
-    "mtime": 1798461831.1237328,
-    "seen": 1798465895.8981729,
-    "ast_hash": "941fb676b1bcf97cf8e797b4e726b5a7",
-    "semantic_hash": "941fb676b1bcf97cf8e797b4e726b5a7"
+    "mtime": 1798491379.4823437,
+    "seen": 1798491483.083496,
+    "ast_hash": "329a536cdac4351674fb66f4c3345711",
+    "semantic_hash": ""
   },
   "api/src/main/java/com/mixfa/freq_wars/api/control/PortDirection.java": {
     "mtime": 1798478256.4031174,
@@ -2194,6 +2194,180 @@
     "mtime": 1798478256.4071176,
     "seen": 1798478494.0643597,
     "ast_hash": "4d40ddd0fe7a54c6b7cbc90d10f29bbb",
+    "semantic_hash": ""
+  },
+  "core/src/test/java/com/mixfa/freq_wars/internal/logic/control/CameraControlTest.java": {
+    "mtime": 1798484717.5084705,
+    "seen": 1798484808.681041,
+    "ast_hash": "e55f4b94ffbfe29dbff6b5f79218cf2f",
+    "semantic_hash": ""
+  },
+  "core/src/test/java/com/mixfa/freq_wars/internal/logic/serialization/PubSubRoutingTest.java": {
+    "mtime": 1798579451.9300368,
+    "seen": 1798579453.4389799,
+    "ast_hash": "f7c682ada6f8c2661f61a20eb5377486",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/network/RoutingTargetScorer.java": {
+    "mtime": 1798526380.3295946,
+    "seen": 1798526435.1160026,
+    "ast_hash": "38b3cfcf842bc034687a48d06e0965a2",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/network/RoutingObserver.java": {
+    "mtime": 1798588855.2487793,
+    "seen": 1798588901.198638,
+    "ast_hash": "50cf3911bc125a98be77c15f9634889e",
+    "semantic_hash": ""
+  },
+  "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/ConversionPicker.java": {
+    "mtime": 1798578136.9091911,
+    "seen": 1798578161.7855122,
+    "ast_hash": "c2a949beeaeb9fbfa0d9e536420c8480",
+    "semantic_hash": ""
+  },
+  "core/src/test/java/com/mixfa/freq_wars/internal/logic/ui/contextmenu/SetProcessorConversionMenuTest.java": {
+    "mtime": 1798578102.3285675,
+    "seen": 1798578161.7855659,
+    "ast_hash": "e6170d0cd8b0855ac9983d6fc267e234",
+    "semantic_hash": ""
+  },
+  "core/src/test/java/com/mixfa/freq_wars/internal/logic/ui/NetworkDataEditMenuRendererTest.java": {
+    "mtime": 1798580423.7314181,
+    "seen": 1798580425.5378578,
+    "ast_hash": "1060ee304bfb67b59f4d5480a1b78a38",
+    "semantic_hash": ""
+  },
+  "core/src/test/java/com/mixfa/freq_wars/internal/logic/mining/BigMinerBalanceTest.java": {
+    "mtime": 1798581973.0307329,
+    "seen": 1798582019.0887718,
+    "ast_hash": "b7eed1e8b7b633342254ce62de4b587f",
+    "semantic_hash": ""
+  },
+  "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/UiTheme.java": {
+    "mtime": 1798582751.4251757,
+    "seen": 1798582908.2587433,
+    "ast_hash": "d8014a6c3b94fd3262e1f4c30e01e205",
+    "semantic_hash": ""
+  },
+  "core/src/main/java/com/mixfa/freq_wars/internal/settings/GameSettings.java": {
+    "mtime": 1798582751.441176,
+    "seen": 1798582908.2587636,
+    "ast_hash": "d3e43bea7191fec9cfe6edacdeddc0d4",
+    "semantic_hash": ""
+  },
+  "core/src/main/java/com/mixfa/freq_wars/internal/ui/GameSettingsMenu.java": {
+    "mtime": 1798582819.270044,
+    "seen": 1798582908.2587647,
+    "ast_hash": "8df07cba19d4f1534c5e8b93ba8bd028",
+    "semantic_hash": ""
+  },
+  "core/src/test/java/com/mixfa/freq_wars/internal/logic/ui/UiThemeTest.java": {
+    "mtime": 1798582819.2850444,
+    "seen": 1798582908.2587988,
+    "ast_hash": "67e079562b258d12756238729931ef83",
+    "semantic_hash": ""
+  },
+  "core/src/test/java/com/mixfa/freq_wars/internal/settings/GameSettingsTest.java": {
+    "mtime": 1798582819.2930446,
+    "seen": 1798582908.258801,
+    "ast_hash": "5fe293afa513ed76b61f5a9cd00247eb",
+    "semantic_hash": ""
+  },
+  "core/src/test/java/com/mixfa/freq_wars/internal/ui/GameSettingsMenuTest.java": {
+    "mtime": 1798582819.3010445,
+    "seen": 1798582908.2588017,
+    "ast_hash": "f35b37110b0323a4b8fa3995c2fc4cda",
+    "semantic_hash": ""
+  },
+  "core/src/test/java/com/mixfa/freq_wars/internal/logic/structure/StructureDeleteResourcesTest.java": {
+    "mtime": 1798584885.2769146,
+    "seen": 1798584897.918497,
+    "ast_hash": "b9bba8c00698b8ed0fc1215ef4f75d25",
+    "semantic_hash": ""
+  },
+  "settings.json": {
+    "mtime": 1798584530.3967617,
+    "seen": 1798584864.93121,
+    "ast_hash": "3bc9c70119182666b51f75dd714f5db7",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/impls/routing/CombatBehaviors.java": {
+    "mtime": 1798588606.8914757,
+    "seen": 1798588901.1986165,
+    "ast_hash": "40a882adcbffebd9491debf440143c14",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/impls/routing/DemandRouters.java": {
+    "mtime": 1798588606.8764756,
+    "seen": 1798588901.198618,
+    "ast_hash": "59511dec1eef68311fb0ea56569b2a2f",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/impls/routing/ResourceRouter.java": {
+    "mtime": 1798588606.8714755,
+    "seen": 1798588901.198619,
+    "ast_hash": "97916ca8a40c780c51b51d45c47f36df",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/impls/routing/SimpleRouters.java": {
+    "mtime": 1798588606.8864756,
+    "seen": 1798588901.1986196,
+    "ast_hash": "605097457e2de5fa1fa42b2db44351ad",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/impls/routing/UseRouter.java": {
+    "mtime": 1798588606.8814757,
+    "seen": 1798588901.19862,
+    "ast_hash": "532c73437fa3c52e526175bdc00984d4",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/network/ChannelRouting.java": {
+    "mtime": 1798588743.6516674,
+    "seen": 1798588901.1986322,
+    "ast_hash": "c6d49f4316c050bfb7d62ef5a1460caa",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/network/DemandCalculator.java": {
+    "mtime": 1798588606.8594754,
+    "seen": 1798588901.198633,
+    "ast_hash": "fe3ff3878914b5713e73a9b8cf6a7fab",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/network/DispatchHistory.java": {
+    "mtime": 1798588684.4231513,
+    "seen": 1798588901.1986334,
+    "ast_hash": "29edd8074b35219f8d2910ce973e3d4b",
+    "semantic_hash": ""
+  },
+  "api/src/main/java/com/mixfa/freq_wars/api/network/FairDemandScorer.java": {
+    "mtime": 1798588684.4351513,
+    "seen": 1798588901.1986341,
+    "ast_hash": "c2bcc591d0ea2bd09499e58918bda547",
+    "semantic_hash": ""
+  },
+  "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/ChannelDataEditor.java": {
+    "mtime": 1798588855.2597795,
+    "seen": 1798588901.1987326,
+    "ast_hash": "0de66c540cf0a30bb5a7e8bc1f0689e1",
+    "semantic_hash": ""
+  },
+  "core/src/main/java/com/mixfa/freq_wars/internal/logic/ui/RoutingSettingsEditor.java": {
+    "mtime": 1798588855.2687795,
+    "seen": 1798588901.198742,
+    "ast_hash": "73bab1a4285c06a7643cb663b9dc9121",
+    "semantic_hash": ""
+  },
+  "core/src/main/java/com/mixfa/freq_wars/internal/logic/wire/model/InFlightTracker.java": {
+    "mtime": 1798588490.8344643,
+    "seen": 1798588901.198768,
+    "ast_hash": "a121d7efa35255a160a92dab2e17717b",
+    "semantic_hash": ""
+  },
+  "core/src/main/java/com/mixfa/freq_wars/internal/logic/wire/model/NetworkTopology.java": {
+    "mtime": 1798588490.8414643,
+    "seen": 1798588901.198769,
+    "ast_hash": "2514fb63f0cd398475549bc950f25e11",
     "semantic_hash": ""
   },
   "package-lock.json": {

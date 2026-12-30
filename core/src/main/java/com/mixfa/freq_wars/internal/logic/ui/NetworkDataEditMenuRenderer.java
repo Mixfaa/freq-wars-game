@@ -1,47 +1,39 @@
 package com.mixfa.freq_wars.internal.logic.ui;
 
 import com.mixfa.freq_wars.api.core.GameCtx;
-import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
-import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.impls.DefaultImpl;
-import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
-import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
-import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.Copyable;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
-import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
 import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorComponent;
+import com.mixfa.freq_wars.internal.logic.structure.StructureControlImpl;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.ProductionTreeTable;
-import com.mixfa.freq_wars.internal.logic.ui.window.SettingsWindow;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import imgui.ImGui;
-import imgui.flag.ImGuiMouseButton;
+import imgui.flag.ImGuiTableColumnFlags;
+import imgui.flag.ImGuiTableFlags;
 import imgui.type.ImDouble;
 import imgui.type.ImFloat;
 import imgui.type.ImInt;
 import imgui.type.ImString;
 
 import java.util.*;
-import java.util.function.BiConsumer;
-import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 public final class NetworkDataEditMenuRenderer {
     private final ImDouble selectedDataNumberField = new ImDouble();
-    private final ImString selectedDataStringField = new ImString();
-    private final ImString newDataNameField = new ImString();
-    private final ImString newDataTagField = new ImString();
+    private final ImString selectedDataStringField = new ImString(256);
+    private final ImString newDataNameField = new ImString(64);
+    private final ImString newDataTagField = new ImString(64);
     private final ImInt newDataType = new ImInt(0);
     private static final NetworkStructData.DataType[] dataTypes = NetworkStructData.DataType.values();
     private static final String[] dataTypeNames = Arrays.stream(dataTypes).map(Enum::name).toArray(String[]::new);
 
     private final List<NetworkStructData> dataToDelete = new ArrayList<>();
-
     private final ImFloat tempFloat = new ImFloat();
+    private final Map<NetworkStructData, ImString> filters = new WeakHashMap<>();
 
     @FunctionalInterface
     public interface DataRenderer<T extends NetworkStructData> {
@@ -49,16 +41,13 @@ public final class NetworkDataEditMenuRenderer {
     }
 
     private final CopypasteBuffer clipboard;
-    private final SystemsContainer sc;
+    private final ChannelDataEditor channelEditor = new ChannelDataEditor();
+    private final RoutingSettingsEditor routingEditor;
     private final Map<Class<? extends NetworkStructData>, DataRenderer<?>> dataRenderers = new LinkedHashMap<>();
-    private final OptionSubmenus<Function<StructureControl, PacketRoutingPredicate>>
-        packetRoutingPredicateOptionCache = new OptionSubmenus<>();
-    private final OptionSubmenus<Function<StructureControl, RoutingTargetSelector>>
-        routingTargetSelectorOptionCache = new OptionSubmenus<>();
 
     public NetworkDataEditMenuRenderer(CopypasteBuffer clipboard, SystemsContainer sc) {
         this.clipboard = clipboard;
-        this.sc = sc;
+        this.routingEditor = new RoutingSettingsEditor(sc, channelEditor);
         registerDefaultDataRenderers();
     }
 
@@ -67,76 +56,107 @@ public final class NetworkDataEditMenuRenderer {
     }
 
     private void registerDefaultDataRenderers() {
-        registerDataRenderer(NetworkStructData.BooleanData.class, (_, booleanData) ->
-            ImGui.textDisabled(booleanData.isValue() ? "On" : "Off"));
+        registerDataRenderer(NetworkStructData.BooleanData.class, (_, booleanData) -> {
+            if (ImGui.checkbox("##toggle" + booleanData.name(), booleanData.isValue()))
+                booleanData.setValue(!booleanData.isValue());
+            ImGui.sameLine();
+            ImGui.textDisabled(booleanData.isValue() ? "On" : "Off");
+        });
         registerDataRenderer(NetworkStructData.NumberData.class, (_, numberData) -> {
-            if (DefaultImpl.STOCK_LIMIT.equals(numberData.tag()))
-                ImGui.textWrapped("Request more when stock falls below this number. Zero accepts unlimited deliveries and stops core refills.");
             selectedDataNumberField.set(numberData.getValue().doubleValue());
-            if (ImGui.inputDouble("value", selectedDataNumberField))
+            ImGui.setNextItemWidth(-1);
+            if (ImGui.inputDouble("##value", selectedDataNumberField, 0, 0, "%.6g"))
                 numberData.setValue(selectedDataNumberField.get());
         });
         registerDataRenderer(NetworkStructData.StringData.class, (_, stringData) -> {
             selectedDataStringField.set(stringData.getValue() == null ? "" : stringData.getValue());
-            if (ImGui.inputText("value", selectedDataStringField))
+            ImGui.setNextItemWidth(-1);
+            if (ImGui.inputText("##value", selectedDataStringField))
                 stringData.setValue(selectedDataStringField.get());
         });
-        registerDataRenderer(NetworkStructData.ResourceData.class, this::requests);
-        registerDataRenderer(NetworkStructData.ConnectionSelectData.class, (structControl, connectionSelectData) -> {
-            if (ImGui.button("Enable all")) {
-                connectionSelectData.getSelectedConnections().clear();
-                connectionSelectData.setInverted(true);
-            }
-            ImGui.sameLine();
-            if (ImGui.button("Disable all")) {
-                connectionSelectData.getSelectedConnections().clear();
-                connectionSelectData.setInverted(false);
-            }
-            ImGui.textDisabled(connectionSelectData.isInverted()
-                ? "New connections start enabled" : "New connections start disabled");
-            var selected = connectionSelectData.getSelectedConnections();
-            for (var port : structControl.ports().outputs()) {
-                if (ImGui.checkbox(Utils.makeImGuiId(StructureIcons.name(port), port.id()), connectionSelectData.isEnabled(port))) {
-                    if (selected.contains(port.id())) selected.remove(port.id());
-                    else selected.add(port.id());
-                }
-            }
-        });
+        registerDataRenderer(NetworkStructData.ResourceData.class, this::renderResourceData);
+        registerDataRenderer(NetworkStructData.ConnectionSelectData.class, this::renderConnectionSelectData);
         registerDataRenderer(NetworkStructData.WorkloadData.class, (_, workloadData) -> {
-            ImGui.text("Load: ");
-            ImGui.sameLine();
-            ImGui.progressBar(workloadData.load());
+            float load = GameCtx.instance() == null ? 0f : workloadData.load();
+            ImGui.progressBar(load, -1, 0);
         });
-        registerDataRenderer(NetworkStructData.BalancingData.class, (structControl, balancingData) -> {
-            ImGui.textWrapped("Set each port's share from 0 to 1. Unassigned amounts stay here.");
-            var table = balancingData.getTable();
-            var ports = structControl.ports().outputs();
-            String query = filter(balancingData);
-            if (ports.isEmpty()) ImGui.textDisabled("Connect an output port to assign shares.");
+        registerDataRenderer(NetworkStructData.BalancingData.class, this::renderBalancingData);
+        registerDataRenderer(NetworkStructData.RoutingData.class, routingEditor::render);
+        registerDataRenderer(NetworkStructData.ChannelData.class, channelEditor::render);
+    }
+
+    private void renderConnectionSelectData(StructureControlImpl structControl,
+                                            NetworkStructData.ConnectionSelectData connectionSelectData) {
+        if (ImGui.button("Enable all")) {
+            connectionSelectData.getSelectedConnections().clear();
+            connectionSelectData.setInverted(true);
+        }
+        ImGui.sameLine();
+        if (ImGui.button("Disable all")) {
+            connectionSelectData.getSelectedConnections().clear();
+            connectionSelectData.setInverted(false);
+        }
+        ImGui.sameLine();
+        ImGui.textDisabled(connectionSelectData.isInverted()
+            ? "New links start enabled" : "New links start disabled");
+        var selected = connectionSelectData.getSelectedConnections();
+        var outputs = structControl.ports().outputs();
+        if (outputs.isEmpty()) {
+            ImGui.textDisabled("No outgoing connections.");
+            return;
+        }
+        for (var port : outputs) {
+            if (ImGui.checkbox(Utils.makeImGuiId(StructureIcons.name(port), port.id()), connectionSelectData.isEnabled(port))) {
+                if (selected.contains(port.id())) selected.remove(port.id());
+                else selected.add(port.id());
+            }
+        }
+    }
+
+    private void renderBalancingData(StructureControlImpl structControl, NetworkStructData.BalancingData balancingData) {
+        ImGui.textWrapped("Set each port's share from 0 to 1. Unassigned amounts stay here.");
+        var table = balancingData.getTable();
+        var ports = structControl.ports().outputs();
+        String query = filter(balancingData);
+        if (ports.isEmpty()) {
+            ImGui.textDisabled("Connect an output port to assign shares.");
+            return;
+        }
+        int flags = ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingStretchProp;
+        if (ImGui.beginTable("BalancingShares", 3, flags)) {
+            ImGui.tableSetupColumn("Resource", ImGuiTableColumnFlags.WidthStretch, 0.34f);
+            ImGui.tableSetupColumn("Output port", ImGuiTableColumnFlags.WidthStretch, 0.38f);
+            ImGui.tableSetupColumn("Share", ImGuiTableColumnFlags.WidthStretch, 0.28f);
+            ImGui.tableHeadersRow();
             for (var entry : table.entrySet()) {
                 if (!ProductionTreeTable.matches(entry.getKey(), query)) continue;
                 var resourceType = entry.getKey();
                 var balanceMap = entry.getValue();
-
-                if (ImGui.treeNode(ProductionTreeTable.label(resourceType))) {
-                    for (var port : ports) {
-                        var key = port.id();
-                        var value = balanceMap.getOrDefault(key, 0.f);
-
-                        tempFloat.set(value);
-                        if (ImGui.inputFloat(Utils.makeImGuiId(StructureIcons.name(port), key), tempFloat))
-                            balanceMap.put(port.id(), Math.clamp(tempFloat.get(), 0f, 1f));
-                        ImGui.sameLine();
-                        if (ImGui.button(Utils.makeImGuiId("Delete", key)))
-                            balanceMap.delete(key);
+                boolean first = true;
+                for (var port : ports) {
+                    int key = port.id();
+                    float value = balanceMap.getOrDefault(key, 0f);
+                    ImGui.tableNextRow();
+                    ImGui.pushID(resourceType.ordinal() * 10000 + key);
+                    ImGui.tableSetColumnIndex(0);
+                    if (first) {
+                        ImGui.textUnformatted(ProductionTreeTable.label(resourceType));
+                        first = false;
                     }
-
-                    ImGui.treePop();
+                    ImGui.tableSetColumnIndex(1);
+                    ImGui.textUnformatted(StructureIcons.name(port));
+                    ImGui.tableSetColumnIndex(2);
+                    tempFloat.set(value);
+                    ImGui.setNextItemWidth(Math.max(70f, ImGui.getContentRegionAvailX() - 32f));
+                    if (ImGui.inputFloat("##share", tempFloat))
+                        balanceMap.put(key, Math.clamp(tempFloat.get(), 0f, 1f));
+                    ImGui.sameLine();
+                    if (ImGui.smallButton("X")) balanceMap.delete(key);
+                    ImGui.popID();
                 }
             }
-        });
-        registerDataRenderer(NetworkStructData.RoutingData.class, (structControl, _) ->
-            renderRoutingSettings(structControl.structureComponent(), sc));
+            ImGui.endTable();
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -146,10 +166,9 @@ public final class NetworkDataEditMenuRenderer {
         else ImGui.textDisabled("Custom data (" + data.getClass().getSimpleName() + ")");
     }
 
-    private final Map<NetworkStructData, ImString> filters = new WeakHashMap<>();
-
     private String filter(NetworkStructData data) {
         var field = filters.computeIfAbsent(data, _ -> new ImString(80));
+        ImGui.setNextItemWidth(Math.max(140f, ImGui.getContentRegionAvailX() - 68f));
         ImGui.inputTextWithHint("##filter", "Filter resources", field);
         ImGui.sameLine();
         if (ImGui.button("Clear")) field.set("");
@@ -161,14 +180,14 @@ public final class NetworkDataEditMenuRenderer {
             selected.clear();
             selected.addAll(inputs.keySet());
         }
-        if (ImGui.isItemHovered()) ImGui.setTooltip("Replace selection with " + ProductionTreeTable.amounts(inputs));
+        if (ImGui.isItemHovered())
+            ImGui.setTooltip("Replace selection with " + ProductionTreeTable.amounts(inputs));
     }
 
-    private void requests(StructureControlImpl node, NetworkStructData.ResourceData data) {
+    private void renderResourceData(StructureControlImpl node, NetworkStructData.ResourceData data) {
         var selected = data.getResourceTypes();
         var consumer = ResourceConsumerComponent.mapper.get(node.entity);
         var processor = ResourceProcessorComponent.mapper.get(node.entity);
-        ImGui.textWrapped("Connected suppliers can send the selected resources. Presets replace the selection.");
         if (consumer != null) {
             preset("Operating supplies", selected, consumer.resources);
             ImGui.sameLine();
@@ -179,66 +198,107 @@ public final class NetworkDataEditMenuRenderer {
         if (ImGui.button("All")) selected.addAll(Arrays.asList(ResourceType.VALUES));
         ImGui.sameLine();
         if (ImGui.button("None")) selected.clear();
-        ImGui.textWrapped(selected.isEmpty() ? "Nothing requested" : selected.stream().sorted()
-            .map(ProductionTreeTable::label).collect(java.util.stream.Collectors.joining(", ")));
-        String query = filter(data);
-        ImGui.beginChild("Choices", 0, ImGui.getTextLineHeightWithSpacing() * 9);
-        for (var type : ResourceType.VALUES) {
-            if (!ProductionTreeTable.matches(type, query)) continue;
-            if (ImGui.checkbox(ProductionTreeTable.label(type), selected.contains(type))) {
-                if (!selected.remove(type)) selected.add(type);
-            }
+        ImGui.sameLine();
+        ImGui.textDisabled(selected.isEmpty() ? "Nothing requested" : selected.size() + " selected");
+
+        if (!selected.isEmpty()) {
+            ImGui.textWrapped(selected.stream().sorted()
+                .map(ProductionTreeTable::label).collect(Collectors.joining(", ")));
         }
-        ImGui.endChild();
+
+        String query = filter(data);
+        if (ImGui.beginTable("ResourceChoices", 2, ImGuiTableFlags.SizingStretchSame)) {
+            for (var type : ResourceType.VALUES) {
+                if (!ProductionTreeTable.matches(type, query)) continue;
+                ImGui.tableNextColumn();
+                if (ImGui.checkbox(ProductionTreeTable.label(type), selected.contains(type))) {
+                    if (!selected.remove(type)) selected.add(type);
+                }
+            }
+            ImGui.endTable();
+        }
+    }
+
+    static boolean isInlineData(NetworkStructData data) {
+        return data instanceof NetworkStructData.BooleanData
+            || data instanceof NetworkStructData.NumberData
+            || data instanceof NetworkStructData.StringData
+            || data instanceof NetworkStructData.WorkloadData;
+    }
+
+    static String tabTitle(NetworkStructData data) {
+        return switch (data) {
+            case NetworkStructData.ChannelData c -> "Pub-Sub (" + c.getPublishChannels().size()
+                + "/" + c.getSubscribeChannels().size() + " p:" + c.getPriority() + ")";
+            case NetworkStructData.RoutingData r -> {
+                var s = r.getRoutingSettings();
+                yield "Routing (" + s.predicates().size() + "p/" + s.targetSelectors().size() + "s)";
+            }
+            case NetworkStructData.ResourceData r -> {
+                String base = DefaultImpl.RECIPE_INPUTS.equals(r.tag()) ? "Requested" : data.name();
+                yield base + " (" + r.getResourceTypes().size() + ")";
+            }
+            case NetworkStructData.ConnectionSelectData _ -> "Output ports";
+            case NetworkStructData.BalancingData _ -> "Balancing";
+            default -> data.name();
+        };
+    }
+
+    static float buttonWidth(String label) {
+        return ImGui.calcTextSizeX(label) + ImGui.getStyle().getFramePaddingX() * 2f;
+    }
+
+    private static String inlineTooltip(NetworkStructData data) {
+        if (DefaultImpl.STOCK_LIMIT.equals(data.tag())) {
+            return "Request more when stock falls below this number. Zero accepts unlimited deliveries and stops core refills.";
+        }
+        if (DefaultImpl.BATCH.equals(data.tag())) {
+            return "Buffer resources locally until at least this amount is ready to ship (0 = send immediately).";
+        }
+        return data.tag() == null ? "Custom data" : "Tag: " + data.tag();
     }
 
     public void render(StructureControlImpl structControl) {
-        ImGui.separatorText("Node settings");
+        ImGui.separatorText("Node data");
         ImGui.pushID(structControl.id());
-        ImGui.textDisabled(DefaultImpl.displayName(StructureComponent.mapper.get(structControl.entity).impl));
-
-        int i = -1;
-        for (NetworkStructData data : structControl.data()) {
-            ++i;
-            if (data instanceof NetworkStructData.BooleanData toggle) {
-                if (ImGui.checkbox("##toggle" + i, toggle.isValue())) toggle.setValue(!toggle.isValue());
-                ImGui.sameLine();
-            }
-            String summary = switch (data) {
-                case NetworkStructData.ResourceData r -> "  (" + r.getResourceTypes().size() + " selected)";
-                case NetworkStructData.NumberData n -> "  " + n.getValue();
-                default -> "";
-            };
-            if (ImGui.treeNode(data.name() + summary + "###setting" + i)) {
-                ImGui.textDisabled(data.tag() == null ? "Custom data" : data.tag());
-                if (ImGui.button(Utils.makeImGuiId("Delete data", i)))
-                    dataToDelete.add(data);
-
-                if (data instanceof Copyable<?> copyable) {
-                    ImGui.sameLine();
-                    clipboard.renderCopy(copyable);
-                    ImGui.sameLine();
-                    clipboard.renderPaste(copyable);
-                }
-
-                renderDataBody(structControl, data);
-                ImGui.treePop();
-            }
+        var structure = StructureComponent.mapper.get(structControl.entity);
+        if (structure != null) {
+            ImGui.textDisabled(DefaultImpl.displayName(structure.impl));
         }
 
-        if (ImGui.treeNode("Add custom data")) {
-            ImGui.inputText("New data object name", newDataNameField);
-            ImGui.inputText("New data object tag", newDataTagField);
-            ImGui.combo("Data object type", newDataType, dataTypeNames);
-            if (ImGui.button("Add data object")) {
-                var type = dataTypes[newDataType.get()];
-                var tag = newDataTagField.get();
-                var nsData = type.creator.apply(newDataNameField.get(), tag.isBlank() ? null : tag, structControl.id());
+        renderQuickAddToolbar(structControl);
 
-                structControl.data().add(nsData);
+        var inlineEntries = new ArrayList<Map.Entry<Integer, NetworkStructData>>();
+        var sectionEntries = new ArrayList<Map.Entry<Integer, NetworkStructData>>();
+        int dataIdx = 0;
+        for (var data : structControl.data()) {
+            if (isInlineData(data)) inlineEntries.add(Map.entry(dataIdx, data));
+            else sectionEntries.add(Map.entry(dataIdx, data));
+            dataIdx++;
+        }
+
+        if (!inlineEntries.isEmpty()) {
+            renderInlineTable(structControl, inlineEntries);
+        }
+
+        if (!sectionEntries.isEmpty()) {
+            ImGui.spacing();
+            if (ImGui.beginTabBar("NodeDataSections")) {
+                for (var entry : sectionEntries) {
+                    int idx = entry.getKey();
+                    var data = entry.getValue();
+                    if (ImGui.beginTabItem(tabTitle(data) + "###data-tab-" + idx)) {
+                        ImGui.pushID(idx);
+                        renderSectionHeader(data);
+                        renderDataBody(structControl, data);
+                        ImGui.popID();
+                        ImGui.endTabItem();
+                    }
+                }
+                ImGui.endTabBar();
             }
-
-            ImGui.treePop();
+        } else if (inlineEntries.isEmpty()) {
+            ImGui.textDisabled("No data attached to this node.");
         }
 
         if (!dataToDelete.isEmpty()) {
@@ -248,196 +308,135 @@ public final class NetworkDataEditMenuRenderer {
         ImGui.popID();
     }
 
-    private SettingsWindow predicateEditor(PacketRoutingPredicate packetRoutingPredicate) {
-        return new SettingsWindow.Impl("Edit: " + packetPredicateName(packetRoutingPredicate)) {
-            private final PacketRoutingPredicate predicate = packetRoutingPredicate;
+    private void renderQuickAddToolbar(StructureControlImpl structControl) {
+        boolean hasChannelData = structControl.findFirstDataOfClass(NetworkStructData.ChannelData.class) != null;
+        boolean hasRoutingData = structControl.findFirstDataOfClass(NetworkStructData.RoutingData.class) != null;
+        boolean hasResourceData = structControl.findFirstDataOfClass(NetworkStructData.ResourceData.class) != null;
+        boolean hasBatchData = structControl.findFirstDataOfClass(NetworkStructData.NumberData.class, DefaultImpl.BATCH) != null;
 
-            @Override
-            public boolean render() {
-                switch (predicate) {
-                    case PacketRoutingPredicate.ByType byType -> {
-                        for (var type : PacketRoutingPredicate.ByType.availableTypes) {
-                            var enabled = byType.isTypeEnabled(type);
-                            if (ImGui.checkbox(type.getSimpleName(), enabled))
-                                if (enabled)
-                                    byType.packetTypes().remove(type);
-                                else
-                                    byType.packetTypes().add(type);
-                        }
-                    }
-                    case PacketRoutingPredicate.ByResource byResource -> {
-                        for (ResourceType type : ResourceType.VALUES) {
-                            var enabled = byResource.resourceTypes().contains(type);
-                            if (ImGui.checkbox(ProductionTreeTable.label(type), enabled)) {
-                                if (enabled)
-                                    byResource.resourceTypes().remove(type);
-                                else
-                                    byResource.resourceTypes().add(type);
-                            }
-                        }
-                    }
-                    default -> ImGui.text("Unsupported predicate type: " + predicate.getClass().getSimpleName());
-                }
-
-                return false;
+        boolean anyShown = false;
+        if (!hasChannelData) {
+            if (ImGui.smallButton("+ Pub-Sub")) {
+                structControl.data().add(new NetworkStructData.ChannelData("Pub-Sub channels", DefaultImpl.CHANNEL_BUS));
             }
-        };
-    }
+            if (ImGui.isItemHovered()) {
+                ImGui.setTooltip("Subscribe this node to channels or publish packets over the Pub-Sub bus.");
+            }
+            anyShown = true;
+        }
+        if (!hasResourceData) {
+            if (anyShown) ImGui.sameLine();
+            if (ImGui.smallButton("+ Resource filter")) {
+                structControl.data().add(new NetworkStructData.ResourceData("Accepted resources", DefaultImpl.RECIPE_INPUTS));
+                DefaultImpl.addSupplySettings(structControl);
+            }
+            if (ImGui.isItemHovered()) {
+                ImGui.setTooltip("Choose specific resources this node accepts/requests (e.g. store only Coils in a Database).");
+            }
+            anyShown = true;
+        }
+        if (hasRoutingData && !hasBatchData) {
+            if (anyShown) ImGui.sameLine();
+            if (ImGui.smallButton("+ Batch size")) {
+                structControl.data().add(new NetworkStructData.NumberData("Minimum shipment (0 = send immediately)", DefaultImpl.BATCH));
+            }
+            if (ImGui.isItemHovered()) {
+                ImGui.setTooltip("Buffer resources locally until at least this amount is ready to ship.");
+            }
+            anyShown = true;
+        }
+        if (anyShown) ImGui.sameLine();
+        if (ImGui.smallButton("+ Custom data...")) {
+            ImGui.openPopup("add-custom-data-popup");
+        }
 
-    private void renderRoutingSettings(StructureComponent structureComponent, SystemsContainer sc) {
-        var routingData = structureComponent.structControl.findFirstDataOfClass(NetworkStructData.RoutingData.class);
-        if (routingData == null || !ImGui.treeNode("Packet routing rules")) return;
-
-        var settings = routingData.getRoutingSettings();
-        var control = structureComponent.structControl;
-        var packetsFullMatch = settings.packetsMustMatchFully();
-        var targetsFullMatch = settings.targetsMustMatchFully();
-        if (ImGui.checkbox("Packets must satisfy all predicates", packetsFullMatch))
-            settings.packetsMustMatchFully(!packetsFullMatch);
-        if (ImGui.checkbox("Targets must satisfy all selectors", targetsFullMatch))
-            settings.targetsMustMatchFully(!targetsFullMatch);
-        ImGui.textWrapped("Predicates run from top to bottom; the first non-SKIP result selects routing mode.");
-        if (ImGui.button("Add predicate")) ImGui.openPopup("add-packet-routing-predicate");
-        if (ImGui.beginPopup("add-packet-routing-predicate")) {
-            var creators = sc.structureImplOptions().getPacketRoutingPredicateCreators();
-            if (creators.isEmpty()) ImGui.textDisabled("Compile a PacketRoutingPredicate class in Java Scripts first.");
-            packetRoutingPredicateOptionCache.render(creators, (name, creator) -> {
-                try {
-                    settings.predicates().add(creator.apply(control));
-                    sc.notificationDisplay().add("Routing predicate added", "Added " + name, NotificationType.INFO);
-                } catch (RuntimeException e) {
-                    sc.errorDisplay().displayError(e);
-                }
-            });
+        if (ImGui.beginPopup("add-custom-data-popup")) {
+            ImGui.separatorText("Add custom data");
+            ImGui.inputTextWithHint("Name", "Setting name", newDataNameField);
+            ImGui.inputTextWithHint("Tag", "Optional tag", newDataTagField);
+            ImGui.combo("Type", newDataType, dataTypeNames);
+            if (ImGui.button("Add")) {
+                var type = dataTypes[newDataType.get()];
+                var tag = newDataTagField.get();
+                var name = newDataNameField.get().isBlank() ? type.name() : newDataNameField.get();
+                var nsData = type.creator.apply(name, tag.isBlank() ? null : tag, structControl.id());
+                structControl.data().add(nsData);
+                newDataNameField.set("");
+                newDataTagField.set("");
+                ImGui.closeCurrentPopup();
+            }
             ImGui.endPopup();
         }
-
-        int predicateToDelete = -1;
-        for (int i = 0; i < settings.predicates().size(); i++) {
-            var predicate = settings.predicates().get(i);
-            ImGui.pushID(2000 + i);
-            if (i > 0 && ImGui.button("Up")) Collections.swap(settings.predicates(), i, i - 1);
-            if (i > 0) ImGui.sameLine();
-            ImGui.text(packetPredicateName(predicate));
-            boolean editable = predicate instanceof PacketRoutingPredicate.ByType
-                || predicate instanceof PacketRoutingPredicate.ByResource;
-            if (editable && ImGui.isItemClicked(ImGuiMouseButton.Right)) {
-                sc.uiServicesContainer()
-                    .settingsWindowManager()
-                    .showSettingsWindow(predicateEditor(predicate));
-            }
-            if (editable) {
-                ImGui.sameLine();
-                if (ImGui.button("Edit")) {
-                    sc.uiServicesContainer()
-                        .settingsWindowManager()
-                        .showSettingsWindow(predicateEditor(predicate));
-                }
-            }
-            ImGui.sameLine();
-            if (i + 1 < settings.predicates().size() && ImGui.button("Down"))
-                Collections.swap(settings.predicates(), i, i + 1);
-            ImGui.sameLine();
-            if (ImGui.button("Remove")) predicateToDelete = i;
-            ImGui.popID();
-        }
-        if (predicateToDelete >= 0) settings.predicates().remove(predicateToDelete);
-
-        ImGui.separatorText("Target selectors (combined with OR)");
-        if (ImGui.button("Add target selector")) ImGui.openPopup("add-routing-target-selector");
-        if (ImGui.beginPopup("add-routing-target-selector")) {
-            var creators = sc.structureImplOptions().getRoutingTargetSelectorCreators();
-            if (creators.isEmpty()) ImGui.textDisabled("Compile a RoutingTargetSelector class in Java Scripts first.");
-            routingTargetSelectorOptionCache.render(creators, (name, creator) -> {
-                try {
-                    settings.targetSelectors().add(creator.apply(control));
-                    sc.notificationDisplay().add("Target selector added", "Added " + name, NotificationType.INFO);
-                } catch (RuntimeException e) {
-                    sc.errorDisplay().displayError(e);
-                }
-            });
-            ImGui.endPopup();
-        }
-
-        int selectorToDelete = -1;
-        for (int i = 0; i < settings.targetSelectors().size(); i++) {
-            var selector = settings.targetSelectors().get(i);
-            ImGui.pushID(3000 + i);
-            ImGui.text(targetSelectorName(selector));
-            ImGui.sameLine();
-            if (ImGui.button("Remove")) selectorToDelete = i;
-            ImGui.popID();
-
-            switch (selector) {
-                case RoutingTargetSelector.FromList fromList -> {
-                    ImGui.separatorText("Select targets from list");
-                    var game = GameCtx.instance();
-                    if (game == null) {
-                        ImGui.textDisabled("No active game session.");
-                    } else {
-                        ImGui.textDisabled("Only reachable selected targets can receive packets.");
-
-                        var targets = StreamSupport.stream(game.allStructures().spliterator(), false)
-                            .filter(target -> target.id() != control.id())
-                            .sorted(Comparator.comparingInt(StructureControl::id))
-                            .map(StructureControlImpl.class::cast)
-                            .toList();
-                        if (targets.isEmpty()) ImGui.textDisabled("No other structures are available.");
-                        for (var target : targets) {
-                            ImGui.pushID(target.id());
-                            boolean selected = fromList.targetIds().contains(target.id());
-                            String label = StructureIcons.name(target);
-                            if (ImGui.checkbox(label, selected))
-                                settings.targetSelectors().set(i, fromList.withTarget(target.id(), !selected));
-                            ImGui.popID();
-                        }
-                    }
-                }
-                case RoutingTargetSelector.ByStructureType byStructureType -> {
-                    for (StructureType type : StructureType.VALUES) {
-                        var enabled = byStructureType.structureTypes().contains(type);
-                        if (ImGui.checkbox(ProductionTreeTable.label(type), enabled))
-                            if (enabled)
-                                byStructureType.structureTypes().remove(type);
-                            else
-                                byStructureType.structureTypes().add(type);
-                    }
-                }
-                default -> {
-                }
-            }
-        }
-        if (selectorToDelete >= 0) settings.targetSelectors().remove(selectorToDelete);
-        ImGui.treePop();
     }
 
-    private static String packetPredicateName(PacketRoutingPredicate predicate) {
-        return switch (predicate) {
-            case PacketRoutingPredicate.AllPackets ignored -> "All packets";
-            case PacketRoutingPredicate.NonResourcePackets ignored -> "Non-resource packets";
-            case PacketRoutingPredicate.ByResource byResource -> "By resource: " + byResource.resourceTypes().stream()
-                .map(com.mixfa.freq_wars.api.utils.Utils::formatEnumName)
-                .sorted()
-                .collect(java.util.stream.Collectors.joining(", "));
-            case PacketRoutingPredicate.ByType byType -> "By type: " + byType.packetTypes().stream()
-                .map(Class::getSimpleName)
-                .sorted()
-                .collect(java.util.stream.Collectors.joining(", "));
-            default -> predicate.getClass().getSimpleName();
-        };
+    private void renderInlineTable(
+        StructureControlImpl structControl,
+        List<Map.Entry<Integer, NetworkStructData>> inlineEntries
+    ) {
+        int tableFlags = ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.SizingStretchProp;
+        if (!ImGui.beginTable("InlineNodeData", 3, tableFlags)) return;
+        float padX = ImGui.getStyle().getFramePaddingX() * 2f;
+        float actionsWidth = ImGui.calcTextSizeX("Copy") + padX
+            + ImGui.calcTextSizeX("Paste") + padX
+            + ImGui.calcTextSizeX("X") + padX
+            + 16f;
+        ImGui.tableSetupColumn("Setting", ImGuiTableColumnFlags.WidthStretch, 0.48f);
+        ImGui.tableSetupColumn("Value", ImGuiTableColumnFlags.WidthStretch, 0.52f);
+        ImGui.tableSetupColumn("Actions", ImGuiTableColumnFlags.WidthFixed, actionsWidth);
+
+        for (var entry : inlineEntries) {
+            int idx = entry.getKey();
+            var data = entry.getValue();
+            ImGui.tableNextRow();
+            ImGui.pushID(idx);
+
+            ImGui.tableSetColumnIndex(0);
+            ImGui.alignTextToFramePadding();
+            ImGui.textUnformatted(data.name());
+            if (ImGui.isItemHovered()) ImGui.setTooltip(inlineTooltip(data));
+
+            ImGui.tableSetColumnIndex(1);
+            renderDataBody(structControl, data);
+
+            ImGui.tableSetColumnIndex(2);
+            if (data instanceof Copyable<?> copyable && clipboard != null) {
+                clipboard.renderCopy(copyable);
+                ImGui.sameLine(0, 4);
+                clipboard.renderPaste(copyable);
+                ImGui.sameLine(0, 4);
+            }
+            if (ImGui.button("X")) dataToDelete.add(data);
+            if (ImGui.isItemHovered()) ImGui.setTooltip("Delete setting");
+
+            ImGui.popID();
+        }
+        ImGui.endTable();
     }
 
-    private static String targetSelectorName(RoutingTargetSelector selector) {
-        return switch (selector) {
-            case RoutingTargetSelector.AnyTarget ignored -> "Any target";
-            case RoutingTargetSelector.Healthy ignored -> "Healthy targets";
-            case RoutingTargetSelector.Enabled ignored -> "Enabled targets";
-            case RoutingTargetSelector.CloudStorage ignored -> "Cloud storage targets";
-            case RoutingTargetSelector.ByStructureType byType ->
-                "Targets: " + byType.structureTypes().stream().map(ProductionTreeTable::label).collect(Collectors.joining(", "));
-            case RoutingTargetSelector.FromList fromList ->
-                "From list (%d selected)".formatted(fromList.targetIds().size());
-            default -> selector.getClass().getSimpleName();
-        };
+    private void renderSectionHeader(NetworkStructData data) {
+        ImGui.alignTextToFramePadding();
+        ImGui.textColored(255, 192, 90, 255, data.name());
+        float titleWidth = ImGui.calcTextSizeX(data.name());
+        if (data.tag() != null) {
+            String tagText = "(" + data.tag() + ")";
+            ImGui.sameLine();
+            ImGui.textDisabled(tagText);
+            titleWidth += ImGui.calcTextSizeX(tagText) + ImGui.getStyle().getItemSpacingX();
+        }
+        float buttonsWidth = buttonWidth("Delete") + 8f;
+        if (data instanceof Copyable<?> && clipboard != null) {
+            buttonsWidth += buttonWidth("Copy") + buttonWidth("Paste") + ImGui.getStyle().getItemSpacingX() * 2f;
+        }
+        if (ImGui.getContentRegionAvailX() >= titleWidth + buttonsWidth + 16f) {
+            ImGui.sameLine();
+        }
+        if (data instanceof Copyable<?> copyable && clipboard != null) {
+            clipboard.renderCopy(copyable);
+            ImGui.sameLine();
+            clipboard.renderPaste(copyable);
+            ImGui.sameLine();
+        }
+        if (ImGui.button("Delete")) dataToDelete.add(data);
+        ImGui.separator();
     }
 }

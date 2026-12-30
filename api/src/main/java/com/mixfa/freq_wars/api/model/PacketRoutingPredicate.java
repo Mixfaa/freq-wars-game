@@ -4,6 +4,7 @@ import com.mixfa.freq_wars.api.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.enumeration.RoutingType;
 import com.mixfa.freq_wars.api.network.StructureControl;
+import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.api.utils.Utils;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -13,6 +14,10 @@ import java.util.*;
 @FunctionalInterface
 public interface PacketRoutingPredicate {
     RoutingType shouldRoute(NetworkPacket packet, StructureControl currentStruct);
+
+    default String displayName() {
+        return getClass().getSimpleName();
+    }
 
     /**
      * Route every packet, broadcasting ordinary packets and sending resource tokens to one target.
@@ -26,6 +31,14 @@ public interface PacketRoutingPredicate {
      */
     static PacketRoutingPredicate nonResourcePackets() {
         return NonResourcePackets.instance;
+    }
+
+    /**
+     * Route all packets except resource tokens explicitly requested by the current structure's ResourceData.
+     * Lets producers/consumers keep incoming inputs while still publishing outputs and non-resource packets.
+     */
+    static PacketRoutingPredicate notLocallyRequested() {
+        return NotLocallyRequested.instance;
     }
 
     static ByResource byResourceType(ResourceType resourceType) {
@@ -49,6 +62,11 @@ public interface PacketRoutingPredicate {
         public RoutingType shouldRoute(NetworkPacket packet, StructureControl currentStruct) {
             return RoutingType.ROUTE;
         }
+
+        @Override
+        public String displayName() {
+            return "All packets";
+        }
     }
 
     final class NonResourcePackets implements PacketRoutingPredicate {
@@ -60,6 +78,34 @@ public interface PacketRoutingPredicate {
         @Override
         public RoutingType shouldRoute(NetworkPacket packet, StructureControl currentStruct) {
             return packet instanceof ResourceToken ? RoutingType.SKIP : RoutingType.ROUTE;
+        }
+
+        @Override
+        public String displayName() {
+            return "Non-resource packets";
+        }
+    }
+
+    final class NotLocallyRequested implements PacketRoutingPredicate {
+        private NotLocallyRequested() {
+        }
+
+        public static final NotLocallyRequested instance = new NotLocallyRequested();
+
+        @Override
+        public RoutingType shouldRoute(NetworkPacket packet, StructureControl currentStruct) {
+            var unwrapped = Utils.unwrapPacket(packet);
+            if (unwrapped instanceof ResourceToken rt) {
+                var requested = currentStruct.findFirstDataOfClass(NetworkStructData.ResourceData.class,
+                    data -> data.getResourceTypes().contains(rt.resourceType()));
+                if (requested != null) return RoutingType.SKIP;
+            }
+            return RoutingType.ROUTE;
+        }
+
+        @Override
+        public String displayName() {
+            return "Not locally requested";
         }
     }
 
@@ -81,6 +127,14 @@ public interface PacketRoutingPredicate {
                 return resourceTypes.contains(rt.resourceType()) ? RoutingType.ROUTE : RoutingType.SKIP;
             }
             return RoutingType.SKIP;
+        }
+
+        @Override
+        public String displayName() {
+            return "By resource: " + resourceTypes.stream()
+                .map(Utils::formatEnumName)
+                .sorted()
+                .collect(java.util.stream.Collectors.joining(", "));
         }
     }
 
@@ -104,6 +158,14 @@ public interface PacketRoutingPredicate {
                 if (packetType.isInstance(packet))
                     return RoutingType.ROUTE;
             return RoutingType.SKIP;
+        }
+
+        @Override
+        public String displayName() {
+            return "By type: " + packetTypes.stream()
+                .map(Class::getSimpleName)
+                .sorted()
+                .collect(java.util.stream.Collectors.joining(", "));
         }
 
     

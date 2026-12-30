@@ -9,6 +9,7 @@ import com.badlogic.gdx.Input;
 import com.carrotsearch.hppc.ObjectLongHashMap;
 import com.mixfa.freq_wars.api.core.GameCtx;
 import com.mixfa.freq_wars.api.core.GameConstants;
+import com.mixfa.freq_wars.api.enumeration.NotificationType;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
 import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.internal.logic.core.Flags;
@@ -26,6 +27,7 @@ import imgui.extension.nodeditor.NodeEditorContext;
 import imgui.extension.nodeditor.flag.NodeEditorPinKind;
 import imgui.flag.ImGuiTableFlags;
 import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImBoolean;
 import imgui.type.ImLong;
 import lombok.RequiredArgsConstructor;
 
@@ -56,6 +58,7 @@ public class NetworkEditMenu implements RenderableMenu {
     );
 
     private final NetworkEditManipulationMenu.ConfigureButton configureButton = new NetworkEditManipulationMenu.ConfigureButton();
+    private final ImBoolean windowOpen = new ImBoolean(true);
     private NetworkEditManipulationMenu currentNetworkEditManipulationMenu;
 
     public static StructureControlImpl getNodeByEmptyPid(Iterable<StructureControlImpl> nodes, long emtyPinId) {
@@ -104,7 +107,8 @@ public class NetworkEditMenu implements RenderableMenu {
             return true;
 
         boolean closed = false;
-        ImGui.begin("Network Edit Menu");
+        windowOpen.set(true);
+        ImGui.begin("Network Edit Menu", windowOpen);
         if (ImGui.button("Close [Esc]")) closed = true;
         ImGui.sameLine();
         if (ImGui.checkbox("Show ports for nodes", renderPins))
@@ -250,6 +254,9 @@ public class NetworkEditMenu implements RenderableMenu {
                                 networkModel.connectOneWay(from, to);
                             } catch (Exception e) {
                                 GameCtx.logger().logException(e);
+                                sc.notificationDisplay().addForEntity(from.entity(), "Wiring",
+                                        StructureIcons.textName(from.entity()) + " -> " + StructureIcons.textName(to.entity()) + "\n" + e.getMessage(),
+                                        NotificationType.BAD);
                             }
                     }
                 }
@@ -274,6 +281,9 @@ public class NetworkEditMenu implements RenderableMenu {
                             networkModel.disconnectOneWay(fromNode, toNode);
                         } catch (Exception e) {
                             GameCtx.logger().logException(e);
+                            sc.notificationDisplay().addForEntity(fromNode.entity(), "Wiring",
+                                    StructureIcons.textName(fromNode.entity()) + " -> " + StructureIcons.textName(toNode.entity()) + "\n" + e.getMessage(),
+                                    NotificationType.BAD);
                         }
                 }
             }
@@ -332,6 +342,6 @@ public class NetworkEditMenu implements RenderableMenu {
         NodeEditor.end();
         ImGui.end();
 
-        return closed;
+        return closed || !windowOpen.get();
     }
 }

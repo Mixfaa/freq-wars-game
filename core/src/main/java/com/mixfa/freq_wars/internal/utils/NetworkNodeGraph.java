@@ -1,177 +1,122 @@
 package com.mixfa.freq_wars.internal.utils;
 
+import com.carrotsearch.hppc.IntObjectHashMap;
 import com.mixfa.freq_wars.api.model.RoutingData;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
-import lombok.experimental.Accessors;
 
 import java.util.*;
-import java.util.function.BiConsumer;
 
+/**
+ * Directed network adjacency graph with O(1) node lookup and cached single-source BFS shortest paths.
+ * Cached path tables are invalidated automatically on every topology change.
+ */
 public class NetworkNodeGraph {
-    @RequiredArgsConstructor
-    @Getter
-    @Setter
-    @Accessors(fluent = true)
-    public static class Node {
-        private final int id;
-        private final Set<Node> connections;
-        private boolean visited = false;
+    private static final class Node {
+        final int id;
+        final Set<Node> connections = new LinkedHashSet<>();
 
-        public Node(int id) {
-            this(id, new LinkedHashSet<>());
-        }
-
-        public void reset() {
-            visited = false;
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (!(o instanceof Node node)) return false;
-            return id == node.id;
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hashCode(id);
-        }
-
-        @Override
-        public String toString() {
-            return "Node{" +
-                "id=" + id +
-                '}';
+        Node(int id) {
+            this.id = id;
         }
     }
 
-    private final Set<Node> nodes = new HashSet<>();
+    private final IntObjectHashMap<Node> nodes = new IntObjectHashMap<>();
+    private final IntObjectHashMap<Map<Integer, RoutingData>> routeCache = new IntObjectHashMap<>();
 
     public void clear() {
         nodes.clear();
-    }
-
-    public boolean findBothNodes(int firstId, int secondId, BiConsumer<Node, Node> consumer) {
-        Node firstNode = null;
-        Node secondNode = null;
-        for (var node : nodes) {
-            if (node.id() == firstId)
-                firstNode = node;
-            if (node.id() == secondId)
-                secondNode = node;
-
-            if (firstNode != null && secondNode != null) break;
-        }
-
-        if (firstNode != null && secondNode != null) {
-            consumer.accept(firstNode, secondNode);
-            return true;
-        }
-
-        return false;
-    }
-
-    public void findOrCreateNodes(int firstId, int secondId, BiConsumer<Node, Node> consumer) {
-        Node firstNode = null;
-        Node secondNode = null;
-        for (var node : nodes) {
-            if (node.id() == firstId)
-                firstNode = node;
-            else if (node.id() == secondId)
-                secondNode = node;
-
-            if (firstNode != null && secondNode != null) break;
-        }
-
-        if (firstNode == null) {
-            firstNode = new Node(firstId);
-            nodes.add(firstNode);
-        }
-        if (secondNode == null) {
-            secondNode = new Node(secondId);
-            nodes.add(secondNode);
-        }
-
-        consumer.accept(firstNode, secondNode);
-    }
-
-    public Optional<Node> findNode(int id) {
-        for (var node : nodes)
-            if (node.id() == id)
-                return Optional.of(node);
-        return Optional.empty();
+        routeCache.clear();
     }
 
     public void onConnected(int fromId, int toId) {
-        findOrCreateNodes(fromId, toId, (from, to) -> from.connections.add(to));
-    }
-
-    private void pruneIfIsolated(Node candidate) {
-        if (!candidate.connections.isEmpty()) return;
-        for (var node : nodes) {
-            if (node != candidate && node.connections.contains(candidate)) return;
+        var from = getOrCreate(fromId);
+        var to = getOrCreate(toId);
+        if (from.connections.add(to)) {
+            routeCache.clear();
         }
-        nodes.remove(candidate);
     }
 
     public void onDisconnected(int fromId, int toId) {
-        findBothNodes(fromId, toId, (from, to) -> {
-            from.connections.remove(to);
+        var from = nodes.get(fromId);
+        var to = nodes.get(toId);
+        if (from == null || to == null) return;
+        if (from.connections.remove(to)) {
+            routeCache.clear();
             pruneIfIsolated(from);
             pruneIfIsolated(to);
-        });
+        }
     }
 
     public void onRemoved(int id) {
-        Node removed = null;
-        for (var node : nodes) {
-            if (node.id() == id) {
-                removed = node;
-                break;
-            }
-        }
+        var removed = nodes.remove(id);
         if (removed == null) return;
-
-        nodes.remove(removed);
-        for (var node : nodes) {
-            node.connections.remove(removed);
+        routeCache.clear();
+        for (var cursor : nodes) {
+            cursor.value.connections.remove(removed);
         }
     }
 
-    public int[] route(Node from, int to) {
-        // Local search state keeps nested and subsequent searches independent.
+    /**
+     * Returns an unmodifiable map of {@code targetId -> shortest RoutingData} for every node reachable from {@code fromId}
+     * (excluding {@code fromId} itself), ordered by hop count and connection order.
+     */
+    public Map<Integer, RoutingData> reachableRoutes(int fromId) {
+        var cached = routeCache.get(fromId);
+        if (cached != null) return cached;
+
+        var start = nodes.get(fromId);
+        if (start == null || start.connections.isEmpty()) return Map.of();
+
         var parents = new HashMap<Node, Node>();
         var queue = new ArrayDeque<Node>();
-        parents.put(from, null);
-        queue.addLast(from);
+        var routes = new LinkedHashMap<Integer, RoutingData>();
+        parents.put(start, null);
+        queue.addLast(start);
 
         while (!queue.isEmpty()) {
-            var node = queue.removeFirst();
-            if (node.id == to) {
-                var path = new ArrayDeque<Node>();
-                for (var hop = node; hop != null; hop = parents.get(hop)) path.addFirst(hop);
-                return path.stream().mapToInt(Node::id).toArray();
+            var current = queue.removeFirst();
+            if (current != start) {
+                routes.put(current.id, buildRoute(current, parents));
             }
-            for (var connection : node.connections) {
-                if (parents.containsKey(connection)) continue;
-                parents.put(connection, node);
-                queue.addLast(connection);
+            for (var neighbor : current.connections) {
+                if (parents.containsKey(neighbor)) continue;
+                parents.put(neighbor, current);
+                queue.addLast(neighbor);
             }
         }
 
-        return new int[]{};
+        var immutable = Collections.unmodifiableMap(routes);
+        routeCache.put(fromId, immutable);
+        return immutable;
     }
 
     public Optional<RoutingData> route(int from, int to) {
         if (from == to) return Optional.empty();
-        var node1 = findNode(from);
+        return Optional.ofNullable(reachableRoutes(from).get(to));
+    }
 
-        if (node1.isEmpty())
-            return Optional.empty();
+    private Node getOrCreate(int id) {
+        var node = nodes.get(id);
+        if (node == null) {
+            node = new Node(id);
+            nodes.put(id, node);
+        }
+        return node;
+    }
 
-        var route = route(node1.get(), to);
-        if (route.length == 0) return Optional.empty();
-        return Optional.of(new RoutingData(route));
+    private void pruneIfIsolated(Node candidate) {
+        if (!candidate.connections.isEmpty()) return;
+        for (var cursor : nodes) {
+            if (cursor.value != candidate && cursor.value.connections.contains(candidate)) return;
+        }
+        nodes.remove(candidate.id);
+    }
+
+    private static RoutingData buildRoute(Node target, Map<Node, Node> parents) {
+        int len = 0;
+        for (var hop = target; hop != null; hop = parents.get(hop)) len++;
+        int[] path = new int[len];
+        int i = len - 1;
+        for (var hop = target; hop != null; hop = parents.get(hop)) path[i--] = hop.id;
+        return new RoutingData(path);
     }
 }

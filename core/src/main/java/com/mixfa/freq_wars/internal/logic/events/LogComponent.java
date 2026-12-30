@@ -18,6 +18,10 @@ public final class LogComponent implements Component {
         events.addFirst(event);
     }
 
+    public void clear() {
+        events.clear();
+    }
+
     /** Newest first. */
     public List<GameEvent> entries() {
         return List.copyOf(events);

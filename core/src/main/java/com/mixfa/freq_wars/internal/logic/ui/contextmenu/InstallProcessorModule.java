@@ -13,12 +13,14 @@ import com.mixfa.freq_wars.internal.logic.resource.component.ResourceProcessorCo
 import com.mixfa.freq_wars.internal.logic.ui.SystemsContainer;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImBoolean;
 
 public class InstallProcessorModule implements RenderableMenu {
     public static final ProcessingModule[] values = ProcessingModule.values();
     public int selectedOption = 0;
     public final Entity entity;
     public final SystemsContainer sc;
+    private final ImBoolean windowOpen = new ImBoolean(true);
 
     public InstallProcessorModule(int x, int y, SystemsContainer sc) {
         this.sc = sc;
@@ -36,7 +38,8 @@ public class InstallProcessorModule implements RenderableMenu {
             return true;
 
         UiUtils.setNextWindowPosCenter();
-        ImGui.begin("Install processor module", ImGuiWindowFlags.AlwaysAutoResize);
+        windowOpen.set(true);
+        ImGui.begin("Install processor module", windowOpen, ImGuiWindowFlags.AlwaysAutoResize);
 
         for (int i = 0; i < values.length; i++) {
             var value = values[i];
@@ -64,6 +67,6 @@ public class InstallProcessorModule implements RenderableMenu {
             return true;
         }
 
-        return false;
+        return !windowOpen.get();
     }
 }

@@ -8,6 +8,7 @@ import com.mixfa.freq_wars.api.core.Game;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
 import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.RoutingObserver;
 import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.api.network.StructureControl;
 
@@ -132,5 +133,15 @@ public final class StructureImplOptions {
 
     public Map<String, Function<StructureControl, RoutingTargetSelector>> getRoutingTargetSelectorCreators() {
         return Collections.unmodifiableMap(routingTargetSelectors);
+    }
+
+    private final Map<String, Function<StructureControl, RoutingObserver>> routingObservers = new LinkedHashMap<>();
+
+    public void registerRoutingObserver(String name, Function<StructureControl, RoutingObserver> creator) {
+        routingObservers.putIfAbsent(name, creator);
+    }
+
+    public Map<String, Function<StructureControl, RoutingObserver>> getRoutingObserverCreators() {
+        return Collections.unmodifiableMap(routingObservers);
     }
 }

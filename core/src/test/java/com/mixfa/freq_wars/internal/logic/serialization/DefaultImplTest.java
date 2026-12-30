@@ -289,6 +289,160 @@ class DefaultImplTest {
     }
 
     @Test
+    void onDemandRouterCapsShipmentsToStockLimitAndFreeSpaceWithoutDrainingStoredOnSkip() {
+        var sender = router(65, "Send only to requesting ports");
+        var consumerA = router(66, "Store locally");
+        var consumerB = router(67, "Store locally");
+        DefaultImpl.addSupplySettings(consumerA);
+        DefaultImpl.addSupplySettings(consumerB);
+        consumerA.data().add(new ResourceData("Requests", Set.of(EXECUTABLE_CODE)));
+        consumerB.data().add(new ResourceData("Requests", Set.of(EXECUTABLE_CODE)));
+        consumerA.findFirstDataOfClass(NumberData.class, DefaultImpl.STOCK_LIMIT).setValue(100);
+        consumerB.findFirstDataOfClass(NumberData.class, DefaultImpl.STOCK_LIMIT).setValue(100);
+        connectNodes(sender, consumerA);
+        connectNodes(sender, consumerB);
+
+        // Pre-fill sender backlog and give consumerA 80 so it only needs 20, consumerB needs 100.
+        inventory.putOrThrow(EXECUTABLE_CODE, 500, sender.entity);
+        inventory.putOrThrow(EXECUTABLE_CODE, 80, consumerA.entity);
+
+        // Send a 140 token through sender: consumerA gets 20 (capped at 100), consumerB gets 100 (capped at 100),
+        // and the remaining 20 stays in sender (500 + 20 = 520) instead of flooding either consumer.
+        inventory.sendOrThrow(EXECUTABLE_CODE, 140, sender.entity);
+        tick(120);
+        assertEquals(100L, consumerA.resources().get(EXECUTABLE_CODE));
+        assertEquals(100L, consumerB.resources().get(EXECUTABLE_CODE));
+        assertEquals(520L, sender.resources().get(EXECUTABLE_CODE));
+
+        // Now neither consumer is requesting; add a fallback handler after OnDemandRouter and verify
+        // OnDemandRouter returns SKIPPED without pulling sender's 520 stored stock into the incoming token.
+        var seenAmounts = new java.util.ArrayList<Long>();
+        sender.addPacketHandler((ctrl, packet, source, flags) -> {
+            if (packet instanceof com.mixfa.freq_wars.api.model.ResourceToken rt) seenAmounts.add(rt.amount());
+            return PacketReceivedResult.SKIPPED;
+        });
+        inventory.sendOrThrow(EXECUTABLE_CODE, 15, sender.entity);
+        assertEquals(List.of(15L), seenAmounts);
+        assertEquals(535L, sender.resources().get(EXECUTABLE_CODE));
+
+        // Verify freeInventorySpace cap when STOCK_LIMIT is 0 (unlimited): never overflow/burn.
+        consumerA.findFirstDataOfClass(NumberData.class, DefaultImpl.STOCK_LIMIT).setValue(0);
+        long fillTo = consumerA.structureComponent().inventoryLimit - 30;
+        inventory.putOrThrow(EXECUTABLE_CODE, fillTo - 100, consumerA.entity);
+        assertEquals(30L, consumerA.freeInventorySpace());
+        var burned = new java.util.concurrent.atomic.AtomicLong();
+        events.subscribe(com.mixfa.freq_wars.internal.logic.events.GameEvent.Burned.class, e -> burned.addAndGet(e.amount()));
+        inventory.sendOrThrow(EXECUTABLE_CODE, 50, sender.entity);
+        tick(120);
+        assertEquals(0L, burned.get());
+        assertEquals(0L, consumerA.freeInventorySpace());
+        assertEquals(555L, sender.resources().get(EXECUTABLE_CODE));
+    }
+
+    @Test
+    void onDemandRouterPropagatesDemandThroughRelaysAndFlushesBufferedStockWithoutNewPackets() {
+        var sender = router(65, "Send only to requesting ports");
+        var relayA = router(66, "Send only to requesting ports");
+        var relayB = router(67, "Send only to requesting ports");
+        var consumer = router(68, "Store locally");
+        DefaultImpl.addSupplySettings(consumer);
+        consumer.data().add(new ResourceData("Requests", Set.of(EXECUTABLE_CODE)));
+        consumer.findFirstDataOfClass(NumberData.class, DefaultImpl.STOCK_LIMIT).setValue(50);
+
+        // Include a bidirectional cycle between relayA and relayB to verify cycle safety.
+        connectNodes(sender, relayA);
+        connectNodes(relayA, relayB);
+        connectNodes(relayB, consumer);
+
+        // Place stock directly into sender's buffer without delivering any packet to it.
+        inventory.putOrThrow(EXECUTABLE_CODE, 200, sender.entity);
+        tick(300);
+        assertEquals(50L, consumer.resources().get(EXECUTABLE_CODE));
+        assertEquals(150L, sender.resources().get(EXECUTABLE_CODE));
+        assertEquals(0L, relayA.resources().getOrDefault(EXECUTABLE_CODE, 0L));
+        assertEquals(0L, relayB.resources().getOrDefault(EXECUTABLE_CODE, 0L));
+
+        // Consumer consumes 30; buffered stock automatically refills it to 50 with no incoming packet.
+        inventory.takeOrThrow(EXECUTABLE_CODE, 30, consumer.entity);
+        assertEquals(20L, consumer.resources().get(EXECUTABLE_CODE));
+        tick(300);
+        assertEquals(50L, consumer.resources().get(EXECUTABLE_CODE));
+        assertEquals(120L, sender.resources().get(EXECUTABLE_CODE));
+    }
+
+    @Test
+    void multiHopDemandRouterAndRequestingSelectorRouteAcrossPassiveHopsAndRespectLimits() {
+        var sender = router(65, "Route to requesting nodes (multi-hop)");
+        var passiveHop = router(66, "Store locally");
+        var nearConsumer = router(67, "Store locally");
+        var farConsumer = router(68, "Store locally");
+        DefaultImpl.addSupplySettings(nearConsumer);
+        DefaultImpl.addSupplySettings(farConsumer);
+        nearConsumer.data().add(new ResourceData("Requests", Set.of(WIRE)));
+        farConsumer.data().add(new ResourceData("Requests", Set.of(WIRE)));
+        nearConsumer.findFirstDataOfClass(NumberData.class, DefaultImpl.STOCK_LIMIT).setValue(40);
+        farConsumer.findFirstDataOfClass(NumberData.class, DefaultImpl.STOCK_LIMIT).setValue(30);
+
+        connectNodes(sender, passiveHop);
+        connectNodes(passiveHop, nearConsumer);
+        connectNodes(nearConsumer, farConsumer);
+
+        // Buffer 100 in sender; MultiHopDemandRouter flushes 40 to near and 30 to far through passiveHop.
+        inventory.putOrThrow(WIRE, 100, sender.entity);
+        tick(400);
+        assertEquals(40L, nearConsumer.resources().get(WIRE));
+        assertEquals(30L, farConsumer.resources().get(WIRE));
+        assertEquals(30L, sender.resources().get(WIRE));
+        assertEquals(0L, passiveHop.resources().getOrDefault(WIRE, 0L));
+
+        // Also test UseRouter with RoutingTargetSelector.requesting() flushing buffered stock while sender
+        // is also still connected: in-flight tracking guarantees farConsumer receives exactly 15 (total 30), not 30+15.
+        var useSender = router(69, "UseRouter (node routing settings)");
+        connectNodes(useSender, passiveHop);
+        var routing = useSender.findFirstDataOfClass(RoutingData.class).getRoutingSettings();
+        routing.predicates().add(com.mixfa.freq_wars.api.model.PacketRoutingPredicate.allPackets());
+        routing.targetSelectors().add(com.mixfa.freq_wars.api.network.RoutingTargetSelector.requesting());
+        inventory.takeOrThrow(WIRE, 15, farConsumer.entity);
+        inventory.putOrThrow(WIRE, 50, useSender.entity);
+        tick(400);
+        assertEquals(30L, farConsumer.resources().get(WIRE));
+        assertEquals(65L, sender.resources().get(WIRE) + useSender.resources().get(WIRE));
+
+        // Now drain sender so only useSender has stock, verifying UseRouter + Requesting alone flushes exact demand.
+        inventory.takeOrThrow(WIRE, sender.resources().get(WIRE), sender.entity);
+        long useBefore = useSender.resources().get(WIRE);
+        inventory.takeOrThrow(WIRE, 10, farConsumer.entity);
+        tick(400);
+        assertEquals(30L, farConsumer.resources().get(WIRE));
+        assertEquals(useBefore - 10, useSender.resources().get(WIRE));
+    }
+
+    @Test
+    void processorBufferFlushKeepsOwnRecipeInputsWhileFlushingOutputs() {
+        buildFirst(StructureType.PROCESSOR, 65, 64);
+        var cpu = node(65);
+        var consumer = router(66, "Store locally");
+        DefaultImpl.addSupplySettings(consumer);
+        consumer.data().add(new ResourceData("Requests", Set.of(EXECUTABLE_CODE, METADATA)));
+        consumer.findFirstDataOfClass(NumberData.class, DefaultImpl.STOCK_LIMIT).setValue(100);
+        connectNodes(cpu, consumer);
+
+        var proc = ResourceProcessorComponent.mapper.get(cpu.entity);
+        proc.setResourceConversion(ResourceConversion.DECOMPILE_EXECUTABLE);
+        // Disable CPU so it does not consume inputs during the test.
+        proc.resourceProcessingUnit.disable();
+        inventory.putOrThrow(EXECUTABLE_CODE, 25, cpu.entity);
+        inventory.putOrThrow(METADATA, 15, cpu.entity);
+        proc.resourceProcessingUnit.enable();
+        // Flush buffered non-input METADATA while keeping recipe input EXECUTABLE_CODE;
+        // tick 65 ticks (< 90 tick DECOMPILE_EXECUTABLE cycle) so transfer completes before any new output is produced.
+        cpu.packetHandlers()[0].onTick(cpu);
+        tick(65);
+        assertEquals(15L, consumer.resources().get(METADATA));
+        assertEquals(0L, consumer.resources().getOrDefault(EXECUTABLE_CODE, 0L));
+    }
+
+    @Test
     void networkDoesNotAutomaticallyRefillFromCore() {
         buildFirst(StructureType.HEALER, 65, 64);
         var healer = node(65);
@@ -305,6 +459,23 @@ class DefaultImplTest {
         assertEquals(500L, storage.resourcesUnsafe().get(METADATA));
         assertEquals(500L, storage.resourcesUnsafe().get(EXECUTABLE_CODE));
         assertEquals(0, network.totalBackpressure());
+    }
+
+    @Test
+    void useRouterIsAvailableForRadarAndAllBuildableStructures() {
+        var name = "UseRouter (node routing settings)";
+        for (var type : StructureType.values()) {
+            switch (type) {
+                case CLOUD_STORAGE, OUTPOST, SOLAR_ARRAY, BATTERY, FUSION_REACTOR -> {}
+                default -> assertTrue(
+                        options.buildOptions(type, game, 0, 0).stream().anyMatch(option -> option.text().equals(name)),
+                        "Missing UseRouter option for " + type);
+            }
+        }
+        var radarOption = options.buildOptions(StructureType.RADAR, game, 65, 64).stream()
+                .filter(option -> option.text().equals(name)).findFirst().orElseThrow();
+        radarOption.action().run();
+        assertNotNull(node(65).findFirstDataOfClass(RoutingData.class));
     }
 
     @Test
@@ -611,5 +782,54 @@ class DefaultImplTest {
         near.value = true;
         tick(60);
         assertSame(node(65).entity, ai.selectTarget(position, true, grid, context, null).entity);
+    }
+
+    private static final class SelfReferencingHandler implements com.mixfa.freq_wars.api.network.PacketHandler {
+        final com.mixfa.freq_wars.api.network.StructureControl owner;
+
+        SelfReferencingHandler(com.mixfa.freq_wars.api.network.StructureControl owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public PacketReceivedResult onPacketReceived(com.mixfa.freq_wars.api.network.StructureControl control,
+                                                     com.mixfa.freq_wars.api.model.NetworkPacket packet,
+                                                     com.mixfa.freq_wars.api.network.StructureControl source,
+                                                     long flags) {
+            assertSame(control, owner);
+            return PacketReceivedResult.SKIPPED;
+        }
+    }
+
+    @Test
+    void useRouterAndSelfReferencingHandlersSurviveSaveAndRecover(@TempDir Path dir) {
+        var saves = new SerializationSystem(entities, tokens, notifications, new Kryo(new MapReferenceResolver()), map, storage);
+        engine.addSystem(saves);
+
+        var source = router(65, "UseRouter (node routing settings)");
+        var destination = router(66, "Store locally");
+        connectNodes(source, destination);
+        var routing = source.findFirstDataOfClass(RoutingData.class).getRoutingSettings();
+        routing.predicates().add(com.mixfa.freq_wars.api.model.PacketRoutingPredicate.allPackets());
+        routing.targetSelectors().add(com.mixfa.freq_wars.api.network.RoutingTargetSelector.byStructureType(StructureType.DATABASE));
+        source.addPacketHandler(new SelfReferencingHandler(source));
+
+        var file = dir.resolve("use-router").toString();
+        assertTrue(saves.saveGameTo(file));
+        assertTrue(saves.recover(file));
+
+        var recoveredSource = node(65);
+        var recoveredDestination = node(66);
+        var selfHandler = java.util.Arrays.stream(recoveredSource.packetHandlers())
+                .map(w -> w.packetHandler)
+                .filter(SelfReferencingHandler.class::isInstance)
+                .map(SelfReferencingHandler.class::cast)
+                .findFirst()
+                .orElseThrow();
+        assertSame(recoveredSource, selfHandler.owner);
+
+        inventory.sendOrThrow(RAW_TRAFFIC, 9, recoveredSource.entity);
+        tick(60);
+        assertEquals(9L, recoveredDestination.resources().get(RAW_TRAFFIC));
     }
 }

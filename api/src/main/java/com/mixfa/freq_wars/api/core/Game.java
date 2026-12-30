@@ -9,6 +9,7 @@ import com.mixfa.freq_wars.api.network.NetworkRouter;
 import com.mixfa.freq_wars.api.network.PacketHandler;
 import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
+import com.mixfa.freq_wars.api.network.RoutingObserver;
 import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.api.network.StructureControl;
 import com.mixfa.freq_wars.api.nsdata.PortObjectMap;
@@ -107,6 +108,12 @@ public interface Game {
         registerRoutingTargetSelector(name, constructorFactory(selectorClass));
     }
 
+    void registerRoutingObserver(String name, Function<StructureControl, RoutingObserver> observerCreator);
+
+    default void registerRoutingObserver(String name, Class<? extends RoutingObserver> observerClass) {
+        registerRoutingObserver(name, constructorFactory(observerClass));
+    }
+
     private static <T> Function<StructureControl, T> constructorFactory(Class<? extends T> type) {
         var ref = new Object() {
             Constructor<? extends T> constructor;
@@ -144,7 +151,23 @@ public interface Game {
         addNotification(title, message, type);
     }
 
+    default void addNotification(StructureControl structure, String title, String message,
+                                 NotificationType type, List<RecoverableAction> actions) {
+        addNotification(title, message, type, actions);
+    }
+
+    default void addNotification(StructureControl structure, String title, String message, NotificationType type) {
+        addNotification(structure, title, message, type, List.of());
+    }
+
     NetworkRouter networkRouter();
 
     Iterable<? extends StructureControl> allStructures();
+
+    /** Lookup a structure by ID, or {@code null} if not present. */
+    default StructureControl structure(int id) {
+        for (var node : allStructures())
+            if (node.id() == id) return node;
+        return null;
+    }
 }

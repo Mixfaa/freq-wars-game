@@ -56,7 +56,8 @@ public final class Simulation implements AutoCloseable {
         var structureUpdateSystem = new StructureUpdateSystem(mapSystem, cloudStorageSystem);
         var healthSystem = new HealthSystem(mapSystem);
 
-        var enemySystem = new EnemySystem(entities, mapSystem, logicContextSystem);
+        var workloadProvider = new WorkloadProviderImpl();
+        var enemySystem = new EnemySystem(entities, mapSystem, logicContextSystem, workloadProvider, events);
         spatial = new WorldSpatialIndex(engine);
         var movingSystem = new MovingSystem(mapSystem, spatial);
 
@@ -77,7 +78,7 @@ public final class Simulation implements AutoCloseable {
         engine.addSystem(logicContextSystem);
         engine.addSystem(new QolSystem());
         engine.addSystem(structureUpdateSystem);
-        engine.addSystem(new WorkloadProviderImpl());
+        engine.addSystem(workloadProvider);
 
         game = new GameImpl(engine, new StructureFactory(engine, entities, names), options, notifications, events);
         GameCtx.initialize(game, logger);

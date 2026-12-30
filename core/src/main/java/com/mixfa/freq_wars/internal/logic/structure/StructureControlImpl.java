@@ -198,6 +198,16 @@ public class StructureControlImpl implements StructureControl {
     }
 
     @Override
+    public long incomingAmount(ResourceType type) {
+        return networkModel == null ? 0L : networkModel.incomingAmount(id(), type);
+    }
+
+    @Override
+    public long totalIncomingAmount() {
+        return networkModel == null ? 0L : networkModel.totalIncomingAmount(id());
+    }
+
+    @Override
     public ResourceToken obtainToken(ResourceType type, long amount) {
         return structureSystem.obtain(type, amount, entity);
     }

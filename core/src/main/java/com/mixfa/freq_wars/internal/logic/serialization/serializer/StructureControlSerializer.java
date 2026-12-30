@@ -70,6 +70,14 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         input.readInt();
         input.readInt();
 
+        var ports = new PortsImpl();
+        StructureControlImpl control = structureCmp != null
+                ? structureCmp.structControl
+                : new StructureControlImpl(ent, ports, new StructureSettings(), networkModel, structSystem);
+        if (structureCmp == null) control.flags(flags);
+        // Register before reading settings/handlers so cyclic references back to this control resolve.
+        kryo.reference(control);
+
         StructureSettings settings;
         Set<NetworkStructData> data = null;
         if (sharedSettingsFormat) {
@@ -81,7 +89,6 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
         }
 
         var size = input.readInt();
-        var ports = new PortsImpl();
         for (int i = 0; i < size; i++) {
             var id = input.readInt();
             var direction = directedPortsFormat ? PortDirection.values()[input.readByte()] : PortDirection.BOTH;
@@ -99,14 +106,9 @@ public class StructureControlSerializer extends Serializer<StructureControlImpl>
             settings.packetHandlers(handlers);
         }
 
-        if (structureCmp != null) return structureCmp.structControl;
+        if (structureCmp != null) return control;
 
-        var control = new StructureControlImpl(ent,
-                ports,
-                settings,
-                networkModel,
-                structSystem);
-        control.flags(flags);
+        control.structureSettings(settings);
         return control;
     }
 }

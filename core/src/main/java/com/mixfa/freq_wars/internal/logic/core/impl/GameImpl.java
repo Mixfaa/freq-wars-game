@@ -13,6 +13,7 @@ import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.api.model.PacketRoutingPredicate;
 import com.mixfa.freq_wars.api.network.NetworkRouter;
 import com.mixfa.freq_wars.api.network.PacketHandler;
+import com.mixfa.freq_wars.api.network.RoutingObserver;
 import com.mixfa.freq_wars.api.network.RoutingTargetSelector;
 import com.mixfa.freq_wars.api.enumeration.StructureType;
 import com.mixfa.freq_wars.api.network.StructureControl;
@@ -236,6 +237,11 @@ public class GameImpl implements Game {
     }
 
     @Override
+    public void registerRoutingObserver(String name, Function<StructureControl, RoutingObserver> observerCreator) {
+        options.registerRoutingObserver(name, observerCreator);
+    }
+
+    @Override
     public void addNotification(String title, String message, NotificationType type) {
         notifications.add(title, message, type);
     }
@@ -246,6 +252,12 @@ public class GameImpl implements Game {
     }
 
     @Override
+    public void addNotification(StructureControl structure, String title, String message,
+                                NotificationType type, List<RecoverableAction> actions) {
+        notifications.addForStructure(structure, title, message, type, actions);
+    }
+
+    @Override
     public NetworkRouter networkRouter() {
         return networkRouter;
     }
@@ -253,5 +265,10 @@ public class GameImpl implements Game {
     @Override
     public Iterable<? extends StructureControl> allStructures() {
         return networkModel.getNodes();
+    }
+
+    @Override
+    public StructureControl structure(int id) {
+        return networkModel.node(id);
     }
 }

@@ -68,7 +68,7 @@ final class BuildBar {
         if (shiftHeld) {
             ImGui.textColored(120, 225, 165, 255, "WIRING MODE: click a structure to link/unlink");
         } else {
-            ImGui.textUnformatted("X Actions   Shift+click Wire");
+            ImGui.textUnformatted("RMB/X Actions   Shift+click Wire");
         }
         if (Gdx.graphics.getWidth() >= 560) ImGui.sameLine();
         ImGui.textUnformatted("Home Core   R Ranges " + (ranges ? "on" : "off"));

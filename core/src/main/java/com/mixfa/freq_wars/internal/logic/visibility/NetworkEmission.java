@@ -10,8 +10,17 @@ public final class NetworkEmission {
 
     public static float calculateEmission(Entity entity, WorkloadProvider workloadProvider) {
         var structCmp = StructureComponent.mapper.get(entity);
-        if (structCmp == null) return 0.0f;
+        if (structCmp == null || workloadProvider == null) return 0.0f;
 
         return structCmp.type.baseEmission * workloadProvider.loadOf(Flags.extractId(entity.flags));
+    }
+
+    public static float calculateTotalEmission(Iterable<Entity> structures, WorkloadProvider workloadProvider) {
+        if (structures == null || workloadProvider == null) return 0.0f;
+        float total = 0.0f;
+        for (var entity : structures) {
+            total += calculateEmission(entity, workloadProvider);
+        }
+        return total;
     }
 }

@@ -4,20 +4,25 @@ import com.badlogic.ashley.core.*;
 import com.mixfa.freq_wars.api.GameException;
 import com.mixfa.freq_wars.api.model.*;
 import com.mixfa.freq_wars.api.network.*;
+import com.mixfa.freq_wars.api.utils.Utils;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.NetworkNodeGraph;
 
-import java.util.List;
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Optional;
-import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
+import java.util.List;
 
 public class NetworkRouterImpl extends EntitySystem implements NetworkRouter, EntityListener {
+    private static final Comparator<ScoredRoute> SCORE_ORDER = Comparator
+        .comparingDouble(ScoredRoute::score).reversed()
+        .thenComparingInt(sr -> sr.route().length())
+        .thenComparingInt(sr -> sr.target().id());
+
     private final NetworkNodeGraph nodeGraph = new NetworkNodeGraph();
+    private final DispatchHistory dispatchHistory = new DispatchHistory();
     private final GameEvents gameEvents;
     private final NetworkModel networkModel;
     private GameEvents.Subscription connectedSubscription;
@@ -36,6 +41,7 @@ public class NetworkRouterImpl extends EntitySystem implements NetworkRouter, En
         disconnectedSubscription = gameEvents.subscribe(GameEvent.StructureDisconnected.class, this::onStructureDisconnected);
         removedSubscription = gameEvents.subscribe(GameEvent.StructureRemoved.class, this::onStructureRemoved);
         nodeGraph.clear();
+        dispatchHistory.clear();
         var structures = Family.all(StructureComponent.class).get();
         engine.addEntityListener(structures, this);
         for (var entity : engine.getEntitiesFor(structures)) entityAdded(entity);
@@ -76,41 +82,86 @@ public class NetworkRouterImpl extends EntitySystem implements NetworkRouter, En
         nodeGraph.onRemoved(StructureComponent.mapper.get(entity).structControl.id());
     }
 
-    private void onStructureRemoved(GameEvent.StructureRemoved structureRemoved) {
-        nodeGraph.onRemoved(structureRemoved.id());
+    private void onStructureRemoved(GameEvent.StructureRemoved event) {
+        nodeGraph.onRemoved(event.id());
     }
 
-    private void onStructureDisconnected(GameEvent.StructureDisconnected structureDisconnected) {
-        nodeGraph.onDisconnected(structureDisconnected.firstId(), structureDisconnected.secondId());
+    private void onStructureDisconnected(GameEvent.StructureDisconnected event) {
+        nodeGraph.onDisconnected(event.firstId(), event.secondId());
     }
 
-    private void onStructureConnected(GameEvent.StructureConnected structureConnected) {
-        nodeGraph.onConnected(structureConnected.firstId(), structureConnected.secondId());
+    private void onStructureConnected(GameEvent.StructureConnected event) {
+        nodeGraph.onConnected(event.firstId(), event.secondId());
     }
 
-    private <T extends NetworkPacket> Stream<RoutedNetworkPacket<T>> mapPackets(StructureControl src, T packet, RoutingTargetSelector targetSelector) {
-        // Ashley reuses iterators. Finish the snapshot before predicates can start nested searches.
-        var nodes = StreamSupport.stream(networkModel.getNodes().spliterator(), false).toList();
-        return nodes.stream()
-            .filter(ctrl -> ctrl.id() != src.id() && targetSelector.test(src, ctrl, packet))
-            .map(target -> nodeGraph.route(src.id(), target.id()))
-            .flatMap(Optional::stream)
-            .sorted(Comparator.comparingInt(RoutingData::length))
-            .map(route -> switch (packet) {
-                case ResourceToken rt -> (RoutedNetworkPacket<T>) new RoutedResourceToken(route, rt);
-                default -> new RoutedNetworkPacket.Impl<>(route, packet);
-            });
+    private record ScoredRoute(StructureControl target, RoutingData route, double score) {
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T extends NetworkPacket> RoutedNetworkPacket<T> wrapPacket(RoutingData route, T unwrapped) {
+        return switch (unwrapped) {
+            case ResourceToken rt -> (RoutedNetworkPacket<T>) new RoutedResourceToken(route, rt);
+            default -> new RoutedNetworkPacket.Impl<>(route, unwrapped);
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T extends NetworkPacket> List<ScoredRoute> findScoredRoutes(
+            StructureControl src, T packet, RoutingTargetSelector targetSelector, RoutingTargetScorer scorer) {
+        var effectiveScorer = scorer == null ? RoutingTargetScorer.NONE : scorer;
+        var unwrapped = (T) Utils.unwrapPacket(packet);
+        var reachable = nodeGraph.reachableRoutes(src.id());
+        if (reachable.isEmpty()) return List.of();
+
+        var matches = new ArrayList<ScoredRoute>();
+        for (var route : reachable.values()) {
+            var target = networkModel.node(route.destination());
+            if (target == null || target.id() == src.id()) continue;
+            if (!targetSelector.test(src, target, unwrapped)) continue;
+            matches.add(new ScoredRoute(target, route, effectiveScorer.score(src, target, unwrapped)));
+        }
+        return matches;
     }
 
     @Override
-    public <T extends NetworkPacket> List<RoutedNetworkPacket<T>> routeFirst(StructureControl src, T packet, RoutingTargetSelector targetSelector) {
-        return mapPackets(src, packet, targetSelector).findFirst().map(List::of).orElse(List.of());
+    @SuppressWarnings("unchecked")
+    public <T extends NetworkPacket> List<RoutedNetworkPacket<T>> routeFirst(
+            StructureControl src, T packet, RoutingTargetSelector targetSelector, RoutingTargetScorer scorer) {
+        var effectiveScorer = scorer == null ? RoutingTargetScorer.NONE : scorer;
+        var unwrapped = (T) Utils.unwrapPacket(packet);
+        var reachable = nodeGraph.reachableRoutes(src.id());
+        if (reachable.isEmpty()) return List.of();
+
+        ScoredRoute best = null;
+        for (var route : reachable.values()) {
+            var target = networkModel.node(route.destination());
+            if (target == null || target.id() == src.id()) continue;
+            if (!targetSelector.test(src, target, unwrapped)) continue;
+            var candidate = new ScoredRoute(target, route, effectiveScorer.score(src, target, unwrapped));
+            if (best == null || SCORE_ORDER.compare(candidate, best) < 0) {
+                best = candidate;
+            }
+        }
+        return best == null ? List.of() : List.of(wrapPacket(best.route(), unwrapped));
     }
 
     @Override
-    public <T extends NetworkPacket> List<RoutedNetworkPacket<T>> routeAll(StructureControl src, T packet, RoutingTargetSelector targetSelector) {
+    @SuppressWarnings("unchecked")
+    public <T extends NetworkPacket> List<RoutedNetworkPacket<T>> routeAll(
+            StructureControl src, T packet, RoutingTargetSelector targetSelector, RoutingTargetScorer scorer) {
         if (packet instanceof ResourceToken)
             throw new GameException("Split resource tokens before routing to multiple destinations");
-        return mapPackets(src, packet, targetSelector).toList();
+        var unwrapped = (T) Utils.unwrapPacket(packet);
+        var matches = findScoredRoutes(src, unwrapped, targetSelector, scorer);
+        if (matches.isEmpty()) return List.of();
+        matches.sort(SCORE_ORDER);
+        var result = new ArrayList<RoutedNetworkPacket<T>>(matches.size());
+        for (var sr : matches) result.add(wrapPacket(sr.route(), unwrapped));
+        return result;
+    }
+
+    @Override
+    public DispatchHistory dispatchHistory() {
+        return dispatchHistory;
     }
 }

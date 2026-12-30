@@ -10,6 +10,7 @@ import com.mixfa.freq_wars.internal.logic.industry.ResearchSystem;
 import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImBoolean;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -23,6 +24,7 @@ public final class TechnologyMenu implements RenderableMenu {
     private static final Map<Technology, int[]> POSITIONS = indexPositions(TIERS);
     private final ResearchSystem research;
     private final CloudStorageSystem storage;
+    private final ImBoolean windowOpen = new ImBoolean(true);
     private Technology selected;
 
     static List<List<Technology>> buildTiers() {
@@ -79,7 +81,8 @@ public final class TechnologyMenu implements RenderableMenu {
     }
 
     boolean renderWindow() {
-        ImGui.begin("Technology tree", ImGuiWindowFlags.NoCollapse);
+        windowOpen.set(true);
+        ImGui.begin("Technology tree", windowOpen, ImGuiWindowFlags.NoCollapse);
         boolean close = ImGui.button("Close");
         ImGui.sameLine();
         ImGui.textUnformatted(research.active() == null ? "Core lab idle"
@@ -148,6 +151,6 @@ public final class TechnologyMenu implements RenderableMenu {
             ImGui.endDisabled();
         }
         ImGui.end();
-        return close;
+        return close || !windowOpen.get();
     }
 }

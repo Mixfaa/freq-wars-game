@@ -12,10 +12,14 @@ import com.mixfa.freq_wars.api.nsdata.NetworkStructData;
 import com.mixfa.freq_wars.api.time.TickClock;
 import com.mixfa.freq_wars.api.utils.Utils;
 import com.mixfa.freq_wars.internal.logic.core.EntityFactory;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.Simulation;
+import com.mixfa.freq_wars.internal.logic.core.TokenTable;
 import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.enemy.EnemySystem;
+import com.mixfa.freq_wars.internal.logic.group.component.NameComponent;
 import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
+import com.mixfa.freq_wars.internal.logic.structure.StructureSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
@@ -80,18 +84,128 @@ class ImprovementsTest {
     }
 
     @Test
-    void exceptionNotificationProvidesLocateAction() {
+    void exceptionNotificationProvidesNameAndLocateAction() {
         var events = new GameEvents();
         var notifications = new NotificationDisplay();
         var focused = new AtomicReference<String>();
         notifications.setFocusHandler((x, y) -> focused.set(x + "," + y));
         notifications.bind(events);
 
-        var entity = new Entity().add(PositionComponent.tile(15, 22, PositionType.STATIC));
+        var entity = new Entity()
+                .add(PositionComponent.tile(15, 22, PositionType.STATIC))
+                .add(NameComponent.named("Orion Mainframe"))
+                .add(new StructureComponent(StructureType.PROCESSOR, null, null));
         events.publish(new GameEvent.ExceptionOccurred(new RuntimeException("boom"), Optional.of(entity)));
-        // Focus handler is invoked when the locate action is triggered; verify binding succeeds cleanly.
-        assertNull(focused.get());
+
+        var entries = notifications.entries();
+        assertEquals(1, entries.size());
+        assertTrue(entries.getFirst().message().contains("Orion Mainframe (CPU)"));
+        assertTrue(entries.getFirst().message().contains("boom"));
+        assertEquals(1, entries.getFirst().actions().size());
+        assertEquals("Locate (15, 22)", entries.getFirst().actions().getFirst().caption());
+        entries.getFirst().actions().getFirst().runSafe();
+        assertEquals("15,22", focused.get());
         notifications.unbind();
+    }
+
+    @Test
+    void burnedNotificationShowsStructureNameAggregatesPerStructureAndLocates() {
+        var events = new GameEvents();
+        var notifications = new NotificationDisplay();
+        var focused = new AtomicReference<String>();
+        notifications.setFocusHandler((x, y) -> focused.set(x + "," + y));
+        notifications.bind(events);
+
+        var minerA = new Entity()
+                .add(PositionComponent.tile(10, 12, PositionType.STATIC))
+                .add(NameComponent.named("Compile Driver"))
+                .add(new StructureComponent(StructureType.MINER, null, null));
+        minerA.flags = Flags.setId(0, 7);
+
+        var minerB = new Entity()
+                .add(PositionComponent.tile(20, 25, PositionType.STATIC))
+                .add(NameComponent.named("Parse Bus"))
+                .add(new StructureComponent(StructureType.MINER, null, null));
+        minerB.flags = Flags.setId(0, 8);
+
+        events.publish(new GameEvent.Burned(ResourceType.EXECUTABLE_CODE, 40, minerA));
+        events.publish(new GameEvent.Burned(ResourceType.EXECUTABLE_CODE, 60, minerA));
+        events.publish(new GameEvent.Burned(ResourceType.EXECUTABLE_CODE, 15, minerB));
+
+        var entries = notifications.entries();
+        assertEquals(2, entries.size());
+
+        var first = entries.get(0);
+        assertEquals("Resource burned", first.title());
+        assertTrue(first.message().contains("Compile Driver (Drill)"));
+        assertTrue(first.message().contains("100"));
+        assertEquals(1, first.actions().size());
+        assertEquals("Locate (10, 12)", first.actions().getFirst().caption());
+        first.actions().getFirst().runSafe();
+        assertEquals("10,12", focused.get());
+
+        var second = entries.get(1);
+        assertTrue(second.message().contains("Parse Bus (Drill)"));
+        assertTrue(second.message().contains("15"));
+        assertEquals("Locate (20, 25)", second.actions().getFirst().caption());
+        second.actions().getFirst().runSafe();
+        assertEquals("20,25", focused.get());
+        notifications.unbind();
+    }
+
+    @Test
+    void errorDisplayShowsStructureNameAndLocatesStructure() {
+        var errors = new ErrorDisplay();
+        var focused = new AtomicReference<String>();
+        errors.setFocusHandler((x, y) -> focused.set(x + "," + y));
+
+        var entity = new Entity()
+                .add(PositionComponent.tile(33, 44, PositionType.STATIC))
+                .add(NameComponent.named("Vega Core"))
+                .add(new StructureComponent(StructureType.PROCESSOR, null, null));
+
+        errors.displayError(new GameException("Not enough resources"), entity);
+        assertTrue(errors.isVisible());
+        assertEquals("Vega Core (CPU)", errors.structureLabel());
+        assertEquals("Not enough resources", errors.message());
+        var locate = errors.locateAction();
+        assertNotNull(locate);
+        assertEquals("Locate (33, 44)", locate.caption());
+        locate.runSafe();
+        assertEquals("33,44", focused.get());
+
+        errors.displayError(new GameException("Generic error"));
+        assertNull(errors.structureLabel());
+        assertNull(errors.locateAction());
+    }
+
+    @Test
+    void structureNotificationForControlIncludesLocateAlongsideRepairActions() {
+        var notifications = new NotificationDisplay();
+        var focused = new AtomicReference<String>();
+        notifications.setFocusHandler((x, y) -> focused.set(x + "," + y));
+
+        var entity = new Entity()
+                .add(PositionComponent.tile(5, 9, PositionType.STATIC))
+                .add(NameComponent.named("Alpha Router"))
+                .add(new StructureComponent(StructureType.DATABASE, null, null));
+        var control = new StructureControlImpl(entity, null, null);
+        var repaired = new AtomicReference<>(false);
+        notifications.addForStructure(control, "Balancing data not found",
+                "Add balancing data to Alpha Router (#1)",
+                com.mixfa.freq_wars.api.enumeration.NotificationType.BAD,
+                java.util.List.of(new com.mixfa.freq_wars.api.RecoverableAction("Add balancing data", () -> repaired.set(true))));
+
+        var entries = notifications.entries();
+        assertEquals(1, entries.size());
+        var actions = entries.getFirst().actions();
+        assertEquals(2, actions.size());
+        assertEquals("Add balancing data", actions.get(0).caption());
+        assertEquals("Locate (5, 9)", actions.get(1).caption());
+        actions.get(0).runSafe();
+        assertTrue(repaired.get());
+        actions.get(1).runSafe();
+        assertEquals("5,9", focused.get());
     }
 
     @Test

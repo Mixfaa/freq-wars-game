@@ -8,6 +8,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public enum StructurePrice {
     MINER(ResourceType.HARDWARE_SCRAP.makeCost(10)),
+    BIG_MINER_2X2(ResourceType.HARDWARE_SCRAP.makeCost(35)),
+    BIG_MINER_3X3(ResourceType.HARDWARE_SCRAP.makeCost(75)),
     PROCESSOR(ResourceType.HARDWARE_SCRAP.makeCost(20)),
     MINER_UPGRADE(Map.of(ResourceType.HARDWARE_SCRAP, 50L, ResourceType.COIL, 4L)),
     PROCESSOR_UPGRADE(Map.of(ResourceType.HARDWARE_SCRAP, 100L, ResourceType.CIRCUIT_BOARD, 8L)),

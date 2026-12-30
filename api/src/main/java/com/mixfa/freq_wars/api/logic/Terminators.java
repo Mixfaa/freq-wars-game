@@ -97,7 +97,7 @@ public interface Terminators {
 
             var balancingData = structControl.findFirstDataOfClass(NetworkStructData.BalancingData.class);
             if (balancingData == null) {
-                GameCtx.instance().addNotification("Balancing data not found",
+                GameCtx.instance().addNotification(structControl, "Balancing data not found",
                     "Add balancing data to " + structControl.name() + " (#" + structControl.id() + ")",
                     NotificationType.BAD, List.of(new RecoverableAction("Add balancing data", () -> {
                         if (structControl.findFirstDataOfClass(NetworkStructData.BalancingData.class) == null)

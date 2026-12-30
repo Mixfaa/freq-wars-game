@@ -97,6 +97,29 @@ public class StructureSystem extends EntitySystem {
         return true;
     }
 
+    /** Manually deletes up to {@code amount} of {@code type} from a structure's inventory (UI-only). */
+    public long deleteResources(ResourceType type, long amount, Entity entity) {
+        if (type == null || amount <= 0 || entity == null) return 0;
+        var inventory = StructureComponent.mapper.get(entity);
+        if (inventory == null) return 0;
+
+        long available = inventory.resources.getOrDefault(type, 0L);
+        if (available <= 0) return 0;
+
+        long deleted = Math.min(available, amount);
+        long remaining = available - deleted;
+        if (remaining <= 0) inventory.resources.remove(type);
+        else inventory.resources.put(type, remaining);
+        return deleted;
+    }
+
+    /** Manually clears all resources from a structure's inventory (UI-only). */
+    public void clearResources(Entity entity) {
+        if (entity == null) return;
+        var inventory = StructureComponent.mapper.get(entity);
+        if (inventory != null) inventory.resources.clear();
+    }
+
 
     public boolean hasEnoughResources(StructurePrice price, Entity entity) {
         var inventory = StructureComponent.mapper.get(entity);
@@ -165,7 +188,7 @@ public class StructureSystem extends EntitySystem {
         long stored = Math.min(token.amount(), structureCmp.structControl.freeInventorySpace());
         long burned = token.amount() - stored;
         if (burned > 0) {
-            var event = new GameEvent.Burned(token.resourceType(), burned);
+            var event = new GameEvent.Burned(token.resourceType(), burned, entity);
             LogComponent.mapper.get(entity).add(event);
             events.publish(event);
         }

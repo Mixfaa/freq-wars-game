@@ -24,7 +24,7 @@ public class StructureComponent implements Component {
     public NetworkStructureLevel level;
     public final Structure impl;
 
-    public float nodeLastSendTime;
+    public float sendCooldown;
     public final Queue<TransferRequest> transferRequestQueue = new ArrayDeque<>();
 
     public StructureComponent(
