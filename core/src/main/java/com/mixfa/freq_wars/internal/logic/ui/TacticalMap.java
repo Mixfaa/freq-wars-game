@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.utils.Disposable;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
 import com.mixfa.freq_wars.internal.logic.navigation.NavigationGrid;
+import com.mixfa.freq_wars.internal.logic.player.component.PlayerComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
@@ -24,13 +25,16 @@ import static com.mixfa.freq_wars.api.core.GameConstants.*;
 final class TacticalMap implements Disposable {
     private final SystemsContainer sc;
     private final ImmutableArray<Entity> contacts;
+    private final ImmutableArray<Entity> players;
     private NavigationGrid terrain;
     private Texture background;
 
     TacticalMap(SystemsContainer sc) {
         this.sc = sc;
-        contacts = sc.mapSystem().getEngine().getEntitiesFor(Family.all(PositionComponent.class)
+        var engine = sc.mapSystem().getEngine();
+        contacts = engine.getEntitiesFor(Family.all(PositionComponent.class)
                 .one(EnemyComponent.class, StructureComponent.class).get());
+        players = engine.getEntitiesFor(Family.all(PositionComponent.class, PlayerComponent.class).get());
     }
 
     private void rebuild() {
@@ -86,6 +90,12 @@ final class TacticalMap implements Disposable {
             if (hostile) enemies++;
             float x = left + pos.x * sx, y = top + size - pos.y * sy;
             draw.addRectFilled(x - 2, y - 2, x + 2, y + 2, hostile ? 0xff5353ff : 0xffefff64);
+        }
+        for (var player : players) {
+            var pos = PositionComponent.mapper.get(player);
+            float px = left + pos.x * sx, py = top + size - pos.y * sy;
+            draw.addCircleFilled(px, py, 4f, 0xff10141c);
+            draw.addCircleFilled(px, py, 2.8f, 0xff44f0ff);
         }
         var camera = sc.camera();
         float x = left + camera.position.x * sx, y = top + size - camera.position.y * sy;

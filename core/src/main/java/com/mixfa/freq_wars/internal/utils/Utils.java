@@ -35,10 +35,7 @@ public class Utils {
     public static boolean checkHealthAndResourceConsumer(
             HealthComponent hc,
             ResourceConsumerComponent rcc) {
-        var working = hc.isWorking();
-        var fullOfResource = rcc.tryConsumeResources();
-
-        return working && fullOfResource;
+        return hc.isWorking() && rcc.tryConsumeResources();
     }
 
     public static boolean isControlUnitEnabled(Entity entity) {

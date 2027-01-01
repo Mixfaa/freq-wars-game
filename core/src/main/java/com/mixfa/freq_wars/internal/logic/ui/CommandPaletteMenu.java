@@ -129,6 +129,16 @@ final class CommandPaletteMenu {
         var tile = sc.mapSystem().getWorldMap()[x][y];
         var entity = sc.mapSystem().findEntity(x, y);
         if (!buildsOnly && entity != null && StructureComponent.mapper.has(entity)) {
+            long repairCost = sc.structureUpdateSystem().repairCost(entity);
+            if (repairCost > 0) {
+                add("Repair (" + repairCost + " Hardware scrap)", () -> {
+                    try {
+                        sc.structureUpdateSystem().repairStructure(entity);
+                    } catch (GameException e) {
+                        sc.errorDisplay().displayError(e, entity);
+                    }
+                });
+            }
             add("Configure node", () -> renderableMenu = new NetworkEditManipulationMenu(sc, entity));
             if (ResourceProcessorComponent.mapper.has(entity)) {
                 add("Set processor conversion", () -> renderableMenu = new SetProcessorConversionMenu(x, y, sc));
@@ -161,6 +171,17 @@ final class CommandPaletteMenu {
             () -> renderableMenu = () -> production.render(ui)));
         add("Technology tree / research", () -> renderableMenu = new TechnologyMenu(research, storage));
         add("Power grid / electricity", () -> renderableMenu = new PowerMenu(sc, x, y));
+        int damagedCount = sc.structureUpdateSystem().damagedStructureCount();
+        if (damagedCount > 0) {
+            long totalCost = sc.structureUpdateSystem().totalRepairCost();
+            add("Repair all damaged (" + damagedCount + ", " + totalCost + " Hardware scrap)", () -> {
+                try {
+                    sc.structureUpdateSystem().repairAllStructures();
+                } catch (GameException e) {
+                    sc.errorDisplay().displayError(e);
+                }
+            });
+        }
         add("Project Ascension / districts", () -> renderableMenu = () -> ascension.render(ui));
         add("Network edit menu", () -> renderableMenu = new NetworkEditMenu(sc));
         add(pause.paused() ? "Resume simulation [P]" : "Freeze simulation [P]", pause::toggleFreeze);

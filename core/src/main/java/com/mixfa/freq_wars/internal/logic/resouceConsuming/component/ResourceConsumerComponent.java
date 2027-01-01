@@ -47,6 +47,13 @@ public class ResourceConsumerComponent implements Component {
             isWorking = false;
             return false;
         }
+        if (!isWorking) {
+            if (structureSystem.tryTakeMulti(resources, entity)) {
+                isWorking = true;
+                clock.reset();
+            }
+            return isWorking;
+        }
         if (clock.update()) {
             isWorking = structureSystem.tryTakeMulti(resources, entity);
         }

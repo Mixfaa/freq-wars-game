@@ -41,20 +41,25 @@ public class DamageSystem extends LogicEntitySystem {
             if (healthCmp != null && !healthCmp.isWorking())
                 continue;
 
-            var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(ent);
-            if (resourceConsumerCmp != null && !resourceConsumerCmp.tryConsumeResources())
+            if (!Utils.isControlUnitEnabled(ent))
                 continue;
 
+            var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(ent);
             var posCmp = PositionComponent.mapper.get(ent);
+            boolean consumed = resourceConsumerCmp == null;
 
             for (Entity target : dst.query(posCmp.x, posCmp.y, damageCmp.maxRadius, false, candidates)) {
-                var targetHealthCmp = HealthComponent.mapper.get(target);
-
                 var targetPosCmp = PositionComponent.mapper.get(target);
                 var distance = Utils.distance(posCmp, targetPosCmp);
 
                 if (!damageCmp.damagePredicate.shouldDamage(ent, target, distance)) continue;
 
+                if (!consumed) {
+                    if (!resourceConsumerCmp.tryConsumeResources()) break;
+                    consumed = true;
+                }
+
+                var targetHealthCmp = HealthComponent.mapper.get(target);
                 var dmg = damageCmp.calculateDamage(distance, deltaTime);
                 targetHealthCmp.receiveDamage(dmg);
             }

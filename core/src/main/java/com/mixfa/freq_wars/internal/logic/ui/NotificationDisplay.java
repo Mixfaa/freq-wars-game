@@ -58,10 +58,18 @@ public class NotificationDisplay implements NotificationSink {
             }),
             events.subscribe(GameEvent.UploadInterrupted.class, e -> add("Upload interrupted",
                 e.reason() + ". Relaunch from Project Ascension.", NotificationType.BAD)),
-            events.subscribe(GameEvent.EmissionWaveTriggered.class, e -> add(
-                "Wave " + e.waveNumber() + " incoming",
-                "Network emission hit " + Math.round(e.emission()) + ". Next wave at " + Math.round(e.nextLimit()) + ".",
-                NotificationType.BAD)),
+            events.subscribe(GameEvent.EmissionWaveTriggered.class, e -> {
+                List<RecoverableAction> actions = e.hasSpawner()
+                    ? withTileLocate(List.of(), e.spawnerX(), e.spawnerY())
+                    : List.of();
+                add(
+                    "Wave " + e.waveNumber() + " incoming",
+                    "Network emission hit " + Math.round(e.emission()) + ". Next wave at " + Math.round(e.nextLimit()) + ".",
+                    NotificationType.BAD,
+                    actions,
+                    WAVE_ALERT_TIME
+                );
+            }),
             events.subscribe(GameEvent.PlayerRespawned.class, _ -> add("Respawned",
                 "Returned to core with full health.", NotificationType.INFO)),
             events.subscribe(GameEvent.ExceptionOccurred.class, e -> {
@@ -107,6 +115,7 @@ public class NotificationDisplay implements NotificationSink {
     }
 
     public static final float DEFAULT_TIME = 3.5f;
+    public static final float WAVE_ALERT_TIME = 8.0f;
 
     // Repeated warnings may supply a fresh callback every tick.
     private record Key(String title, String message, NotificationType type) {
@@ -123,7 +132,11 @@ public class NotificationDisplay implements NotificationSink {
     }
 
     public void add(String title, String message, NotificationType type, List<RecoverableAction> actions) {
-        notifications.put(new Key(title, message, type), new Notice(List.copyOf(actions), elapsed + DEFAULT_TIME));
+        add(title, message, type, actions, DEFAULT_TIME);
+    }
+
+    public void add(String title, String message, NotificationType type, List<RecoverableAction> actions, float durationSeconds) {
+        notifications.put(new Key(title, message, type), new Notice(List.copyOf(actions), elapsed + durationSeconds));
     }
 
     public void addForEntity(Entity entity, String title, String message, NotificationType type) {

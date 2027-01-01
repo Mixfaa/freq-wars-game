@@ -6,6 +6,7 @@ import com.mixfa.freq_wars.api.control.radar.RadarEvent;
 import com.mixfa.freq_wars.api.control.radar.RadarTarget;
 import com.mixfa.freq_wars.api.time.TickClock;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.radar.component.RadarComponent;
 import com.mixfa.freq_wars.internal.logic.resouceConsuming.component.ResourceConsumerComponent;
@@ -40,6 +41,9 @@ public class RadarSystem extends LogicIteratingSystem {
 
     @Override
     public void processEntityLogic(Entity entity, float deltaTime) {
+        var healthCmp = HealthComponent.mapper.get(entity);
+        if (healthCmp != null && !healthCmp.isWorking()) return;
+
         var radarCmp = RadarComponent.mapper.get(entity);
         if (!radarCmp.controlUnit.isEnabled()) return;
 

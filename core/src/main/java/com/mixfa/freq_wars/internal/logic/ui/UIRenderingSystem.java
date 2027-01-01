@@ -16,6 +16,7 @@ import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.objectives.Objectives;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
 import com.mixfa.freq_wars.internal.logic.project.AscensionSystem;
+import com.mixfa.freq_wars.internal.logic.rendering.LinkPath;
 import com.mixfa.freq_wars.internal.logic.structure.CloudStorageSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.ui.contextmenu.InventoryMenu;
@@ -48,12 +49,15 @@ public class UIRenderingSystem {
     private final CommandPaletteMenu palette;
     private final BuildBar buildBar;
     private final SelectionInspector inspector;
+    private final WireEditController wireEditor;
 
     private final Vector3 tempCoordinatesVector = new Vector3();
     private final Vector3 tempWorldMinVector = new Vector3();
     private final Vector3 tempWorldMaxVector = new Vector3();
-    private final Vector3 tempWireStart = new Vector3();
-    private final Vector3 tempWireEnd = new Vector3();
+    private final Vector3 tempWirePoint = new Vector3();
+    private final LinkPath previewPath = new LinkPath();
+    private final float[] previewScreenX = new float[LinkPath.MAX_POINTS];
+    private final float[] previewScreenY = new float[LinkPath.MAX_POINTS];
 
     public UIRenderingSystem(PauseState pause, SystemsContainer sc) {
         this.pause = pause;
@@ -74,6 +78,7 @@ public class UIRenderingSystem {
         palette = new CommandPaletteMenu(sc, pause, storage, research, production, ascension, this);
         buildBar = new BuildBar(sc, storage);
         inspector = new SelectionInspector(sc, storage, power, research, project, enemies, palette);
+        wireEditor = new WireEditController(sc);
         sc.notificationDisplay().setFocusHandler(this::focus);
         sc.errorDisplay().setFocusHandler(this::focus);
         camera.zoom = .75f;
@@ -155,7 +160,8 @@ public class UIRenderingSystem {
             && !scriptEditor.isOpen()
             && !sc.uiServicesContainer().settingsWindowManager().hasOpenWindows()
             && !sc.errorDisplay().isVisible()
-            && palette.activeMenu() == null;
+            && palette.activeMenu() == null
+            && !wireEditor.isDragging();
     }
 
     public boolean openContextMenuAt(int screenX, int screenY) {
@@ -174,7 +180,8 @@ public class UIRenderingSystem {
         return palette.isOpened()
             || scriptEditor.isOpen()
             || sc.uiServicesContainer().settingsWindowManager().hasOpenWindows()
-            || sc.errorDisplay().isVisible();
+            || sc.errorDisplay().isVisible()
+            || wireEditor.isDragging();
     }
 
     public void render() {
@@ -188,12 +195,22 @@ public class UIRenderingSystem {
             currentWorld = world;
             focus(GameConstants.WORLD_WIDTH / 2, GameConstants.WORLD_HEIGHT / 2);
         }
+        boolean menuBlocking = pause.menuOpen()
+            || palette.isOpened()
+            || scriptEditor.isOpen()
+            || sc.uiServicesContainer().settingsWindowManager().hasOpenWindows()
+            || sc.errorDisplay().isVisible();
         boolean interactive = !cameraLocked();
         if (interactive && !ImGui.getIO().getWantCaptureKeyboard() && Gdx.input.isKeyJustPressed(Input.Keys.F4)) {
             scriptEditor.open();
             interactive = false;
+            menuBlocking = true;
         }
         tacticalMap.render(this, interactive);
+        wireEditor.update(!menuBlocking && !ImGui.getIO().getWantCaptureKeyboard(), (tx, ty) -> {
+            selectionX = tx;
+            selectionY = ty;
+        });
         if (interactive && !ImGui.getIO().getWantCaptureKeyboard()) {
             handleWorldShortcuts();
         }
@@ -223,6 +240,7 @@ public class UIRenderingSystem {
         buildBar.render(palette, selectionX, selectionY, ranges, worldInteractive);
         production.drawOverlay();
         if (worldInteractive) drawWirePreview(screenHeight);
+        wireEditor.drawOverlay(screenHeight);
         ImGui.getBackgroundDrawList().addRect(minX, minY, maxX, maxY, 0xFF00A5FF, 0.0f, 0, 3.0f);
 
         renderSidePanel(world, screenHeight, interactive);
@@ -240,7 +258,8 @@ public class UIRenderingSystem {
         if (Gdx.input.isKeyJustPressed(Input.Keys.HOME))
             focus(GameConstants.WORLD_WIDTH / 2, GameConstants.WORLD_HEIGHT / 2);
         if (Gdx.input.isKeyJustPressed(Input.Keys.R)) ranges = !ranges;
-        if (!ImGui.getIO().getWantCaptureMouse() && Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
+        if (!ImGui.getIO().getWantCaptureMouse() && !wireEditor.isConsumingLeftClick()
+                && Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
             var coordinates = camera.unproject(tempCoordinatesVector.set(Gdx.input.getX(), Gdx.input.getY(), 0));
             int x = (int) Math.floor(coordinates.x / GameConstants.TILE_WIDTH);
             int y = (int) Math.floor(coordinates.y / GameConstants.TILE_HEIGHT);
@@ -281,21 +300,18 @@ public class UIRenderingSystem {
         if (!Utils.isInWorldBounds(hoverX, hoverY)) return;
 
         var fromPos = PositionComponent.mapper.get(from);
-        float startWorldX = fromPos != null ? fromPos.x + fromPos.width * .5f : (selectionX + .5f) * GameConstants.TILE_WIDTH;
-        float startWorldY = fromPos != null ? fromPos.y + fromPos.height * .5f : (selectionY + .5f) * GameConstants.TILE_HEIGHT;
-        camera.project(tempWireStart.set(startWorldX, startWorldY, 0));
-
         var to = sc.mapSystem().findEntity(hoverX, hoverY);
         var toStruct = to == null ? null : StructureComponent.mapper.get(to);
         boolean bidirectional = Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT)
                 || Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT);
-        float endWorldX, endWorldY;
+        boolean hasPath;
         int color;
         String label;
         if (toStruct != null && to != from) {
             var toPos = PositionComponent.mapper.get(to);
-            endWorldX = toPos != null ? toPos.x + toPos.width * .5f : (hoverX + .5f) * GameConstants.TILE_WIDTH;
-            endWorldY = toPos != null ? toPos.y + toPos.height * .5f : (hoverY + .5f) * GameConstants.TILE_HEIGHT;
+            hasPath = fromPos != null && toPos != null
+                    ? previewPath.route(fromPos, toPos)
+                    : previewPath.routeTiles(selectionX, selectionY, hoverX, hoverY);
             var a = StructureComponent.mapper.get(from).structControl;
             var b = toStruct.structControl;
             boolean connected = bidirectional
@@ -305,23 +321,35 @@ public class UIRenderingSystem {
             String arrow = bidirectional ? " <-> " : " -> ";
             label = (connected ? "Disconnect" : "Connect") + arrow + StructureIcons.name(b);
         } else {
-            endWorldX = (hoverX + .5f) * GameConstants.TILE_WIDTH;
-            endWorldY = (hoverY + .5f) * GameConstants.TILE_HEIGHT;
+            hasPath = fromPos != null
+                    ? previewPath.routeToTile(fromPos, hoverX, hoverY)
+                    : previewPath.routeTiles(selectionX, selectionY, hoverX, hoverY);
             color = 0xAA9098A4;
             label = null;
         }
-        camera.project(tempWireEnd.set(endWorldX, endWorldY, 0));
+        if (!hasPath) return;
 
-        float sx = tempWireStart.x, sy = screenHeight - tempWireStart.y;
-        float ex = tempWireEnd.x, ey = screenHeight - tempWireEnd.y;
+        int count = previewPath.pointCount();
+        for (int i = 0; i < count; i++) {
+            camera.project(tempWirePoint.set(previewPath.x(i), previewPath.y(i), 0));
+            previewScreenX[i] = tempWirePoint.x;
+            previewScreenY[i] = screenHeight - tempWirePoint.y;
+        }
+
         var draw = ImGui.getBackgroundDrawList();
-        draw.addLine(sx, sy, ex, ey, color, 2.5f);
-        drawPreviewArrow(draw, sx, sy, ex, ey, color);
-        if (bidirectional) drawPreviewArrow(draw, ex, ey, sx, sy, color);
+        for (int i = 0; i < count - 1; i++) {
+            draw.addLine(previewScreenX[i], previewScreenY[i], previewScreenX[i + 1], previewScreenY[i + 1], color, 2.5f);
+        }
+        drawPreviewArrow(draw, previewScreenX[count - 2], previewScreenY[count - 2],
+                previewScreenX[count - 1], previewScreenY[count - 1], color);
+        if (bidirectional) {
+            drawPreviewArrow(draw, previewScreenX[1], previewScreenY[1],
+                    previewScreenX[0], previewScreenY[0], color);
+        }
         if (label != null) {
             float tw = ImGui.calcTextSizeX(label);
             float th = ImGui.getTextLineHeight();
-            float lx = ex + 10, ly = ey - th - 6;
+            float lx = previewScreenX[count - 1] + 10, ly = previewScreenY[count - 1] - th - 6;
             draw.addRectFilled(lx - 4, ly - 2, lx + tw + 4, ly + th + 2, 0xE5181C24);
             draw.addText(lx, ly, color, label);
         }

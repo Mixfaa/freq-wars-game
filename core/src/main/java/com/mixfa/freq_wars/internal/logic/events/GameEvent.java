@@ -29,7 +29,17 @@ public sealed interface GameEvent {
     value record Researched(Technology topic) implements GameEvent {}
     value record ProjectAdvanced(Phase phase) implements GameEvent {}
     value record UploadInterrupted(String reason) implements GameEvent {}
-    value record EmissionWaveTriggered(int waveNumber, float emission, float nextLimit) implements GameEvent {}
+    value record EmissionWaveTriggered(int waveNumber, float emission, float nextLimit, int spawnerX, int spawnerY) implements GameEvent {
+        public static final int NO_SPAWNER = -1;
+
+        public EmissionWaveTriggered(int waveNumber, float emission, float nextLimit) {
+            this(waveNumber, emission, nextLimit, NO_SPAWNER, NO_SPAWNER);
+        }
+
+        public boolean hasSpawner() {
+            return spawnerX >= 0 && spawnerY >= 0;
+        }
+    }
     value record AttackRequest(long tick) implements GameEvent {}
     value record WeaponUsed(Entity attacker, Weapon weapon) implements GameEvent {}
     value record WeaponHit(float x, float y, float damage, boolean disabled) implements GameEvent {}

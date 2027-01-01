@@ -40,6 +40,8 @@ import com.mixfa.freq_wars.internal.logic.map.MapSystem;
 import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent;
 import com.mixfa.freq_wars.internal.logic.map.WorldMapTile;
 import com.mixfa.freq_wars.internal.logic.events.NotificationSink;
+import com.mixfa.freq_wars.internal.logic.wire.model.LinkRoutes;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.internal.utils.Utils;
 import lombok.extern.slf4j.Slf4j;
 import org.objenesis.strategy.StdInstantiatorStrategy;
@@ -62,6 +64,7 @@ public class SerializationSystem extends EntitySystem {
     // Directed ports format stores PortDirection alongside each serialized port.
     private static final int DIRECTED_PORTS_FORMAT = -6;
     private static final int EMISSION_WAVES = -7;
+    private static final int LINK_ROUTES = -8;
     private enum LegacyStock { REMOVED }
     // A positive ID sequence followed the seed in saves before consumables.
     private static final int CONSUMABLE_FORMAT = -2;
@@ -197,6 +200,19 @@ public class SerializationSystem extends EntitySystem {
                         output.writeInt(waveState.waveNumber());
                         output.writeInt(waveState.pendingBursts());
                     }
+                    var network = getEngine().getSystem(NetworkModel.class);
+                    if (network != null && !network.linkRoutes().isEmpty()) {
+                        output.writeInt(LINK_ROUTES);
+                        var entries = network.linkRoutes().entries();
+                        output.writeInt(entries.size());
+                        for (var entry : entries.entrySet()) {
+                            output.writeInt(entry.getKey().a());
+                            output.writeInt(entry.getKey().b());
+                            var bends = entry.getValue();
+                            output.writeInt(bends.length);
+                            for (int coord : bends) output.writeInt(coord);
+                        }
+                    }
                     output.writeInt(SHARED_COMPONENTS);
                     int coreId = 0;
                     for (var entity : getEngine().getEntities())
@@ -284,6 +300,24 @@ public class SerializationSystem extends EntitySystem {
                 waveState = new EnemySystem.WaveState(input.readFloat(), input.readInt(), input.readInt());
                 count = input.readInt();
             }
+            Map<LinkRoutes.LinkKey, int[]> savedLinkRoutes = null;
+            if (count == LINK_ROUTES) {
+                int routeCount = input.readInt();
+                if (routeCount < 0 || routeCount > 100_000)
+                    throw new IllegalArgumentException("Invalid link route count");
+                savedLinkRoutes = new HashMap<>(routeCount);
+                for (int i = 0; i < routeCount; i++) {
+                    int idA = input.readInt();
+                    int idB = input.readInt();
+                    int len = input.readInt();
+                    if (len < 0 || (len & 1) != 0 || len > 1024)
+                        throw new IllegalArgumentException("Invalid link route bends");
+                    int[] bends = new int[len];
+                    for (int j = 0; j < len; j++) bends[j] = input.readInt();
+                    savedLinkRoutes.put(LinkRoutes.LinkKey.of(idA, idB), bends);
+                }
+                count = input.readInt();
+            }
             int coreId = 0;
             if (count == SHARED_COMPONENTS) {
                 coreId = input.readInt();
@@ -324,6 +358,8 @@ public class SerializationSystem extends EntitySystem {
                 }
             }
             restoreTileOccupants();
+            var network = getEngine().getSystem(NetworkModel.class);
+            if (network != null) network.linkRoutes().restore(savedLinkRoutes);
             return true;
         } catch (Exception e) {
             notifications.add("Save not loaded", e.toString(), NotificationType.BAD);

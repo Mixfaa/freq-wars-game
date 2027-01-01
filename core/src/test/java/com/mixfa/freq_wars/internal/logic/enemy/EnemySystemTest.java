@@ -157,7 +157,7 @@ class EnemySystemTest {
         assertEquals(1, enemySystem.waveNumber());
         assertEquals(90f, enemySystem.emissionLimit());
         assertEquals(1, triggered.size());
-        assertEquals(new GameEvent.EmissionWaveTriggered(1, 50f, 90f), triggered.getFirst());
+        assertEquals(new GameEvent.EmissionWaveTriggered(1, 50f, 90f, 1, 1), triggered.getFirst());
         assertEquals(1, enemies.size()); // first burst spawns immediately
 
         // Remaining 3 bursts spawn over the next 30 seconds (every 10 seconds).
@@ -185,7 +185,7 @@ class EnemySystemTest {
         assertEquals(2, enemySystem.waveNumber());
         assertEquals(130f, enemySystem.emissionLimit());
         assertEquals(2, triggered.size());
-        assertEquals(new GameEvent.EmissionWaveTriggered(2, 90f, 130f), triggered.get(1));
+        assertEquals(new GameEvent.EmissionWaveTriggered(2, 90f, 130f, 1, 1), triggered.get(1));
         assertEquals(EnemySystem.WAVE_BURSTS + 1, enemies.size());
 
         // Resetting restores initial threshold and wave counter.
@@ -226,5 +226,139 @@ class EnemySystemTest {
         assertEquals(3, enemySystem.waveNumber());
         assertEquals(170f, enemySystem.emissionLimit());
         assertEquals(3 * EnemySystem.WAVE_BURSTS - 1, enemySystem.pendingBursts());
+    }
+
+    @Test
+    void firstFewWavesScaleDifficultyAcrossWavesWhileKeepingBurstCount() {
+        var waveEngine = new Engine();
+        var waveEntities = new EntityFactory();
+        var waveMap = new MapSystem();
+        var terrain = new WorldMapTile[20][20];
+        for (var column : terrain) Arrays.fill(column, WorldMapTile.empty());
+        for (int i = 0; i < 5; i++) terrain[1 + i * 2][1] = WorldMapTile.enemySpawner();
+        waveMap.getWorldMapComponent().init(terrain, 1);
+
+        var context = new LogicContextSystem();
+        var enemySystem = new EnemySystem(waveEntities, waveMap, context);
+        waveEngine.addSystem(context);
+        waveEngine.addSystem(enemySystem);
+        enemySystem.initialize(42);
+
+        var enemies = waveEngine.getEntitiesFor(Family.all(EnemyComponent.class).get());
+
+        // Wave 1: 1 spawner per burst, light drones only, 50% HP and damage.
+        for (int burst = 0; burst < EnemySystem.WAVE_BURSTS; burst++) enemySystem.spawnWave(1);
+        assertEquals(EnemySystem.WAVE_BURSTS, enemies.size());
+        for (Entity e : enemies) {
+            var type = EnemyComponent.mapper.get(e).enemyType;
+            assertTrue(type == EnemyType.DRONE_1 || type == EnemyType.DRONE_2 || type == EnemyType.DRONE_3);
+            assertEquals(50f, HealthComponent.mapper.get(e).maxHealth, 0.01f);
+            assertEquals(50f, HealthComponent.mapper.get(e).health, 0.01f);
+            assertEquals(125f, DamageComponent.mapper.get(e).maxDamage, 0.01f);
+        }
+
+        // Wave 2: 2 spawners per burst, light drones only, 65% HP and damage.
+        waveEngine.removeAllEntities();
+        for (int burst = 0; burst < EnemySystem.WAVE_BURSTS; burst++) enemySystem.spawnWave(2);
+        assertEquals(2 * EnemySystem.WAVE_BURSTS, enemies.size());
+        for (Entity e : enemies) {
+            var type = EnemyComponent.mapper.get(e).enemyType;
+            assertTrue(type == EnemyType.DRONE_1 || type == EnemyType.DRONE_2 || type == EnemyType.DRONE_3);
+            assertEquals(65f, HealthComponent.mapper.get(e).maxHealth, 0.01f);
+            assertEquals(162.5f, DamageComponent.mapper.get(e).maxDamage, 0.01f);
+        }
+
+        // Wave 3: 3 spawners per burst, introduces FOOD_BOT (no ROBOT), 80% HP and damage.
+        waveEngine.removeAllEntities();
+        for (int burst = 0; burst < 10; burst++) enemySystem.spawnWave(3);
+        assertEquals(30, enemies.size());
+        boolean sawFoodBot = false;
+        for (Entity e : enemies) {
+            var type = EnemyComponent.mapper.get(e).enemyType;
+            assertNotEquals(EnemyType.ROBOT, type);
+            if (type == EnemyType.FOOD_BOT) {
+                sawFoodBot = true;
+                assertEquals(400f, HealthComponent.mapper.get(e).maxHealth, 0.01f);
+                assertEquals(400f, DamageComponent.mapper.get(e).maxDamage, 0.01f);
+            } else {
+                assertEquals(80f, HealthComponent.mapper.get(e).maxHealth, 0.01f);
+                assertEquals(200f, DamageComponent.mapper.get(e).maxDamage, 0.01f);
+            }
+        }
+        assertTrue(sawFoodBot);
+
+        // Wave 4: 4 spawners per burst, all enemy types, 90% HP and damage.
+        waveEngine.removeAllEntities();
+        enemySystem.spawnWave(4);
+        assertEquals(4, enemies.size());
+        for (Entity e : enemies) {
+            var type = EnemyComponent.mapper.get(e).enemyType;
+            float baseHp = (type == EnemyType.FOOD_BOT || type == EnemyType.ROBOT) ? 500f : 100f;
+            float baseDmg = (type == EnemyType.FOOD_BOT || type == EnemyType.ROBOT) ? 500f : 250f;
+            assertEquals(baseHp * 0.9f, HealthComponent.mapper.get(e).maxHealth, 0.01f);
+            assertEquals(baseDmg * 0.9f, DamageComponent.mapper.get(e).maxDamage, 0.01f);
+        }
+
+        // Wave 5+: full difficulty (all 5 spawners, 100% stats), and direct spawnWave() at wave 0 uses full difficulty.
+        waveEngine.removeAllEntities();
+        enemySystem.spawnWave(EnemySystem.FULL_DIFFICULTY_WAVE);
+        assertEquals(5, enemies.size());
+        for (Entity e : enemies) {
+            var type = EnemyComponent.mapper.get(e).enemyType;
+            float baseHp = (type == EnemyType.FOOD_BOT || type == EnemyType.ROBOT) ? 500f : 100f;
+            float baseDmg = (type == EnemyType.FOOD_BOT || type == EnemyType.ROBOT) ? 500f : 250f;
+            assertEquals(baseHp, HealthComponent.mapper.get(e).maxHealth, 0.01f);
+            assertEquals(baseDmg, DamageComponent.mapper.get(e).maxDamage, 0.01f);
+        }
+
+        waveEngine.removeAllEntities();
+        enemySystem.spawnWave(); // waveNumber == 0 -> full strength (e.g. Ascension defense)
+        assertEquals(5, enemies.size());
+    }
+
+    @Test
+    void emissionTriggeredEarlyWavesUseWaveNumberDifficulty() {
+        var waveEngine = new Engine();
+        var waveEntities = new EntityFactory();
+        var waveMap = new MapSystem();
+        var terrain = new WorldMapTile[20][20];
+        for (var column : terrain) Arrays.fill(column, WorldMapTile.empty());
+        for (int i = 0; i < 5; i++) terrain[1 + i * 2][1] = WorldMapTile.enemySpawner();
+        waveMap.getWorldMapComponent().init(terrain, 1);
+
+        WorkloadProvider fullLoad = new WorkloadProvider() {
+            @Override public float loadOf(int structId) { return 1f; }
+            @Override public void historyOf(int structId, float[] history) { Arrays.fill(history, 1f); }
+        };
+        var context = new LogicContextSystem();
+        var enemySystem = new EnemySystem(waveEntities, waveMap, context, fullLoad, null, 40f, 40f);
+        waveEngine.addSystem(context);
+        waveEngine.addSystem(enemySystem);
+        enemySystem.initialize(7);
+        var enemies = waveEngine.getEntitiesFor(Family.all(EnemyComponent.class).get());
+
+        // Trigger Wave 1 (1 reactor = 40 emission) -> 4 bursts * 1 spawner = 4 light drones at 50% stats.
+        waveEngine.addEntity(waveEntities.createPlayerEntity(0)
+                .add(PositionComponent.tile(10, 10, PositionType.STATIC))
+                .add(new StructureComponent(StructureType.FUSION_REACTOR, null, null))
+                .add(HealthComponent.forStructure()));
+        for (int i = 0; i < 31 * GameConstants.TICKS_PER_SECOND; i++) waveEngine.update(1f / 60);
+        assertEquals(1, enemySystem.waveNumber());
+        assertFalse(enemySystem.waveActive());
+        assertEquals(EnemySystem.WAVE_BURSTS, enemies.size());
+        for (Entity e : enemies) {
+            assertEquals(50f, HealthComponent.mapper.get(e).maxHealth, 0.01f);
+            assertEquals(125f, DamageComponent.mapper.get(e).maxDamage, 0.01f);
+        }
+
+        // Trigger Wave 2 (2 reactors = 80 emission) -> + 4 bursts * 2 spawners = +8 light drones.
+        waveEngine.addEntity(waveEntities.createPlayerEntity(0)
+                .add(PositionComponent.tile(11, 10, PositionType.STATIC))
+                .add(new StructureComponent(StructureType.FUSION_REACTOR, null, null))
+                .add(HealthComponent.forStructure()));
+        for (int i = 0; i < 31 * GameConstants.TICKS_PER_SECOND; i++) waveEngine.update(1f / 60);
+        assertEquals(2, enemySystem.waveNumber());
+        assertFalse(enemySystem.waveActive());
+        assertEquals(EnemySystem.WAVE_BURSTS + 2 * EnemySystem.WAVE_BURSTS, enemies.size());
     }
 }

@@ -83,6 +83,24 @@ final class SelectionInspector {
                 ImGui.progressBar(health.health / health.maxHealth, -1, 18,
                     "Health   " + Math.round(health.health) + " / " + Math.round(health.maxHealth));
                 if (!health.isWorking()) ImGui.textColored(255, 145, 90, 255, "Broken - repair required");
+                long repairCost = sc.structureUpdateSystem().repairCost(entity);
+                if (repairCost > 0) {
+                    long scrap = storage.resourcesUnsafe().getOrDefault(ResourceType.HARDWARE_SCRAP, 0L);
+                    boolean canAfford = scrap >= repairCost;
+                    ImGui.beginDisabled(!interactive || !canAfford);
+                    if (ImGui.button("Repair (" + repairCost + " Hardware scrap)")) {
+                        try {
+                            sc.structureUpdateSystem().repairStructure(entity);
+                        } catch (GameException e) {
+                            sc.errorDisplay().displayError(e, entity);
+                        }
+                    }
+                    ImGui.endDisabled();
+                    if (ImGui.isItemHovered(imgui.flag.ImGuiHoveredFlags.AllowWhenDisabled)) {
+                        ImGui.setTooltip("Restore full health using Hardware scrap from Evil.\n"
+                            + "Hardware scrap   " + scrap + " / " + repairCost);
+                    }
+                }
             }
             var unit = ControlUnitComponent.mapper.get(entity);
             if (unit != null && !unit.isEnabledData.value)
@@ -264,6 +282,25 @@ final class SelectionInspector {
     private void basePanel(int selectionX, int selectionY, boolean interactive) {
         if (ImGui.button("Power") && interactive)
             palette.showMenu(new PowerMenu(sc, selectionX, selectionY));
+        int damagedCount = sc.structureUpdateSystem().damagedStructureCount();
+        if (damagedCount > 0) {
+            long totalCost = sc.structureUpdateSystem().totalRepairCost();
+            long scrap = storage.resourcesUnsafe().getOrDefault(ResourceType.HARDWARE_SCRAP, 0L);
+            ImGui.sameLine();
+            ImGui.beginDisabled(!interactive || scrap < totalCost);
+            if (ImGui.button("Repair all (" + damagedCount + ", " + totalCost + " scrap)")) {
+                try {
+                    sc.structureUpdateSystem().repairAllStructures();
+                } catch (GameException e) {
+                    sc.errorDisplay().displayError(e);
+                }
+            }
+            ImGui.endDisabled();
+            if (ImGui.isItemHovered(imgui.flag.ImGuiHoveredFlags.AllowWhenDisabled)) {
+                ImGui.setTooltip("Repair all " + damagedCount + " damaged structures using Hardware scrap from Evil.\n"
+                    + "Hardware scrap   " + scrap + " / " + totalCost);
+            }
+        }
         ImGui.separatorText("Research");
         if (research.active() != null) {
             var topic = research.active();

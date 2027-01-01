@@ -690,10 +690,17 @@ class DefaultImplTest {
         assertFalse(power.day());
         assertEquals(78 * 600, battery.charge);
         tick(60);
-        assertEquals(78 * 600 - 12 * 60, battery.charge);
-        battery.charge = 12;
+        // Solar produces 30% output (27 kW) at night: +15 kW/tick surplus over one 12 kW processor.
+        assertEquals(78 * 600 + 15 * 60, battery.charge);
+        // Add two more processors (36 kW total load > 27 kW night solar) to verify battery drain and depletion.
+        buildFirst(StructureType.PROCESSOR, 68, 64);
+        buildFirst(StructureType.PROCESSOR, 69, 64);
+        connectNodes(node(67), node(68));
+        connectNodes(node(68), node(69));
+        battery.charge = 9;
         tick(1);
         assertEquals(0, power.offline);
+        assertEquals(0, battery.charge);
         tick(1);
         assertEquals(1, power.offline);
     }

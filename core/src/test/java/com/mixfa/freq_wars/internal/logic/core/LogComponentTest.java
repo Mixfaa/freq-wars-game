@@ -39,10 +39,10 @@ class LogComponentTest {
         var log = LogComponent.mapper.get(miner);
         assertEquals(java.util.List.of(new GameEvent.Produced(id, WIRE, 5)), log.entries());
         inventory.sendOrThrow(WIRE, 3, miner);
-        assertEquals(new GameEvent.Burned(WIRE, 3), log.entries().getFirst());
+        assertEquals(new GameEvent.Burned(WIRE, 3, miner), log.entries().getFirst());
         stock.inventoryLimit = 7;
         inventory.sendOrThrow(WIRE, 6, miner);
-        assertEquals(new GameEvent.Burned(WIRE, 4), log.entries().getFirst());
+        assertEquals(new GameEvent.Burned(WIRE, 4, miner), log.entries().getFirst());
         assertEquals(new GameEvent.Produced(id, WIRE, 6), log.entries().get(1));
         assertEquals(7L, stock.resources.get(WIRE));
     }

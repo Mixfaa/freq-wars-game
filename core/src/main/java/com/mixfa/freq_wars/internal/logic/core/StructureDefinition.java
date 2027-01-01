@@ -53,7 +53,7 @@ public enum StructureDefinition {
             new Consumer(12, INDUSTRIAL)),
     BIG(DRILL, "Big miner", '\uE021', "Mines a 2x2 (16 kW) or 3x3 (24 kW) area.", StructurePrice.BIG_MINER_2X2),
     SOLAR(Category.ENERGY, "Solar array", StructureType.SOLAR_ARRAY, "processor", '\uE01E',
-            "Generates power during daylight.", new Generator(90, true)),
+            "Generates full power during daylight and 30% at night.", new Generator(90, true)),
     BATTERY(Category.ENERGY, "Battery bank", StructureType.BATTERY, "database", '\uE01F',
             "Stores 3,600 kJ of surplus energy for shortages."),
     FUSION(Category.ENERGY, "Fusion reactor", StructureType.FUSION_REACTOR, "evil", '\uE020',

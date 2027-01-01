@@ -32,7 +32,7 @@ public class HealthSystem extends LogicIteratingSystem {
         var healthCmp = HealthComponent.mapper.get(entity);
         var resourceConsumerCmp = ResourceConsumerComponent.mapper.get(entity);
 
-        if (!Utils.checkHealthAndResourceConsumer(healthCmp, resourceConsumerCmp))
+        if (!healthCmp.isWorking() || !Utils.isControlUnitEnabled(entity))
             return;
 
         var healableEntities = mapSystem.findStructuresAround(
@@ -43,11 +43,19 @@ public class HealthSystem extends LogicIteratingSystem {
                 HealthSystem::isHealable
         );
 
+        boolean consumed = false;
         for (Entity healableEntity : healableEntities) {
             var structIsEnemy = Flags.isEnemy(healableEntity);
             if (isEnemy != structIsEnemy)
                 continue;
             var entHealthCmp = HealthComponent.mapper.get(healableEntity);
+            if (entHealthCmp.health >= entHealthCmp.maxHealth)
+                continue;
+            if (!consumed) {
+                if (!resourceConsumerCmp.tryConsumeResources())
+                    return;
+                consumed = true;
+            }
             entHealthCmp.receiveHeal(healingCmp.healingPerSec * deltaTime);
         }
     }

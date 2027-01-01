@@ -64,6 +64,11 @@ public class CloudStorageSystem extends LogicEntitySystem implements Initializab
             throw new GameException("Not enough resources to pay for: " + price.name());
     }
 
+    public boolean tryPay(ResourceType type, long amount) {
+        if (amount <= 0) return true;
+        return structureSystem.tryTakeMulti(Map.of(type, amount), getCloudStorageEntity());
+    }
+
     public boolean hasEnoughResources(StructurePrice price) {
         return structureSystem.hasEnoughResources(price, getCloudStorageEntity());
     }

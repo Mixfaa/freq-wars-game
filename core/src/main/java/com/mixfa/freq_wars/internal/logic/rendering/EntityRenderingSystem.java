@@ -23,11 +23,15 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.mixfa.freq_wars.api.core.GameConstants;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.position.component.PositionComponent;
+import com.mixfa.freq_wars.internal.logic.core.Flags;
 import com.mixfa.freq_wars.internal.logic.core.StructureDefinition;
 import com.mixfa.freq_wars.internal.logic.enemy.component.EnemyComponent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
+import com.mixfa.freq_wars.internal.logic.wire.model.LinkRoutes;
+import com.mixfa.freq_wars.internal.logic.wire.model.NetworkModel;
 import com.mixfa.freq_wars.api.enumeration.ResourceType;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -45,12 +49,17 @@ public class EntityRenderingSystem implements Disposable {
     private final OrthographicCamera camera;
 
     private final PowerSystem power;
+    private final NetworkModel network;
     private final AtlasManagerSystem atlas;
     private final EnumMap<StructureType, TextureRegion> sprites = new EnumMap<>(StructureType.class);
     private final TextureRegion pixel;
     private final TextureRegion[] drills = new TextureRegion[AnimationSystem.DRILL_FRAMES];
     private final Map<DirectedLink, PacketPulse> packetPulses = new HashMap<>();
     private final GameEvents.Subscription packetTransferSubscription;
+    private final LinkPath linkPath = new LinkPath();
+    private final LinkPath.Sample pathSample = new LinkPath.Sample();
+    private float[] railX = new float[16];
+    private float[] railY = new float[16];
     private float animationTime;
 
     public EntityRenderingSystem(Engine engine, OrthographicCamera orthographicCamera, SpriteBatch batch,
@@ -61,6 +70,7 @@ public class EntityRenderingSystem implements Disposable {
         atlas = engine.getSystem(AtlasManagerSystem.class);
         for (var type : StructureType.values()) sprites.put(type, atlas.findRegion(StructureDefinition.of(type).sprite));
         power = engine.getSystem(PowerSystem.class);
+        network = engine.getSystem(NetworkModel.class);
         pixel = atlas.findRegion("pixel");
         drills[0] = atlas.findRegion("drill");
         for (int i = 1; i < drills.length; i++) drills[i] = atlas.findRegion("drill" + i);
@@ -88,11 +98,10 @@ public class EntityRenderingSystem implements Disposable {
     private void drawLinks() {
         float halfWidth = camera.viewportWidth * camera.zoom / 2 + 5;
         float halfHeight = camera.viewportHeight * camera.zoom / 2 + 5;
+        LinkRoutes routes = network == null ? null : network.linkRoutes();
         for (var node : nodes) {
             var source = StructureComponent.mapper.get(node).structControl;
             var a = PositionComponent.mapper.get(node);
-            float x = a.x + (a.width - GameConstants.TILE_WIDTH) / 2;
-            float y = a.y + (a.height - GameConstants.TILE_HEIGHT) / 2;
             var outputs = source.ports().outputs();
             for (int i = 0; i < outputs.size(); i++) {
                 var target = outputs.get(i);
@@ -100,56 +109,44 @@ public class EntityRenderingSystem implements Disposable {
                 if (bidirectional && source.id() >= target.id()) continue;
                 var b = PositionComponent.mapper.get(target.entity);
                 if (b == null) continue;
-                if (areNeighbors(a, b)) continue;
-                float endX = b.x + (b.width - GameConstants.TILE_WIDTH) / 2;
-                float endY = b.y + (b.height - GameConstants.TILE_HEIGHT) / 2;
-                if (Math.min(x, endX) > camera.position.x + halfWidth ||
-                        Math.max(x, endX) < camera.position.x - halfWidth ||
-                        Math.min(y, endY) > camera.position.y + halfHeight ||
-                        Math.max(y, endY) < camera.position.y - halfHeight) continue;
-                float dx = endX - x, dy = endY - y;
-                float length = (float) Math.sqrt(dx * dx + dy * dy);
-                if (length < 1e-3f) continue;
-                float angle = MathUtils.atan2Deg(dy, dx);
-                float ux = dx / length, uy = dy / length;
+                if (LinkPath.areNeighbors(a, b)) continue;
+                if (!linkPath.route(source.id(), a, target.id(), b, routes)) continue;
+                if (linkPath.minX() > camera.position.x + halfWidth ||
+                        linkPath.maxX() < camera.position.x - halfWidth ||
+                        linkPath.minY() > camera.position.y + halfHeight ||
+                        linkPath.maxY() < camera.position.y - halfHeight) continue;
+                float totalLength = linkPath.totalLength();
+                int points = linkPath.pointCount();
                 if (bidirectional) {
                     // Bidirectional: dual parallel cyan rails + opposing chevrons
-                    float nx = -uy * 1.5f, ny = ux * 1.5f;
+                    ensureRailCapacity(points);
                     batch.setColor(.04f, .06f, .1f, 1);
-                    batch.draw(pixel, x, y - 4, 0, 4, length, 8, 1, 1, angle);
+                    drawOrthogonalStroke(linkPath.xs(), linkPath.ys(), points, 4f);
                     batch.setColor(.32f, .85f, .84f, .85f);
-                    batch.draw(pixel, x + nx, y + ny - 0.75f, 0, 0.75f, length, 1.5f, 1, 1, angle);
-                    batch.draw(pixel, x - nx, y - ny - 0.75f, 0, 0.75f, length, 1.5f, 1, 1, angle);
+                    linkPath.offsetPolyline(1.5f, railX, railY);
+                    drawOrthogonalStroke(railX, railY, points, 0.75f);
+                    linkPath.offsetPolyline(-1.5f, railX, railY);
+                    drawOrthogonalStroke(railX, railY, points, 0.75f);
 
-                    if (length >= 24f) {
-                        float spacing = 72f;
-                        int count = Math.max(1, (int) (length / spacing));
-                        for (int k = 1; k <= count; k++) {
-                            float t = k / (float) (count + 1);
-                            float cx = x + dx * t;
-                            float cy = y + dy * t;
-                            drawChevron(cx + ux * 5f, cy + uy * 5f, angle, 6.5f, 1.8f, .62f, .96f, .95f, .95f);
-                            drawChevron(cx - ux * 5f, cy - uy * 5f, angle + 180f, 6.5f, 1.8f, .62f, .96f, .95f, .95f);
-                        }
-                    }
+                    drawBidirectionalChevrons(a, b);
                 } else {
                     // One-way: single amber rail + animated directional chevrons flowing source -> target
                     batch.setColor(.04f, .06f, .1f, 1);
-                    batch.draw(pixel, x, y - 3, 0, 3, length, 6, 1, 1, angle);
+                    drawOrthogonalStroke(linkPath.xs(), linkPath.ys(), points, 3f);
                     batch.setColor(.95f, .68f, .24f, .90f);
-                    batch.draw(pixel, x, y - 1, 0, 1, length, 2, 1, 1, angle);
+                    drawOrthogonalStroke(linkPath.xs(), linkPath.ys(), points, 1f);
 
-                    if (length >= 16f) {
+                    if (totalLength >= 16f) {
                         float spacing = 44f;
                         float margin = 12f;
-                        if (length <= spacing) {
-                            float midX = x + dx * 0.5f;
-                            float midY = y + dy * 0.5f;
-                            drawChevron(midX, midY, angle, 8f, 2f, 1f, .92f, .55f, 1f);
+                        if (totalLength <= spacing) {
+                            linkPath.sampleAt(totalLength * 0.5f, pathSample);
+                            drawChevron(pathSample.x, pathSample.y, pathSample.angle, 8f, 2f, 1f, .92f, .55f, 1f);
                         } else {
                             float offset = (animationTime * 24f) % spacing;
-                            for (float d = margin + offset; d < length - margin; d += spacing) {
-                                drawChevron(x + ux * d, y + uy * d, angle, 8f, 2f, 1f, .92f, .55f, 1f);
+                            for (float d = margin + offset; d < totalLength - margin; d += spacing) {
+                                linkPath.sampleAt(d, pathSample);
+                                drawChevron(pathSample.x, pathSample.y, pathSample.angle, 8f, 2f, 1f, .92f, .55f, 1f);
                             }
                         }
                     }
@@ -158,6 +155,74 @@ public class EntityRenderingSystem implements Disposable {
         }
         drawActivePacketPulses(halfWidth, halfHeight);
         batch.setColor(1, 1, 1, 1);
+    }
+
+    private void ensureRailCapacity(int needed) {
+        if (needed <= railX.length) return;
+        int next = Math.max(needed, railX.length * 2);
+        railX = Arrays.copyOf(railX, next);
+        railY = Arrays.copyOf(railY, next);
+    }
+
+    private void drawOrthogonalStroke(float[] xs, float[] ys, int count, float halfWidth) {
+        int segCount = count - 1;
+        for (int s = 0; s < segCount; s++) {
+            float x0 = xs[s];
+            float y0 = ys[s];
+            float x1 = xs[s + 1];
+            float y1 = ys[s + 1];
+            float dx = x1 - x0;
+            float dy = y1 - y0;
+            if (Math.abs(dx) >= Math.abs(dy)) {
+                float dir = Math.signum(dx);
+                float sx = x0 + (s > 0 ? dir * halfWidth : 0f);
+                float ex = x1 + (s < segCount - 1 ? dir * halfWidth : 0f);
+                batch.draw(pixel, Math.min(sx, ex), y0 - halfWidth, Math.abs(ex - sx), halfWidth * 2f);
+            } else {
+                float dir = Math.signum(dy);
+                float sy = y0 + (s > 0 ? dir * halfWidth : 0f);
+                float ey = y1 + (s < segCount - 1 ? dir * halfWidth : 0f);
+                batch.draw(pixel, x0 - halfWidth, Math.min(sy, ey), halfWidth * 2f, Math.abs(ey - sy));
+            }
+        }
+    }
+
+    private void drawBidirectionalChevrons(PositionComponent a, PositionComponent b) {
+        int segCount = linkPath.segmentCount();
+        float[] xs = linkPath.xs();
+        float[] ys = linkPath.ys();
+        for (int s = 0; s < segCount; s++) {
+            float x0 = xs[s];
+            float y0 = ys[s];
+            float dx = xs[s + 1] - x0;
+            float dy = ys[s + 1] - y0;
+            float segLen = Math.abs(dx) + Math.abs(dy);
+            float ux = Math.signum(dx);
+            float uy = Math.signum(dy);
+            float startClear = s == 0 ? structureInset(a, x0, y0, ux, uy) : 8f;
+            float endClear = s == segCount - 1 ? structureInset(b, xs[s + 1], ys[s + 1], -ux, -uy) : 8f;
+            float usable = segLen - startClear - endClear;
+            if (usable < 16f) continue;
+
+            float angle = LinkPath.axisAngle(ux, uy);
+            int count = Math.max(1, (int) (usable / 72f));
+            for (int k = 1; k <= count; k++) {
+                float d = startClear + usable * (k / (float) (count + 1));
+                float cx = x0 + ux * d;
+                float cy = y0 + uy * d;
+                drawChevron(cx + ux * 5f, cy + uy * 5f, angle, 6.5f, 1.8f, .62f, .96f, .95f, .95f);
+                drawChevron(cx - ux * 5f, cy - uy * 5f, angle + 180f, 6.5f, 1.8f, .62f, .96f, .95f, .95f);
+            }
+        }
+    }
+
+    private static float structureInset(PositionComponent pos, float anchorX, float anchorY, float dirX, float dirY) {
+        float left = pos.x - GameConstants.TILE_WIDTH_HALF;
+        float bottom = pos.y - GameConstants.TILE_HEIGHT_HALF;
+        if (dirX > 0f) return Math.max(GameConstants.TILE_WIDTH_HALF, left + pos.width - anchorX);
+        if (dirX < 0f) return Math.max(GameConstants.TILE_WIDTH_HALF, anchorX - left);
+        if (dirY > 0f) return Math.max(GameConstants.TILE_HEIGHT_HALF, bottom + pos.height - anchorY);
+        return Math.max(GameConstants.TILE_HEIGHT_HALF, anchorY - bottom);
     }
 
     private void drawChevron(float tipX, float tipY, float angle, float size, float thickness,
@@ -193,29 +258,32 @@ public class EntityRenderingSystem implements Disposable {
         float maxX = camera.position.x + halfWidth;
         float minY = camera.position.y - halfHeight;
         float maxY = camera.position.y + halfHeight;
+        LinkRoutes routes = network == null ? null : network.linkRoutes();
         for (var pulse : packetPulses.values()) {
             var source = PositionComponent.mapper.get(pulse.source());
             var destination = PositionComponent.mapper.get(pulse.destination());
-            if (source == null || destination == null || areNeighbors(source, destination)) continue;
+            if (source == null || destination == null || LinkPath.areNeighbors(source, destination)) continue;
 
             float progress = (animationTime - pulse.startedAt()) / PACKET_PULSE_SECONDS;
-            drawPacketPulse(source, destination, progress, pulse.resourceType(), minX, maxX, minY, maxY);
+            drawPacketPulse(Flags.extractId(pulse.source().flags), source,
+                    Flags.extractId(pulse.destination().flags), destination,
+                    routes, progress, pulse.resourceType(), minX, maxX, minY, maxY);
         }
     }
 
-    private void drawPacketPulse(PositionComponent source, PositionComponent destination, float progress,
+    private void drawPacketPulse(int sourceId, PositionComponent source,
+                                 int destId, PositionComponent destination,
+                                 LinkRoutes routes, float progress,
                                  Optional<ResourceType> resourceType,
                                  float minX, float maxX, float minY, float maxY) {
         if (progress < 0f || progress >= 1f) return;
+        if (!linkPath.route(sourceId, source, destId, destination, routes)) return;
 
-        float fromX = source.x + (source.width - GameConstants.TILE_WIDTH) / 2;
-        float fromY = source.y + (source.height - GameConstants.TILE_HEIGHT) / 2;
-        float toX = destination.x + (destination.width - GameConstants.TILE_WIDTH) / 2;
-        float toY = destination.y + (destination.height - GameConstants.TILE_HEIGHT) / 2;
-        float x = MathUtils.lerp(fromX, toX, progress);
-        float y = MathUtils.lerp(fromY, toY, progress);
+        linkPath.sampleAt(progress * linkPath.totalLength(), pathSample);
+        float x = pathSample.x;
+        float y = pathSample.y;
         if (x < minX || x > maxX || y < minY || y > maxY) return;
-        float angle = MathUtils.atan2Deg(toY - fromY, toX - fromX);
+        float angle = pathSample.angle;
         var color = resourceType.map(RESOURCE_PACKET_COLORS::get).orElse(OTHER_PACKET_COLOR);
         batch.setColor(color.r, color.g, color.b, .35f);
         batch.draw(pixel, x - 7, y - 3, 7, 3, 14, 6, 1, 1, angle);
@@ -263,11 +331,6 @@ public class EntityRenderingSystem implements Disposable {
     private value record DirectedLink(Entity source, Entity destination) {}
     private value record PacketPulse(Entity source, Entity destination, Optional<ResourceType> resourceType,
                                      float startedAt) {}
-
-    private static boolean areNeighbors(PositionComponent first, PositionComponent second) {
-        return first.x <= second.x + second.width && second.x <= first.x + first.width
-                && first.y <= second.y + second.height && second.y <= first.y + first.height;
-    }
 
     private void drawElectricalStatus(Entity entity, float x, float y) {
         var structure = StructureComponent.mapper.get(entity);

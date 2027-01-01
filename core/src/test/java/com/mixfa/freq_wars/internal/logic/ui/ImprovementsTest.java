@@ -24,6 +24,7 @@ import com.mixfa.freq_wars.internal.logic.structure.component.StructureComponent
 import com.mixfa.freq_wars.internal.logic.upgrade.StructureUpdateSystem;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
+import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
 import com.mixfa.freq_wars.internal.logic.objectives.ObjectiveWorld;
 import com.mixfa.freq_wars.internal.logic.objectives.Objectives;
 import com.mixfa.freq_wars.internal.logic.position.PositionType;
@@ -255,6 +256,78 @@ class ImprovementsTest {
             assertEquals(500L, storage.resourcesUnsafe().get(ResourceType.EXECUTABLE_CODE));
             assertEquals(500L, storage.resourcesUnsafe().get(ResourceType.HARDWARE_SCRAP));
             assertEquals(500L, storage.resourcesUnsafe().get(ResourceType.WIRE));
+        }
+    }
+
+    @Test
+    void waveNotificationIncludesSpawnerLocateAction() {
+        var events = new GameEvents();
+        var notifications = new NotificationDisplay();
+        var focused = new AtomicReference<String>();
+        notifications.setFocusHandler((x, y) -> focused.set(x + "," + y));
+        notifications.bind(events);
+
+        events.publish(new GameEvent.EmissionWaveTriggered(1, 150f, 225f, 12, 98));
+
+        var entries = notifications.entries();
+        assertEquals(1, entries.size());
+        assertEquals("Wave 1 incoming", entries.getFirst().title());
+        assertEquals(1, entries.getFirst().actions().size());
+        assertEquals("Locate (12, 98)", entries.getFirst().actions().getFirst().caption());
+        entries.getFirst().actions().getFirst().runSafe();
+        assertEquals("12,98", focused.get());
+        notifications.unbind();
+    }
+
+    @Test
+    void playerCanRepairStructuresUsingHardwareScrapFromEvilCore() {
+        var engine = new Engine();
+        try (var simulation = new Simulation(engine, (_, _, _, _) -> {}, null)) {
+            simulation.reset(42);
+            var storage = engine.getSystem(CloudStorageSystem.class);
+            var updates = engine.getSystem(StructureUpdateSystem.class);
+            var map = engine.getSystem(com.mixfa.freq_wars.internal.logic.map.MapSystem.class);
+
+            simulation.game.deployProcessor(65, 64, (_, _) -> new com.mixfa.freq_wars.api.core.Structure() {});
+            simulation.game.deployProcessor(66, 64, (_, _) -> new com.mixfa.freq_wars.api.core.Structure() {});
+            var proc1 = map.findEntity(65, 64);
+            var proc2 = map.findEntity(66, 64);
+            var health1 = HealthComponent.mapper.get(proc1);
+            var health2 = HealthComponent.mapper.get(proc2);
+
+            // Healthy structures cannot be repaired and cost 0.
+            assertEquals(0L, updates.repairCost(proc1));
+            assertThrows(GameException.class, () -> updates.repairStructure(proc1));
+
+            // Break proc1 (<15% HP: 100 / 1000 -> 900 missing HP -> 9 Hardware scrap).
+            health1.health = 100f;
+            assertFalse(health1.isWorking());
+            assertEquals(9L, updates.repairCost(proc1));
+            assertEquals(1, updates.damagedStructureCount());
+
+            // Insufficient scrap throws without changing health.
+            storage.resourcesUnsafe().put(ResourceType.HARDWARE_SCRAP, 5L);
+            assertThrows(GameException.class, () -> updates.repairStructure(proc1));
+            assertEquals(100f, health1.health, 0.01f);
+            assertEquals(5L, storage.resourcesUnsafe().get(ResourceType.HARDWARE_SCRAP));
+
+            // Enough scrap repairs proc1 to full health and deducts from Evil core.
+            storage.resourcesUnsafe().put(ResourceType.HARDWARE_SCRAP, 20L);
+            assertEquals(9L, updates.repairStructure(65, 64));
+            assertEquals(health1.maxHealth, health1.health, 0.01f);
+            assertTrue(health1.isWorking());
+            assertEquals(11L, storage.resourcesUnsafe().get(ResourceType.HARDWARE_SCRAP));
+
+            // Repair all repairs multiple damaged structures in one call.
+            health1.health = 750f; // 250 missing -> 3 scrap
+            health2.health = 600f; // 400 missing -> 4 scrap
+            assertEquals(2, updates.damagedStructureCount());
+            assertEquals(7L, updates.totalRepairCost());
+            assertEquals(2, updates.repairAllStructures());
+            assertEquals(health1.maxHealth, health1.health, 0.01f);
+            assertEquals(health2.maxHealth, health2.health, 0.01f);
+            assertEquals(4L, storage.resourcesUnsafe().get(ResourceType.HARDWARE_SCRAP));
+            assertEquals(0, updates.damagedStructureCount());
         }
     }
 }

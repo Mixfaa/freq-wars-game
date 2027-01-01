@@ -168,6 +168,8 @@ class NetworkLinkTest {
         NetworkModel.connectOneWay(sender, storage.core);
         NetworkModel.connectOneWay(storage.core, receiver);
         NetworkModel.connectNodes(duplex, storage.core);
+        network.linkRoutes().set(sender.id(), storage.core.id(), new int[]{65, 68, 64, 68});
+        network.linkRoutes().set(duplex.id(), storage.core.id(), new int[]{65, 60, 64, 60});
         assertThrows(GameException.class, () -> map.removeStructure(64, 64));
         var file = dir.resolve("network").toString();
         assertTrue(saves.saveGameTo(file));
@@ -176,6 +178,16 @@ class NetworkLinkTest {
         assertEquals(3, storage.core.ports().all().size());
         assertEquals(2, storage.core.ports().inputs().size());
         assertEquals(2, storage.core.ports().outputs().size());
+        assertArrayEquals(new int[]{65, 68, 64, 68}, network.linkRoutes().get(sender.id(), storage.core.id()));
+        assertArrayEquals(new int[]{65, 60, 64, 60}, network.linkRoutes().get(duplex.id(), storage.core.id()));
+
+        // Partial disconnect of bidirectional link keeps custom route; full disconnect removes it.
+        NetworkModel.disconnectOneWay(network.node(duplex.id()), storage.core);
+        assertTrue(network.linkRoutes().hasCustomRoute(duplex.id(), storage.core.id()));
+        NetworkModel.disconnectOneWay(storage.core, network.node(duplex.id()));
+        assertFalse(network.linkRoutes().hasCustomRoute(duplex.id(), storage.core.id()));
+        // Reconnect duplex so subsequent assertions match the original link topology.
+        NetworkModel.connectNodes(network.node(duplex.id()), storage.core);
 
         var restoredSender = network.node(sender.id());
         var restoredReceiver = network.node(receiver.id());

@@ -12,6 +12,7 @@ import com.mixfa.freq_wars.api.model.NetworkPacket;
 import com.mixfa.freq_wars.api.model.ResourceToken;
 import com.mixfa.freq_wars.internal.logic.core.LogicIteratingSystem;
 import com.mixfa.freq_wars.internal.logic.core.TokenTable;
+import com.mixfa.freq_wars.internal.logic.core.shared.InitializableSystem;
 import com.mixfa.freq_wars.internal.logic.events.GameEvent;
 import com.mixfa.freq_wars.internal.logic.events.GameEvents;
 import com.mixfa.freq_wars.internal.logic.health.component.HealthComponent;
@@ -29,7 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 
 @Getter
-public final class NetworkModel extends LogicIteratingSystem implements EntityListener {
+public final class NetworkModel extends LogicIteratingSystem implements EntityListener, InitializableSystem {
     private static final Family structureComponentFamily = Family.all(StructureComponent.class).get();
     private static final int FLUSH_INTERVAL_TICKS = 15;
 
@@ -38,6 +39,7 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     private final Collection<StructureControlImpl> nodesView = Collections.unmodifiableCollection(nodes.values());
     @Getter(AccessLevel.NONE)
     private final InFlightTracker inFlight = new InFlightTracker();
+    private final LinkRoutes linkRoutes = new LinkRoutes();
     private final MapSystem mapSystem;
     private final TokenTable tokens;
     private final GameEvents events;
@@ -45,6 +47,8 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     private int flushTick = 0;
     @Getter(AccessLevel.NONE)
     private GameEvents.Subscription structureBuiltSubscription;
+    @Getter(AccessLevel.NONE)
+    private GameEvents.Subscription structureDisconnectedSubscription;
 
     public NetworkModel(TokenTable tokens, GameEvents events, MapSystem mapSystem) {
         super(structureComponentFamily);
@@ -57,6 +61,8 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
     public void addedToEngine(Engine engine) {
         structureBuiltSubscription = events.subscribe(GameEvent.StructureBuilt.class,
             event -> NetworkTopology.connectAdjacent(mapSystem, event));
+        structureDisconnectedSubscription = events.subscribe(GameEvent.StructureDisconnected.class,
+            this::onStructureDisconnected);
         engine.addEntityListener(structureComponentFamily, this);
         super.addedToEngine(engine);
         reindexNodes();
@@ -69,7 +75,30 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
             structureBuiltSubscription.close();
             structureBuiltSubscription = null;
         }
+        if (structureDisconnectedSubscription != null) {
+            structureDisconnectedSubscription.close();
+            structureDisconnectedSubscription = null;
+        }
         super.removedFromEngine(engine);
+    }
+
+    @Override
+    public void initialize(int seed) {
+        linkRoutes.clear();
+    }
+
+    public LinkRoutes linkRoutes() {
+        return linkRoutes;
+    }
+
+    private void onStructureDisconnected(GameEvent.StructureDisconnected event) {
+        var first = nodes.get(event.firstId());
+        var second = nodes.get(event.secondId());
+        boolean stillLinked = first != null && second != null
+                && (first.ports().canSendTo(second) || second.ports().canSendTo(first));
+        if (!stillLinked) {
+            linkRoutes.remove(event.firstId(), event.secondId());
+        }
     }
 
     public StructureControlImpl node(int id) {
@@ -232,5 +261,6 @@ public final class NetworkModel extends LogicIteratingSystem implements EntityLi
         }
         inFlight.removeTarget(structCtrl.id());
         NetworkTopology.disconnectAll(structCtrl);
+        linkRoutes.removeAllFor(structCtrl.id());
     }
 }
